@@ -1,0 +1,492 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
+import 'websocket_service.dart';
+import '../../../core/constants/api_constants.dart';
+import '../models/models.dart';
+
+class ApiService extends ChangeNotifier {
+  static final ApiService _instance = ApiService._internal();
+  factory ApiService() => _instance;
+
+  ApiService._internal() {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: ApiConstants.baseUrl,
+        connectTimeout: const Duration(milliseconds: ApiConstants.connectTimeout),
+        receiveTimeout: const Duration(milliseconds: ApiConstants.receiveTimeout),
+      ),
+    );
+
+    // Add interceptor to append authorization token
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          if (_token != null) {
+            options.queryParameters['token'] = _token;
+          }
+          return handler.next(options);
+        },
+        onError: (DioException e, handler) {
+          debugPrint('API Error: ${e.response?.data ?? e.message}');
+          return handler.next(e);
+        },
+      ),
+    );
+  }
+
+  late final Dio _dio;
+  String? _token;
+  UserModel? _currentUser;
+
+  String? get token => _token;
+  UserModel? get currentUser => _currentUser;
+  bool get isAuthenticated => _token != null;
+
+  // Initialize service, check if we have a saved token
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString('auth_token');
+    
+    if (_token != null) {
+      final user = await fetchUserProfile();
+      if (user == null) {
+        await logout();
+      }
+    }
+  }
+
+  // ----------------- Auth -----------------
+
+  Future<bool> login(String email, String password) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.login,
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        _token = data['token'];
+        
+        // Save to Shared Preferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+
+        // Parse User
+        final userJson = data['user'];
+        _currentUser = _parseUserResponse(userJson);
+
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Login failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> register(String email, String password) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.register,
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        _token = data['token'];
+        
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+
+        final userJson = data['user'];
+        _currentUser = _parseUserResponse(userJson);
+
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Registration failed: $e');
+    }
+    return false;
+  }
+
+  Future<void> logout() async {
+    _token = null;
+    _currentUser = null;
+    WebSocketService().disconnect();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    notifyListeners();
+  }
+
+  // ----------------- User Profile -----------------
+
+  Future<UserModel?> fetchUserProfile() async {
+    try {
+      final response = await _dio.get(ApiConstants.userProfile);
+      if (response.statusCode == 200) {
+        _currentUser = _parseUserResponse(response.data);
+        notifyListeners();
+        return _currentUser;
+      }
+    } catch (e) {
+      debugPrint('Fetch user profile failed: $e');
+    }
+    return null;
+  }
+
+  Future<UserModel?> updateProfile({
+    String? fullName,
+    String? bio,
+    String? location,
+    String? interests,
+    String? quote,
+    String? avatarUrl,
+    String? gender,
+    int? nakshatra,
+    int? pada,
+  }) async {
+    try {
+      final response = await _dio.put(
+        ApiConstants.updateProfile,
+        data: {
+          if (fullName != null) 'display_name': fullName,
+          if (bio != null) 'bio': bio,
+          if (location != null) 'location': location,
+          if (interests != null) 'interests': interests,
+          if (quote != null) 'quote': quote,
+          if (avatarUrl != null) 'avatar_url': avatarUrl,
+          if (gender != null) 'gender': gender,
+          if (nakshatra != null) 'nakshatra': nakshatra,
+          if (pada != null) 'pada': pada,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        _currentUser = _parseUserResponse(response.data);
+        notifyListeners();
+        return _currentUser;
+      }
+    } catch (e) {
+      debugPrint('Update profile failed: $e');
+    }
+    return null;
+  }
+
+  // ----------------- Astrology -----------------
+
+  Future<Map<String, dynamic>?> getBirthDetails({
+    required String name,
+    required int year,
+    required int month,
+    required int day,
+    required int hour,
+    required int minute,
+    required String city,
+    String countryCode = 'IN',
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.calculateBirthDetails,
+        data: {
+          'name': name,
+          'year': year,
+          'month': month,
+          'day': day,
+          'hour': hour,
+          'minute': minute,
+          'city': city,
+          'country_code': countryCode,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('Get birth details failed: $e');
+    }
+    return null;
+  }
+
+  // ----------------- Matching -----------------
+
+  Future<List<MatchResult>> fetchMatches({String matchType = 'life_partner'}) async {
+    try {
+      final response = await _dio.get(
+        ApiConstants.findMatches,
+        queryParameters: {'match_type': matchType},
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) {
+          final user = _parseUserResponse(item);
+          final score = (item['compatibility_score'] ?? 0.0).toDouble();
+          
+          // Find common interests
+          final myInterests = _currentUser?.interests ?? [];
+          final common = myInterests.where((interest) {
+            return user.interests.map((e) => e.toLowerCase()).contains(interest.toLowerCase());
+          }).toList();
+
+          return MatchResult(
+            user: user,
+            compatibilityScore: score,
+            commonInterests: common,
+            matchReason: common.isNotEmpty
+                ? 'You both love ${common.join(", ")}'
+                : 'Highly compatible personality profile',
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch matches failed: $e');
+    }
+    return [];
+  }
+
+  Future<CompatibilityBreakdown?> fetchCompatibility(String otherUserId, {String matchType = 'life_partner'}) async {
+    try {
+      final response = await _dio.get(
+        ApiConstants.calculateCompatibility,
+        queryParameters: {
+          'other_user_id': otherUserId,
+          'match_type': matchType,
+        },
+      );
+      if (response.statusCode == 200) {
+        return CompatibilityBreakdown.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch compatibility failed: $e');
+    }
+    return null;
+  }
+
+  // ----------------- Chat rooms & messages -----------------
+
+  Future<List<ChatRoom>> fetchChatRooms() async {
+    try {
+      final response = await _dio.get(ApiConstants.chatList);
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) {
+          final otherUser = _parseUserResponse(item['other_user']);
+          
+          MessageModel? lastMsg;
+          if (item['last_message'] != null && item['last_message'] != 'Tap to start chatting') {
+            lastMsg = MessageModel(
+              id: '',
+              senderId: otherUser.id,
+              senderName: otherUser.name,
+              content: item['last_message'],
+              type: MessageType.text,
+              timestamp: DateTime.now(), // approximation
+            );
+          }
+
+          return ChatRoom(
+            id: item['id'].toString(),
+            name: otherUser.name,
+            avatarUrl: otherUser.avatarUrl,
+            lastMessage: lastMsg,
+            unreadCount: item['unread_count'] ?? 0,
+            isOnline: item['is_online'] ?? false,
+            participants: [otherUser],
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch chat rooms failed: $e');
+    }
+    return [];
+  }
+
+  Future<List<MessageModel>> fetchChatHistory(String otherUserId) async {
+    try {
+      final response = await _dio.get(
+        '${ApiConstants.chatMessages}/$otherUserId/messages',
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) {
+          final senderIdStr = item['sender_id'].toString();
+          final isMe = senderIdStr == _currentUser?.id;
+          return MessageModel(
+            id: item['id'].toString(),
+            senderId: senderIdStr,
+            senderName: isMe ? (_currentUser?.name ?? 'Me') : 'User',
+            content: item['content'],
+            type: MessageType.text,
+            timestamp: item['created_at'] != null ? (DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()) : DateTime.now(),
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch chat history failed: $e');
+    }
+    return [];
+  }
+
+  // ----------------- Communities -----------------
+
+  Future<List<CommunityModel>> fetchCommunities() async {
+    try {
+      final response = await _dio.get(ApiConstants.communities);
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) {
+          return CommunityModel(
+            id: item['id'].toString(),
+            name: item['name'],
+            description: item['description'] ?? '',
+            iconUrl: item['icon_url'], // May be null
+            category: 'Group',
+            memberCount: item['member_count'] ?? 0,
+            postCount: 0,
+            isJoined: item['is_joined'] ?? false,
+            color: '0xFF1E1E1E',
+            ownerId: item['owner_id'] ?? '',
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch communities failed: $e');
+    }
+    return [];
+  }
+
+  Future<bool> createCommunity(String name, String desc) async {
+    try {
+      final slug = name.toLowerCase().replaceAll(' ', '-').replaceAll(RegExp(r'[^a-z0-9\-]'), '');
+      final response = await _dio.post(
+        ApiConstants.communities,
+        data: {
+          'name': name,
+          'slug': slug,
+          'description': desc,
+          'rules': '',
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Create community failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> deleteCommunity(String communityId) async {
+    try {
+      final response = await _dio.delete('${ApiConstants.communities}/$communityId');
+      if (response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Delete community failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> joinCommunity(int communityId) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.joinCommunity,
+        queryParameters: {'community_id': communityId},
+      );
+      if (response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Join community failed: $e');
+    }
+    return false;
+  }
+
+  // --- Community Channels ---
+
+  Future<List<Map<String, dynamic>>> fetchCommunityChannels(String communityId) async {
+    try {
+      final response = await _dio.get('${ApiConstants.communityChannels}/$communityId/channels');
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch channels failed: $e');
+    }
+    return [];
+  }
+
+  Future<bool> createCommunityChannel(String communityId, String name, String type) async {
+    try {
+      final response = await _dio.post(
+        '${ApiConstants.communityChannels}/$communityId/channels',
+        data: {
+          'name': name,
+          'channel_type': type,
+        },
+      );
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('Create channel failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> deleteCommunityChannel(String channelId) async {
+    try {
+      final response = await _dio.delete('${ApiConstants.communityChannels}/channels/$channelId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete channel failed: $e');
+    }
+    return false;
+  }
+
+  // Helper to parse User JSON to UserModel
+  UserModel _parseUserResponse(Map<String, dynamic> json) {
+    final interestsStr = json['interests'] ?? '';
+    final interestsList = interestsStr
+        .toString()
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    final idVal = json['id']?.toString() ?? json['user_id']?.toString() ?? '';
+    final nameVal = json['full_name'] != null && json['full_name'].toString().isNotEmpty
+        ? json['full_name'].toString()
+        : (json['display_name'] != null && json['display_name'].toString().isNotEmpty
+            ? json['display_name'].toString()
+            : 'User $idVal');
+
+    return UserModel(
+      id: idVal,
+      name: nameVal,
+      handle: '@' + (json['email'] ?? json['username'] ?? '').toString().split('@')[0],
+      avatarUrl: json['avatar_url'] ?? json['avatarUrl'],
+      bio: json['bio'] ?? '',
+      quote: json['quote'] ?? '',
+      location: json['location'] ?? '',
+      interests: interestsList,
+      tags: interestsList,
+      followers: json['followers_count'] ?? json['followers'] ?? 120,
+      following: json['following_count'] ?? json['following'] ?? 80,
+      posts: json['posts_count'] ?? json['posts'] ?? 10,
+      gender: json['gender'],
+      nakshatra: json['nakshatra'],
+      pada: json['pada'],
+      isOnline: json['is_online'] ?? json['isOnline'] ?? false,
+    );
+  }
+}

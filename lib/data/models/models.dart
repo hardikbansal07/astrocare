@@ -1,0 +1,616 @@
+
+/// Mock data models - will be replaced with API responses
+
+class UserModel {
+  final String id;
+  final String name;
+  final String handle;
+  final String? avatarUrl;
+  final String? coverUrl;
+  final String bio;
+  final String quote;
+  final String location;
+  final List<String> interests;
+  final List<String> tags;
+  final int followers;
+  final int following;
+  final int posts;
+  final bool isOnline;
+  final bool isVerified;
+  final double activityLevel;
+  final String activityLabel;
+  final String? gender;
+  final int? nakshatra;
+  final int? pada;
+
+  const UserModel({
+    required this.id,
+    required this.name,
+    required this.handle,
+    this.avatarUrl,
+    this.coverUrl,
+    required this.bio,
+    required this.quote,
+    required this.location,
+    required this.interests,
+    required this.tags,
+    required this.followers,
+    required this.following,
+    required this.posts,
+    this.isOnline = false,
+    this.isVerified = false,
+    this.activityLevel = 0.8,
+    this.activityLabel = 'High',
+    this.gender,
+    this.nakshatra,
+    this.pada,
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
+        id: json['id'] ?? json['user_id'] ?? '',
+        name: json['name'] ?? json['display_name'] ?? '',
+        handle: json['handle'] ?? '@${(json['display_name'] ?? json['name'] ?? '').toString().toLowerCase().replaceAll(' ', '')}',
+        avatarUrl: json['avatarUrl'] ?? json['avatar_url'],
+        coverUrl: json['coverUrl'] ?? json['cover_url'],
+        bio: json['bio'] ?? '',
+        quote: json['quote'] ?? json['interests'] ?? '',
+        location: json['location'] ?? '',
+        interests: List<String>.from(json['interests_list'] ?? json['interests'] is List ? json['interests'] : []),
+        tags: List<String>.from(json['tags'] ?? []),
+        followers: json['followers'] ?? json['followers_count'] ?? 0,
+        following: json['following'] ?? json['following_count'] ?? 0,
+        posts: json['posts'] ?? json['posts_count'] ?? 0,
+        isOnline: json['isOnline'] ?? false,
+        isVerified: json['isVerified'] ?? false,
+        activityLevel: (json['activityLevel'] ?? 0.8).toDouble(),
+        activityLabel: json['activityLabel'] ?? 'Medium',
+        gender: json['gender'],
+        nakshatra: json['nakshatra'],
+        pada: json['pada'],
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'handle': handle,
+        'avatarUrl': avatarUrl,
+        'coverUrl': coverUrl,
+        'bio': bio,
+        'quote': quote,
+        'location': location,
+        'interests': interests,
+        'tags': tags,
+        'followers': followers,
+        'following': following,
+        'posts': posts,
+        'isOnline': isOnline,
+        'isVerified': isVerified,
+        'activityLevel': activityLevel,
+        'activityLabel': activityLabel,
+        'gender': gender,
+        'nakshatra': nakshatra,
+        'pada': pada,
+      };
+}
+
+class MatchResult {
+  final UserModel user;
+  final double compatibilityScore;
+  final List<String> commonInterests;
+  final String matchReason;
+
+  const MatchResult({
+    required this.user,
+    required this.compatibilityScore,
+    required this.commonInterests,
+    required this.matchReason,
+  });
+
+  factory MatchResult.fromJson(Map<String, dynamic> json) => MatchResult(
+        user: UserModel.fromJson(json),
+        compatibilityScore: (json['compatibility_score'] ?? json['compatibilityScore'] ?? 0.0).toDouble(),
+        commonInterests: List<String>.from(json['commonInterests'] ?? []),
+        matchReason: json['matchReason'] ?? 'Compatible matching values',
+      );
+}
+
+class CompatibilityMetric {
+  final String name;
+  final double score;
+  final double maxScore;
+  final String goal;
+
+  const CompatibilityMetric({
+    required this.name,
+    required this.score,
+    required this.maxScore,
+    required this.goal,
+  });
+
+  factory CompatibilityMetric.fromJson(Map<String, dynamic> json) => CompatibilityMetric(
+        name: json['name'] ?? '',
+        score: (json['score'] ?? 0.0).toDouble(),
+        maxScore: (json['max_score'] ?? 0.0).toDouble(),
+        goal: json['goal'] ?? '',
+      );
+}
+
+class CompatibilityBreakdown {
+  final double score;
+  final double totalPoints;
+  final double maxPoints;
+  final List<CompatibilityMetric> breakdown;
+
+  const CompatibilityBreakdown({
+    required this.score,
+    required this.totalPoints,
+    required this.maxPoints,
+    required this.breakdown,
+  });
+
+  factory CompatibilityBreakdown.fromJson(Map<String, dynamic> json) => CompatibilityBreakdown(
+        score: (json['score'] ?? 0.0).toDouble(),
+        totalPoints: (json['total_points'] ?? 0.0).toDouble(),
+        maxPoints: (json['max_points'] ?? 0.0).toDouble(),
+        breakdown: (json['breakdown'] as List<dynamic>? ?? [])
+            .map((e) => CompatibilityMetric.fromJson(e))
+            .toList(),
+      );
+}
+
+class MessageModel {
+  final String id;
+  final String senderId;
+  final String receiverId;
+  final String senderName;
+  final String? senderAvatar;
+  final String content;
+  final MessageType type;
+  final DateTime timestamp;
+  final bool isRead;
+  final String? mediaUrl;
+
+  const MessageModel({
+    required this.id,
+    required this.senderId,
+    this.receiverId = '',
+    required this.senderName,
+    this.senderAvatar,
+    required this.content,
+    required this.type,
+    required this.timestamp,
+    this.isRead = false,
+    this.mediaUrl,
+  });
+
+  factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
+        id: json['id']?.toString() ?? '',
+        senderId: json['senderId']?.toString() ?? json['sender_id']?.toString() ?? '',
+        receiverId: json['receiverId']?.toString() ?? json['receiver_id']?.toString() ?? '',
+        senderName: json['senderName'] ?? '',
+        senderAvatar: json['senderAvatar'],
+        content: json['content'] ?? '',
+        type: MessageType.values.firstWhere(
+          (e) => e.name == json['type'],
+          orElse: () => MessageType.text,
+        ),
+        timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
+        isRead: json['isRead'] ?? false,
+        mediaUrl: json['mediaUrl'],
+      );
+}
+
+enum MessageType { text, image, video, audio, system }
+
+class ChatRoom {
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final MessageModel? lastMessage;
+  final int unreadCount;
+  final bool isGroup;
+  final bool isOnline;
+  final List<UserModel> participants;
+
+  const ChatRoom({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    this.lastMessage,
+    this.unreadCount = 0,
+    this.isGroup = false,
+    this.isOnline = false,
+    this.participants = const [],
+  });
+
+  factory ChatRoom.fromJson(Map<String, dynamic> json) => ChatRoom(
+        id: json['id'] ?? '',
+        name: json['name'] ?? '',
+        avatarUrl: json['avatarUrl'],
+        unreadCount: json['unreadCount'] ?? 0,
+        isGroup: json['isGroup'] ?? false,
+        isOnline: json['isOnline'] ?? false,
+        participants: (json['participants'] as List<dynamic>? ?? [])
+            .map((e) => UserModel.fromJson(e))
+            .toList(),
+      );
+}
+
+class CommunityModel {
+  final String id;
+  final String name;
+  final String description;
+  final String? iconUrl;
+  final String category;
+  final int memberCount;
+  final int postCount;
+  final bool isJoined;
+  final String color;
+  final String ownerId;
+
+  const CommunityModel({
+    required this.id,
+    required this.name,
+    required this.description,
+    this.iconUrl,
+    required this.category,
+    required this.memberCount,
+    required this.postCount,
+    this.isJoined = false,
+    this.color = '0xFF1E1E1E',
+    this.ownerId = '',
+  });
+
+  factory CommunityModel.fromJson(Map<String, dynamic> json) => CommunityModel(
+        id: json['id'] ?? '',
+        name: json['name'] ?? '',
+        description: json['description'] ?? '',
+        iconUrl: json['iconUrl'],
+        category: json['category'] ?? '',
+        memberCount: json['memberCount'] ?? 0,
+        postCount: json['postCount'] ?? 0,
+        isJoined: json['isJoined'] ?? false,
+        color: json['color'] ?? '0xFF1E1E1E',
+        ownerId: json['ownerId'] ?? json['owner_id'] ?? '',
+      );
+}
+
+// ─────────────────────────────────────────────
+//  MOCK DATA  (replace with real API calls later)
+// ─────────────────────────────────────────────
+
+class MockData {
+  static final List<UserModel> users = [
+    const UserModel(
+      id: '1',
+      name: 'Priya Sharma',
+      handle: '@priyasharma',
+      bio: 'Designer → Product Thinker\nI love clean lines and clear ideas\nMumbai → Delhi',
+      quote: '"I create. I think. I develop."',
+      location: 'Mumbai, India',
+      interests: ['Design', 'Photography', 'Travel'],
+      tags: ['#Minimalism', '#DesignThinking', '#Photography'],
+      followers: 12400,
+      following: 287,
+      posts: 47,
+      isOnline: true,
+      activityLabel: 'High',
+      activityLevel: 0.9,
+    ),
+    const UserModel(
+      id: '2',
+      name: 'Arjun Mehta',
+      handle: '@arjunmehta',
+      bio: 'Software Engineer | Open Source\nBuilding the future one commit at a time\nBangalore',
+      quote: '"Code is poetry. Build it beautifully."',
+      location: 'Bangalore, India',
+      interests: ['Coding', 'AI', 'Gaming'],
+      tags: ['#OpenSource', '#AI', '#Flutter'],
+      followers: 8900,
+      following: 412,
+      posts: 134,
+      isOnline: false,
+      activityLabel: 'Medium',
+      activityLevel: 0.6,
+    ),
+    const UserModel(
+      id: '3',
+      name: 'Zara Khan',
+      handle: '@zarakhan',
+      bio: 'Fashion Influencer | Content Creator\nStyle is a way to say who you are\nDelhi → Paris',
+      quote: '"Fashion is the armor to survive everyday life."',
+      location: 'Delhi, India',
+      interests: ['Fashion', 'Art', 'Travel'],
+      tags: ['#Fashion', '#Lifestyle', '#Travel'],
+      followers: 31700,
+      following: 895,
+      posts: 289,
+      isOnline: true,
+      activityLabel: 'Very High',
+      activityLevel: 0.95,
+    ),
+    const UserModel(
+      id: '4',
+      name: 'Rohan Verma',
+      handle: '@rohanverma',
+      bio: 'Music Producer | Beat Maker\nSound is my canvas\nChennai',
+      quote: '"Music gives color to the air of the moment."',
+      location: 'Chennai, India',
+      interests: ['Music', 'Art', 'Technology'],
+      tags: ['#Music', '#Producer', '#Beats'],
+      followers: 5600,
+      following: 234,
+      posts: 67,
+      isOnline: true,
+      activityLabel: 'High',
+      activityLevel: 0.8,
+    ),
+    const UserModel(
+      id: '5',
+      name: 'Ananya Patel',
+      handle: '@ananyapatel',
+      bio: 'Fitness Coach | Nutritionist\nYour body is your temple\nAhmedabad',
+      quote: '"Sweat now, shine later."',
+      location: 'Ahmedabad, India',
+      interests: ['Fitness', 'Health', 'Cooking'],
+      tags: ['#Fitness', '#Health', '#Wellness'],
+      followers: 21000,
+      following: 567,
+      posts: 198,
+      isOnline: false,
+      activityLabel: 'High',
+      activityLevel: 0.85,
+    ),
+    const UserModel(
+      id: '6',
+      name: 'Dev Kapoor',
+      handle: '@devkapoor',
+      bio: 'Entrepreneur | Startup Founder\nBuilding something that matters\nHyderabad',
+      quote: '"Risk more than others think is safe."',
+      location: 'Hyderabad, India',
+      interests: ['Business', 'Tech', 'Travel'],
+      tags: ['#Startup', '#Entrepreneur', '#Innovation'],
+      followers: 15300,
+      following: 178,
+      posts: 92,
+      isOnline: true,
+      activityLabel: 'Medium',
+      activityLevel: 0.65,
+    ),
+  ];
+
+  static List<MatchResult> get matchResults => [
+        MatchResult(
+          user: users[0],
+          compatibilityScore: 94.5,
+          commonInterests: ['Design', 'Photography', 'Travel'],
+          matchReason: 'You share similar creative interests and communication style',
+        ),
+        MatchResult(
+          user: users[2],
+          compatibilityScore: 87.2,
+          commonInterests: ['Art', 'Travel'],
+          matchReason: 'Your lifestyle and activity patterns align perfectly',
+        ),
+        MatchResult(
+          user: users[3],
+          compatibilityScore: 78.8,
+          commonInterests: ['Music', 'Art'],
+          matchReason: 'Strong compatibility in creative expression',
+        ),
+        MatchResult(
+          user: users[4],
+          compatibilityScore: 72.1,
+          commonInterests: ['Health', 'Travel'],
+          matchReason: 'Similar wellness goals and lifestyle choices',
+        ),
+        MatchResult(
+          user: users[1],
+          compatibilityScore: 65.3,
+          commonInterests: ['Technology'],
+          matchReason: 'Shared interest in technology and innovation',
+        ),
+        MatchResult(
+          user: users[5],
+          compatibilityScore: 58.7,
+          commonInterests: ['Travel'],
+          matchReason: 'Compatible ambition levels and goals',
+        ),
+      ];
+
+  static List<ChatRoom> get chatRooms => [
+        ChatRoom(
+          id: 'c1',
+          name: 'Priya Sharma',
+          unreadCount: 3,
+          isOnline: true,
+          participants: [users[0]],
+          lastMessage: MessageModel(
+            id: 'm1',
+            senderId: '1',
+            senderName: 'Priya',
+            content: 'Hey! Your match score was amazing 🔥',
+            type: MessageType.text,
+            timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
+          ),
+        ),
+        ChatRoom(
+          id: 'c2',
+          name: 'Zara Khan',
+          unreadCount: 1,
+          isOnline: true,
+          participants: [users[2]],
+          lastMessage: MessageModel(
+            id: 'm2',
+            senderId: '3',
+            senderName: 'Zara',
+            content: 'That photo is absolutely stunning! 📸',
+            type: MessageType.text,
+            timestamp: DateTime.now().subtract(const Duration(minutes: 12)),
+          ),
+        ),
+        ChatRoom(
+          id: 'c3',
+          name: 'Design Creators',
+          unreadCount: 12,
+          isGroup: true,
+          participants: [users[0], users[1], users[2]],
+          lastMessage: MessageModel(
+            id: 'm3',
+            senderId: '2',
+            senderName: 'Arjun',
+            content: 'Check out this new UI trend 👀',
+            type: MessageType.text,
+            timestamp: DateTime.now().subtract(const Duration(minutes: 34)),
+          ),
+        ),
+        ChatRoom(
+          id: 'c4',
+          name: 'Rohan Verma',
+          unreadCount: 0,
+          isOnline: false,
+          participants: [users[3]],
+          lastMessage: MessageModel(
+            id: 'm4',
+            senderId: 'me',
+            senderName: 'Me',
+            content: 'Loved the new track! 🎵',
+            type: MessageType.text,
+            timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+          ),
+        ),
+        ChatRoom(
+          id: 'c5',
+          name: 'Ananya Patel',
+          unreadCount: 0,
+          isOnline: false,
+          participants: [users[4]],
+          lastMessage: MessageModel(
+            id: 'm5',
+            senderId: '5',
+            senderName: 'Ananya',
+            content: 'The workout plan is ready for you 💪',
+            type: MessageType.text,
+            timestamp: DateTime.now().subtract(const Duration(hours: 5)),
+          ),
+        ),
+      ];
+
+  static List<MessageModel> get chatMessages => [
+        MessageModel(
+          id: 'msg1',
+          senderId: '1',
+          senderName: 'Priya',
+          content: 'Hey! I saw we matched at 94.5% 🔥',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 30)),
+        ),
+        MessageModel(
+          id: 'msg2',
+          senderId: 'me',
+          senderName: 'Me',
+          content: 'Yes! I was surprised too. We have so much in common!',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 28)),
+        ),
+        MessageModel(
+          id: 'msg3',
+          senderId: '1',
+          senderName: 'Priya',
+          content: 'I checked your portfolio, your design work is incredible! ✨',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 25)),
+        ),
+        MessageModel(
+          id: 'msg4',
+          senderId: 'me',
+          senderName: 'Me',
+          content: 'Thank you so much! I love your photography too, especially the Mumbai series',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 20)),
+        ),
+        MessageModel(
+          id: 'msg5',
+          senderId: '1',
+          senderName: 'Priya',
+          content: 'Would love to collaborate sometime! Maybe a design + photo project?',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
+        ),
+        MessageModel(
+          id: 'msg6',
+          senderId: 'me',
+          senderName: 'Me',
+          content: 'That sounds amazing! I\'m in 🎨',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
+        ),
+        MessageModel(
+          id: 'msg7',
+          senderId: '1',
+          senderName: 'Priya',
+          content: 'Perfect! Let\'s plan it. Are you free this weekend?',
+          type: MessageType.text,
+          timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
+        ),
+      ];
+
+  static List<CommunityModel> get communities => [
+        const CommunityModel(
+          id: 'com1',
+          name: 'Design Hub',
+          description: 'UI/UX designers sharing ideas',
+          category: 'Design',
+          memberCount: 12400,
+          postCount: 3200,
+          color: '#7C3AED',
+        ),
+        const CommunityModel(
+          id: 'com2',
+          name: 'Tech Minds',
+          description: 'Developers building the future',
+          category: 'Technology',
+          memberCount: 28900,
+          postCount: 15600,
+          isJoined: true,
+          color: '#3B82F6',
+        ),
+        const CommunityModel(
+          id: 'com3',
+          name: 'Art Studio',
+          description: 'Artists from all disciplines',
+          category: 'Art',
+          memberCount: 8700,
+          postCount: 4300,
+          color: '#EF4444',
+        ),
+        const CommunityModel(
+          id: 'com4',
+          name: 'Fitness Warriors',
+          description: 'Healthy lifestyle community',
+          category: 'Health',
+          memberCount: 19200,
+          postCount: 8900,
+          color: '#22C55E',
+        ),
+        const CommunityModel(
+          id: 'com5',
+          name: 'Music Lounge',
+          description: 'Musicians and music lovers',
+          category: 'Music',
+          memberCount: 6300,
+          postCount: 2100,
+          isJoined: true,
+          color: '#F59E0B',
+        ),
+        const CommunityModel(
+          id: 'com6',
+          name: 'Wanderlust',
+          description: 'Travel stories and tips',
+          category: 'Travel',
+          memberCount: 31000,
+          postCount: 21000,
+          color: '#06B6D4',
+        ),
+      ];
+}

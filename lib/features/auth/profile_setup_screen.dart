@@ -1,0 +1,1305 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/services/api_service.dart';
+
+class ProfileSetupScreen extends StatefulWidget {
+  const ProfileSetupScreen({super.key});
+
+  @override
+  State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
+}
+
+class _ProfileSetupScreenState extends State<ProfileSetupScreen>
+    with SingleTickerProviderStateMixin {
+  // ── Controllers ────────────────────────────────────────────────────────────
+  final _nameController = TextEditingController();
+  final _bioController = TextEditingController();
+  final _locationController = TextEditingController();
+  final _quoteController = TextEditingController();
+  final _scrollController = ScrollController();
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  final Set<String> _selectedInterests = {};
+  int _bioCharCount = 0;
+  late AnimationController _animController;
+  late Animation<double> _fadeAnim;
+
+  String? _selectedGender;
+  int? _selectedNakshatra;
+  int? _selectedPada = 1;
+
+  final List<String> _nakshatras = [
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigshira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
+    "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyestha",
+    "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Satabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
+  ];
+
+  // ── Data ───────────────────────────────────────────────────────────────────
+  final List<String> _interests = [
+    'Design',
+    'Photography',
+    'Music',
+    'Travel',
+    'Tech',
+    'Art',
+    'Fitness',
+    'Business',
+    'Gaming',
+    'Cooking',
+    'Fashion',
+    'Books',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _bioController.addListener(() {
+      setState(() => _bioCharCount = _bioController.text.length);
+    });
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _fadeAnim = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOut,
+    );
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _bioController.dispose();
+    _locationController.dispose();
+    _quoteController.dispose();
+    _scrollController.dispose();
+    _animController.dispose();
+    super.dispose();
+  }
+
+  // ── Avatar Picker Dialog ───────────────────────────────────────────────────
+  void _showAvatarPickerDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Text(
+                'Choose Photo',
+                style: GoogleFonts.outfit(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Select how you want to add your photo',
+                style: GoogleFonts.outfit(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Options
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildAvatarOption(
+                    icon: Icons.camera_alt_rounded,
+                    label: 'Camera',
+                    color: AppColors.accentPurple,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _buildAvatarOption(
+                    icon: Icons.photo_library_rounded,
+                    label: 'Gallery',
+                    color: AppColors.accentAmber,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _buildAvatarOption(
+                    icon: Icons.link_rounded,
+                    label: 'URL',
+                    color: AppColors.accentRed,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAvatarOption({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: color.withOpacity(0.35), width: 1.5),
+            ),
+            child: Icon(icon, color: color, size: 28),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.outfit(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Continue Action ────────────────────────────────────────────────────────
+  void _onContinue() async {
+    HapticFeedback.lightImpact();
+
+    if (_selectedGender == null || _selectedNakshatra == null || _selectedPada == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select Gender, Nakshatra, and Pada.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+    
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final initials = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()[0].toUpperCase()
+        : 'U';
+
+    final updatedUser = await ApiService().updateProfile(
+      fullName: _nameController.text.trim(),
+      bio: _bioController.text.trim(),
+      location: _locationController.text.trim(),
+      interests: _selectedInterests.join(', '),
+      quote: _quoteController.text.trim(),
+      avatarUrl: initials,
+      gender: _selectedGender,
+      nakshatra: _selectedNakshatra,
+      pada: _selectedPada,
+    );
+
+    if (mounted) {
+      Navigator.pop(context); // Dismiss loading spinner
+      if (updatedUser != null) {
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to update profile. Please try again.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  // ── Build ──────────────────────────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: FadeTransition(
+        opacity: _fadeAnim,
+        child: CustomScrollView(
+          controller: _scrollController,
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // ── Header ──────────────────────────────────────────────────────
+            SliverToBoxAdapter(child: _buildHeader()),
+
+            // ── Avatar Picker ────────────────────────────────────────────────
+            SliverToBoxAdapter(child: _buildAvatarPicker()),
+
+            // ── Form Fields ──────────────────────────────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 28),
+                    _buildSectionLabel('Full Name'),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _nameController,
+                      hint: 'e.g. Priya Sharma',
+                      icon: Icons.person_outline_rounded,
+                    ),
+                    const SizedBox(height: 20),
+
+                    _buildSectionLabel('Bio'),
+                    const SizedBox(height: 8),
+                    _buildBioField(),
+                    const SizedBox(height: 20),
+
+                    _buildSectionLabel('Location'),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _locationController,
+                      hint: 'e.g. Mumbai, India',
+                      icon: Icons.location_on_outlined,
+                    ),
+                    const SizedBox(height: 20),
+
+                    // --- Gender Selection ---
+                    _buildSectionLabel('Gender'),
+                    const SizedBox(height: 8),
+                    _buildGenderDropdown(),
+                    const SizedBox(height: 20),
+
+                    // --- Nakshatra Selection ---
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildSectionLabel('Birth Star (Nakshatra)'),
+                        GestureDetector(
+                          onTap: _showBirthDetailsCalculator,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome_rounded,
+                                color: AppColors.accentAmber,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Calculate from Birth Info',
+                                style: GoogleFonts.outfit(
+                                  color: AppColors.accentAmber,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AppColors.accentAmber,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _buildNakshatraDropdown(),
+                    const SizedBox(height: 20),
+
+                    // --- Pada Selection ---
+                    _buildSectionLabel('Birth Star Quarter (Pada)'),
+                    const SizedBox(height: 8),
+                    _buildPadaSegmented(),
+                    const SizedBox(height: 28),
+
+                    // ── Interest Selection ─────────────────────────────────
+                    _buildInterestsSection(),
+                    const SizedBox(height: 28),
+
+                    _buildSectionLabel('Your Life Motto'),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _quoteController,
+                      hint: '"Dream big. Work hard. Stay humble."',
+                      icon: Icons.format_quote_rounded,
+                    ),
+                    const SizedBox(height: 36),
+
+                    // ── Continue Button ────────────────────────────────────
+                    _buildContinueButton(),
+                    const SizedBox(height: 50),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Header Widget ──────────────────────────────────────────────────────────
+  Widget _buildHeader() {
+    return Container(
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 16,
+        left: 20,
+        right: 20,
+        bottom: 20,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Step indicator
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Back placeholder / skip
+              GestureDetector(
+                onTap: () {},
+                child: Text(
+                  'Skip',
+                  style: GoogleFonts.outfit(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+
+              // Step badge
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.accentPurple.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColors.accentPurple.withOpacity(0.4),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  'Step 1 of 3',
+                  style: GoogleFonts.outfit(
+                    color: AppColors.accentPurple,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: 1 / 3,
+              backgroundColor: AppColors.surfaceLight,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFF7C3AED),
+              ),
+              minHeight: 4,
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // Title
+          Text(
+            'Setup Your\nProfile ✨',
+            style: GoogleFonts.outfit(
+              color: AppColors.textPrimary,
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              letterSpacing: -0.8,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Let the world know who you are.\nMake it count.',
+            style: GoogleFonts.outfit(
+              color: AppColors.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Avatar Picker Widget ───────────────────────────────────────────────────
+  Widget _buildAvatarPicker() {
+    return Center(
+      child: GestureDetector(
+        onTap: _showAvatarPickerDialog,
+        child: Stack(
+          children: [
+            // Avatar circle
+            Container(
+              width: 108,
+              height: 108,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF7C3AED).withOpacity(0.35),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.person_rounded,
+                  color: Colors.white.withOpacity(0.5),
+                  size: 48,
+                ),
+              ),
+            ),
+
+            // Camera badge
+            Positioned(
+              bottom: 2,
+              right: 2,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.accentAmber,
+                  border: Border.all(
+                    color: AppColors.background,
+                    width: 2.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accentAmber.withOpacity(0.4),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.camera_alt_rounded,
+                  color: Colors.white,
+                  size: 15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Section Label ──────────────────────────────────────────────────────────
+  Widget _buildSectionLabel(String label) {
+    return Text(
+      label,
+      style: GoogleFonts.outfit(
+        color: AppColors.textPrimary,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+      ),
+    );
+  }
+
+  // ── Generic Text Field ─────────────────────────────────────────────────────
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: TextField(
+        controller: controller,
+        style: GoogleFonts.outfit(
+          color: AppColors.textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: GoogleFonts.outfit(
+            color: AppColors.textSecondary.withOpacity(0.5),
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+          ),
+          prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+        cursorColor: AppColors.accentPurple,
+      ),
+    );
+  }
+
+  // ── Bio Field ──────────────────────────────────────────────────────────────
+  Widget _buildBioField() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: Column(
+        children: [
+          TextField(
+            controller: _bioController,
+            maxLines: 4,
+            maxLength: 150,
+            buildCounter: (context,
+                    {required currentLength,
+                    required isFocused,
+                    required maxLength}) =>
+                null,
+            style: GoogleFonts.outfit(
+              color: AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              height: 1.5,
+            ),
+            decoration: InputDecoration(
+              hintText:
+                  'Tell people a little about yourself...',
+              hintStyle: GoogleFonts.outfit(
+                color: AppColors.textSecondary.withOpacity(0.5),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.all(16),
+            ),
+            cursorColor: AppColors.accentPurple,
+          ),
+
+          // Character count
+          Padding(
+            padding:
+                const EdgeInsets.only(left: 16, right: 16, bottom: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Max 150 characters',
+                  style: GoogleFonts.outfit(
+                    color: AppColors.textSecondary.withOpacity(0.5),
+                    fontSize: 11,
+                  ),
+                ),
+                Text(
+                  '$_bioCharCount / 150',
+                  style: GoogleFonts.outfit(
+                    color: _bioCharCount > 130
+                        ? AppColors.accentRed
+                        : AppColors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Interests Section ──────────────────────────────────────────────────────
+  Widget _buildInterestsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildSectionLabel('Your Interests'),
+            Text(
+              '${_selectedInterests.length} selected',
+              style: GoogleFonts.outfit(
+                color: AppColors.accentPurple,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Pick at least 3 that describe you',
+          style: GoogleFonts.outfit(
+            color: AppColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Wrap grid of chips
+        Wrap(
+          spacing: 8,
+          runSpacing: 10,
+          children: _interests.map((interest) {
+            final selected = _selectedInterests.contains(interest);
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  if (selected) {
+                    _selectedInterests.remove(interest);
+                  } else {
+                    _selectedInterests.add(interest);
+                  }
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 9),
+                decoration: BoxDecoration(
+                  gradient: selected
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFF7C3AED),
+                            Color(0xFFF59E0B),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : null,
+                  color: selected ? null : const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: selected
+                        ? Colors.transparent
+                        : AppColors.border,
+                    width: 1.2,
+                  ),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF7C3AED).withOpacity(0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  interest,
+                  style: GoogleFonts.outfit(
+                    color: selected
+                        ? Colors.white
+                        : AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: selected
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  // ── Continue Button ────────────────────────────────────────────────────────
+  Widget _buildContinueButton() {
+    return GestureDetector(
+      onTap: _onContinue,
+      child: Container(
+        width: double.infinity,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF7C3AED), Color(0xFFB91C1C), Color(0xFFF59E0B)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C3AED).withOpacity(0.4),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Continue',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.arrow_forward_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenderDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedGender,
+          hint: Text(
+            'Select Gender',
+            style: GoogleFonts.outfit(
+              color: AppColors.textSecondary.withOpacity(0.5),
+              fontSize: 14,
+            ),
+          ),
+          dropdownColor: const Color(0xFF1C1C1E),
+          isExpanded: true,
+          icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
+          style: GoogleFonts.outfit(
+            color: AppColors.textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          items: ['Male', 'Female'].map((String val) {
+            return DropdownMenuItem<String>(
+              value: val,
+              child: Text(val),
+            );
+          }).toList(),
+          onChanged: (val) {
+            setState(() => _selectedGender = val);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNakshatraDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: _selectedNakshatra,
+          hint: Text(
+            'Select Nakshatra',
+            style: GoogleFonts.outfit(
+              color: AppColors.textSecondary.withOpacity(0.5),
+              fontSize: 14,
+            ),
+          ),
+          dropdownColor: const Color(0xFF1C1C1E),
+          isExpanded: true,
+          icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
+          style: GoogleFonts.outfit(
+            color: AppColors.textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          items: List.generate(_nakshatras.length, (index) {
+            return DropdownMenuItem<int>(
+              value: index + 1,
+              child: Text('${index + 1}. ${_nakshatras[index]}'),
+            );
+          }),
+          onChanged: (val) {
+            setState(() => _selectedNakshatra = val);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPadaSegmented() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(4, (index) {
+        final padaNum = index + 1;
+        final selected = _selectedPada == padaNum;
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _selectedPada = padaNum);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: (MediaQuery.of(context).size.width - 50) / 4,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: selected
+                  ? const LinearGradient(
+                      colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+              color: selected ? null : const Color(0xFF1C1C1E),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? Colors.transparent : AppColors.border,
+                width: 1,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                'Pada $padaNum',
+                style: GoogleFonts.outfit(
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  void _showBirthDetailsCalculator() {
+    HapticFeedback.mediumImpact();
+    
+    DateTime? selectedDate;
+    TimeOfDay? selectedTime;
+    final cityController = TextEditingController();
+    final countryController = TextEditingController(text: 'IN');
+    bool isLoading = false;
+    String? errorMessage;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.only(
+                top: 24,
+                left: 24,
+                right: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 40,
+              ),
+              decoration: const BoxDecoration(
+                color: Color(0xFF141414),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border(
+                  top: BorderSide(color: AppColors.border, width: 1.5),
+                ),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: AppColors.accentAmber,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Calculate Birth Star',
+                          style: GoogleFonts.outfit(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Enter your exact birth details to automatically retrieve your Vedic Moon Star (Nakshatra) and Quarter (Pada).',
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    if (errorMessage != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentRed.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.accentRed.withOpacity(0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded, color: AppColors.accentRedLight, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                errorMessage!,
+                                style: GoogleFonts.outfit(
+                                  color: AppColors.accentRedLight,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
+                    _buildSectionLabel('Date of Birth'),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate ?? DateTime(2000, 1, 1),
+                          firstDate: DateTime(1940),
+                          lastDate: DateTime.now(),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: const ColorScheme.dark(
+                                  primary: AppColors.accentPurple,
+                                  onPrimary: Colors.white,
+                                  surface: Color(0xFF141414),
+                                  onSurface: Colors.white,
+                                ),
+                                dialogBackgroundColor: const Color(0xFF141414),
+                              ),
+                              child: child!,
+                            );
+                          },
+                        );
+                        if (picked != null) {
+                          setModalState(() => selectedDate = picked);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1C1C1E),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border, width: 1),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              selectedDate == null
+                                  ? 'Select Date'
+                                  : '${selectedDate!.day.toString().padLeft(2, '0')}/${selectedDate!.month.toString().padLeft(2, '0')}/${selectedDate!.year}',
+                              style: GoogleFonts.outfit(
+                                color: selectedDate == null
+                                    ? AppColors.textSecondary.withOpacity(0.5)
+                                    : AppColors.textPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Icon(Icons.calendar_today_rounded, color: AppColors.textSecondary, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    _buildSectionLabel('Time of Birth (Exact)'),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: selectedTime ?? const TimeOfDay(hour: 12, minute: 0),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: const ColorScheme.dark(
+                                  primary: AppColors.accentPurple,
+                                  onPrimary: Colors.white,
+                                  surface: Color(0xFF141414),
+                                  onSurface: Colors.white,
+                                ),
+                              ),
+                              child: child!,
+                            );
+                          },
+                        );
+                        if (picked != null) {
+                          setModalState(() => selectedTime = picked);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1C1C1E),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border, width: 1),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              selectedTime == null
+                                  ? 'Select Time'
+                                  : selectedTime!.format(context),
+                              style: GoogleFonts.outfit(
+                                color: selectedTime == null
+                                    ? AppColors.textSecondary.withOpacity(0.5)
+                                    : AppColors.textPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Icon(Icons.access_time_rounded, color: AppColors.textSecondary, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    _buildSectionLabel('City of Birth'),
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1C1C1E),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border, width: 1),
+                      ),
+                      child: TextField(
+                        controller: cityController,
+                        style: GoogleFonts.outfit(
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'e.g. Delhi',
+                          hintStyle: GoogleFonts.outfit(
+                            color: AppColors.textSecondary.withOpacity(0.5),
+                            fontSize: 14,
+                          ),
+                          prefixIcon: const Icon(Icons.location_city_rounded, color: AppColors.textSecondary, size: 20),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    _buildSectionLabel('Country Code'),
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1C1C1E),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border, width: 1),
+                      ),
+                      child: TextField(
+                        controller: countryController,
+                        style: GoogleFonts.outfit(
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'e.g. IN',
+                          hintStyle: GoogleFonts.outfit(
+                            color: AppColors.textSecondary.withOpacity(0.5),
+                            fontSize: 14,
+                          ),
+                          prefixIcon: const Icon(Icons.flag_rounded, color: AppColors.textSecondary, size: 20),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    GestureDetector(
+                      onTap: isLoading
+                          ? null
+                          : () async {
+                              if (selectedDate == null ||
+                                  selectedTime == null ||
+                                  cityController.text.trim().isEmpty) {
+                                setModalState(() {
+                                  errorMessage = 'Please fill out all fields.';
+                                });
+                                return;
+                              }
+
+                              setModalState(() {
+                                isLoading = true;
+                                errorMessage = null;
+                              });
+
+                              final name = _nameController.text.trim().isNotEmpty
+                                  ? _nameController.text.trim()
+                                  : 'User';
+
+                              final result = await ApiService().getBirthDetails(
+                                name: name,
+                                year: selectedDate!.year,
+                                month: selectedDate!.month,
+                                day: selectedDate!.day,
+                                hour: selectedTime!.hour,
+                                minute: selectedTime!.minute,
+                                city: cityController.text.trim(),
+                                countryCode: countryController.text.trim().toUpperCase(),
+                              );
+
+                              if (result != null &&
+                                  result['nakshatra'] != null &&
+                                  result['pada'] != null) {
+                                Navigator.pop(context);
+
+                                setState(() {
+                                  _selectedNakshatra = result['nakshatra'] as int;
+                                  _selectedPada = result['pada'] as int;
+                                });
+
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Astro calculation complete! Set to: ${result['nakshatra_name']} (Pada ${result['pada']})',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    backgroundColor: AppColors.accentPurple,
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                setModalState(() {
+                                  isLoading = false;
+                                  errorMessage = 'Failed to calculate. Please check inputs and try again.';
+                                });
+                              }
+                            },
+                      child: Container(
+                        width: double.infinity,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: isLoading
+                              ? null
+                              : const LinearGradient(
+                                  colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                          color: isLoading ? const Color(0xFF2A2A2A) : null,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Center(
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Calculate Nakshatra',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}

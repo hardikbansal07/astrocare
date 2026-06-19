@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:permission_handler/permission_handler.dart';
+import '../../data/services/webrtc_service.dart';
+
+class VoiceRoomScreen extends StatefulWidget {
+  final String roomName;
+
+  const VoiceRoomScreen({super.key, required this.roomName});
+
+  @override
+  State<VoiceRoomScreen> createState() => _VoiceRoomScreenState();
+}
+
+class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
+  WebRTCService? _webRTC;
+  bool _isLoading = true;
+  bool _isDeafened = false;
+
+  TextStyle _outfit(double size, FontWeight weight, Color color) =>
+      GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
+
+  @override
+  void initState() {
+    super.initState();
+    _initWebRTC();
+  }
+
+  Future<void> _initWebRTC() async {
+    _webRTC = WebRTCService(channelId: widget.roomName);
+    _webRTC!.addListener(() {
+      if (mounted) setState(() {});
+    });
+    await _webRTC!.connect();
+    
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _webRTC?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF080808),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.roomName, style: _outfit(20, FontWeight.w800, Colors.white)),
+            Text('${_webRTC?.activeUsers.length ?? 0} listening', style: _outfit(13, FontWeight.w400, const Color(0xFF10B981))),
+          ],
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 32),
+          onPressed: () => Navigator.pop(context),
+        ),
+        actions: [
+          IconButton(icon: const Icon(Icons.more_vert, color: Colors.white), onPressed: () {}),
+        ],
+      ),
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator()) 
+        : Column(
+        children: [
+          const SizedBox(height: 30),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 30,
+                childAspectRatio: 0.8,
+              ),
+              itemCount: (_webRTC?.activeUsers.length ?? 0) + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  final localIsSpeaking = _webRTC?.speakingUsers.contains(_webRTC!.userId) ?? false;
+                  return _buildParticipantAvatar(
+                    name: "You",
+                    isMuted: _webRTC?.isMuted ?? false,
+                    isSpeaking: localIsSpeaking,
+                  );
+                }
+                final remoteUserId = _webRTC!.activeUsers[index - 1];
+                final isSpeaking = _webRTC!.speakingUsers.contains(remoteUserId);
+                return _buildParticipantAvatar(
+                  name: "User ${remoteUserId.substring(0, 4)}",
+                  isMuted: false,
+                  isSpeaking: isSpeaking,
+                );
+              },
+            ),
+          ),
+          
+          // Bottom Controls
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 30),
+            decoration: const BoxDecoration(
+              color: Color(0xFF141414),
+              borderRadius: BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildControlButton(
+                  icon: (_webRTC?.isMuted ?? false) ? Icons.mic_off : Icons.mic,
+                  label: (_webRTC?.isMuted ?? false) ? 'Muted' : 'Mic On',
+                  isActive: !(_webRTC?.isMuted ?? false),
+                  onTap: () => _webRTC?.toggleMute(),
+                ),
+                _buildControlButton(
+                  icon: _isDeafened ? Icons.headset_off : Icons.headset,
+                  label: _isDeafened ? 'Deafened' : 'Audio On',
+                  isActive: !_isDeafened,
+                  onTap: () => setState(() => _isDeafened = !_isDeafened),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDC2626),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.pan_tool, color: Colors.white, size: 20),
+                        const SizedBox(width: 8),
+                        Text('Leave', style: _outfit(16, FontWeight.w700, Colors.white)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControlButton({required IconData icon, required String label, required bool isActive, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: isActive ? const Color(0xFF2A2A2A) : const Color(0xFF374151).withOpacity(0.5),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: isActive ? Colors.white : const Color(0xFF9CA3AF), size: 26),
+          ),
+          const SizedBox(height: 8),
+          Text(label, style: _outfit(12, FontWeight.w500, isActive ? Colors.white : const Color(0xFF9CA3AF))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParticipantAvatar({required String name, required bool isMuted, required bool isSpeaking}) {
+    return Column(
+      children: [
+        Stack(
+          alignment: Alignment.bottomRight,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: isSpeaking
+                    ? Border.all(color: const Color(0xFF10B981), width: 3)
+                    : null,
+              ),
+              child: const CircleAvatar(
+                radius: 36,
+                backgroundColor: Color(0xFF1E1E1E),
+                child: Icon(Icons.person, color: Colors.white54, size: 36),
+              ),
+            ),
+            if (isMuted)
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF1A1A1A),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.mic_off, size: 14, color: Colors.red),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          name,
+          style: _outfit(14, FontWeight.w600, Colors.white),
+        ),
+      ],
+    );
+  }
+}

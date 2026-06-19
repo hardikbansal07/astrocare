@@ -1,0 +1,1459 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:astrocare_app/core/theme/app_colors.dart';
+import 'package:astrocare_app/data/services/api_service.dart';
+import 'package:astrocare_app/data/models/models.dart';
+
+// ---------------------------------------------------------------------------
+// Inline match data model (no external import needed)
+// ---------------------------------------------------------------------------
+class _MatchUser {
+  final UserModel rawUser;
+  final String name;
+  final String handle;
+  final String location;
+  final double score;
+  final List<String> interests;
+  final List<Color> avatarGradient;
+
+  const _MatchUser({
+    required this.rawUser,
+    required this.name,
+    required this.handle,
+    required this.location,
+    required this.score,
+    required this.interests,
+    required this.avatarGradient,
+  });
+}
+
+
+
+// ---------------------------------------------------------------------------
+// DiscoverScreen
+// ---------------------------------------------------------------------------
+class DiscoverScreen extends StatefulWidget {
+  const DiscoverScreen({super.key});
+
+  @override
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends State<DiscoverScreen>
+    with TickerProviderStateMixin {
+  bool _isLoading = false;
+  List<_MatchUser> _matchesList = [];
+  String _selectedMatchType = 'life_partner';
+
+  // Shimmer / pulsing animation
+  late final AnimationController _shimmerController;
+  late final Animation<double> _shimmerAnim;
+
+  // Preferences state
+  final Set<String> _selectedInterests = {
+    'Design',
+    'Photography',
+    'Travel',
+    'Art',
+    'Tech'
+  };
+  RangeValues _ageRange = const RangeValues(22, 35);
+  final TextEditingController _locationController =
+      TextEditingController(text: 'Mumbai');
+
+  final List<String> _allInterests = [
+    'Design',
+    'Photography',
+    'Travel',
+    'Art',
+    'Tech',
+    'Music',
+    'Fitness',
+    'Business',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+
+    _shimmerAnim = Tween<double>(begin: 0.3, end: 0.85).animate(
+      CurvedAnimation(parent: _shimmerController, curve: Curves.easeInOut),
+    );
+    
+    // Load matching users from backend
+    _loadMatches();
+  }
+
+  Future<void> _loadMatches() async {
+    setState(() => _isLoading = true);
+    final results = await ApiService().fetchMatches(matchType: _selectedMatchType);
+    
+    final gradients = [
+      [const Color(0xFF7C3AED), const Color(0xFFEC4899)],
+      [const Color(0xFF0EA5E9), const Color(0xFF7C3AED)],
+      [const Color(0xFF10B981), const Color(0xFF0EA5E9)],
+      [const Color(0xFFF59E0B), const Color(0xFFEF4444)],
+      [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+      [const Color(0xFFF97316), const Color(0xFFB91C1C)],
+    ];
+
+    if (mounted) {
+      setState(() {
+        _matchesList = results.map((m) {
+          final idVal = int.tryParse(m.user.id) ?? 0;
+          final gradIndex = idVal % gradients.length;
+          return _MatchUser(
+            rawUser: m.user,
+            name: m.user.name,
+            handle: m.user.handle,
+            location: m.user.location,
+            score: m.compatibilityScore,
+            interests: m.user.interests,
+            avatarGradient: gradients[gradIndex],
+          );
+        }).toList();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _shimmerController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  // -------------------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------------------
+
+  String _matchLabel(double score) {
+    if (score >= 90) return 'Perfect Match \u2728';
+    if (score >= 80) return 'Excellent Match';
+    if (score >= 70) return 'Great Match';
+    if (score >= 60) return 'Good Match';
+    return 'Fair Match';
+  }
+
+  LinearGradient _matchGradient(double score) {
+    if (score >= 80) {
+      return const LinearGradient(
+        colors: [Color(0xFF22C55E), Color(0xFF16A34A)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+    } else if (score >= 60) {
+      return const LinearGradient(
+        colors: [Color(0xFF3B82F6), Color(0xFF7C3AED)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+    } else {
+      return const LinearGradient(
+        colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+    }
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return name.substring(0, min(2, name.length)).toUpperCase();
+  }
+
+  // -------------------------------------------------------------------------
+  // Bottom Sheet – Preferences
+  // -------------------------------------------------------------------------
+  void _showPreferencesSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PreferencesSheet(
+        selectedInterests: Set.from(_selectedInterests),
+        allInterests: _allInterests,
+        ageRange: _ageRange,
+        locationController: _locationController,
+        onAgeRangeChanged: (v) => setState(() => _ageRange = v),
+        onInterestToggled: (interest) {
+          setState(() {
+            if (_selectedInterests.contains(interest)) {
+              _selectedInterests.remove(interest);
+            } else {
+              _selectedInterests.add(interest);
+            }
+          });
+        },
+        onFindMatches: () async {
+          Navigator.pop(context);
+          setState(() => _isLoading = true);
+          await ApiService().updateProfile(
+            interests: _selectedInterests.join(', '),
+            location: _locationController.text.trim(),
+          );
+          await _loadMatches();
+        },
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Build
+  // -------------------------------------------------------------------------
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          // ── APP BAR ──────────────────────────────────────────────────────
+          _buildSliverAppBar(),
+
+          // ── MATCH TYPE TOGGLE ─────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: _buildMatchTypeToggle(),
+          ),
+
+          // ── SEARCH PREFS CARD ─────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _buildPreferencesCard(),
+            ),
+          ),
+
+          // ── SECTION HEADER ────────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+              child: Row(
+                children: [
+                  Text(
+                    'Top Matches',
+                    style: GoogleFonts.outfit(
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      gradient: AppColors.followGradient,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${_matchesList.length}',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Sorted by compatibility',
+                    style: GoogleFonts.outfit(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── MATCH LIST ────────────────────────────────────────────────────
+          if (_isLoading)
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 8),
+                  child: _ShimmerCard(animation: _shimmerAnim),
+                ),
+                childCount: 4,
+              ),
+            )
+          else
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final user = _matchesList[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    child: _MatchCard(
+                      user: user,
+                      rank: index + 1,
+                      matchLabel: _matchLabel(user.score),
+                      matchGradient: _matchGradient(user.score),
+                      initials: _initials(user.name),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        '/profile',
+                        arguments: {
+                          'user': user.rawUser,
+                          'compatibilityScore': user.score,
+                          'matchType': _selectedMatchType,
+                        },
+                      ),
+                      onChat: () =>
+                          Navigator.pushNamed(context, '/chat', arguments: user.rawUser), // Actually open chat!
+                      onFollow: () =>
+                          ScaffoldMessenger.of(context).showSnackBar(
+                        _snackBar('Following ${user.name}!'),
+                      ),
+                    ),
+                  );
+                },
+                childCount: _matchesList.length,
+              ),
+            ),
+
+          // Bottom padding
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // App Bar
+  // -------------------------------------------------------------------------
+  SliverAppBar _buildSliverAppBar() {
+    return SliverAppBar(
+      pinned: true,
+      backgroundColor: AppColors.background,
+      elevation: 0,
+      expandedHeight: 80,
+      collapsedHeight: 70,
+      flexibleSpace: FlexibleSpaceBar(
+        background: Container(
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: AppColors.divider, width: 0.5),
+            ),
+          ),
+          padding: const EdgeInsets.only(left: 20, right: 8, bottom: 12),
+          alignment: Alignment.bottomLeft,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ShaderMask(
+                          shaderCallback: (b) =>
+                              AppColors.followGradient.createShader(b),
+                          child: const Icon(
+                            Icons.auto_awesome,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Discover',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.textPrimary,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '6 matches found near you',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Filter button
+              Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      _snackBar('Filters coming soon'),
+                    );
+                  },
+                  tooltip: 'Filters',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Preferences Card
+  // -------------------------------------------------------------------------
+  Widget _buildPreferencesCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.accentPurple.withOpacity(0.06),
+            blurRadius: 20,
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.manage_search_rounded,
+                  color: AppColors.accentPurple, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                'Your Matching Criteria',
+                style: GoogleFonts.outfit(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.1,
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: _showPreferencesSheet,
+                child: Text(
+                  'Update Preferences',
+                  style: GoogleFonts.outfit(
+                    color: AppColors.accentPurple,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _selectedInterests
+                .map((interest) =>
+                    _InterestChip(label: interest, isSelected: true))
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMatchTypeToggle() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 0.8),
+      ),
+      child: Row(
+        children: [
+          _buildToggleItem('Life Partner', 'life_partner'),
+          _buildToggleItem('Business', 'business_partner'),
+          _buildToggleItem('Friend', 'friend'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToggleItem(String label, String value) {
+    final isSelected = _selectedMatchType == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          if (_selectedMatchType != value) {
+            setState(() {
+              _selectedMatchType = value;
+            });
+            _loadMatches();
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: isSelected ? AppColors.followGradient : null,
+            color: isSelected ? null : Colors.transparent,
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: GoogleFonts.outfit(
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  SnackBar _snackBar(String msg) => SnackBar(
+        content: Text(
+          msg,
+          style: GoogleFonts.outfit(color: Colors.white),
+        ),
+        backgroundColor: AppColors.surfaceLight,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 2),
+      );
+}
+
+// =============================================================================
+// _MatchCard
+// =============================================================================
+class _MatchCard extends StatefulWidget {
+  final _MatchUser user;
+  final int rank;
+  final String matchLabel;
+  final LinearGradient matchGradient;
+  final String initials;
+  final VoidCallback onTap;
+  final VoidCallback onChat;
+  final VoidCallback onFollow;
+
+  const _MatchCard({
+    required this.user,
+    required this.rank,
+    required this.matchLabel,
+    required this.matchGradient,
+    required this.initials,
+    required this.onTap,
+    required this.onChat,
+    required this.onFollow,
+  });
+
+  @override
+  State<_MatchCard> createState() => _MatchCardState();
+}
+
+class _MatchCardState extends State<_MatchCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pressController;
+  late final Animation<double> _scaleAnim;
+  bool _isFollowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 100),
+    );
+    _scaleAnim = Tween<double>(begin: 1.0, end: 0.97).animate(
+      CurvedAnimation(parent: _pressController, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _scaleAnim,
+      builder: (context, child) =>
+          Transform.scale(scale: _scaleAnim.value, child: child),
+      child: GestureDetector(
+        onTapDown: (_) => _pressController.forward(),
+        onTapUp: (_) {
+          _pressController.reverse();
+          widget.onTap();
+        },
+        onTapCancel: () => _pressController.reverse(),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border, width: 0.8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.4),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── LEFT: Avatar ──────────────────────────────────────────
+              _buildAvatar(),
+
+              // ── RIGHT: Info ───────────────────────────────────────────
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Name + Score badge row
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.user.name,
+                                  style: GoogleFonts.outfit(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  widget.user.handle,
+                                  style: GoogleFonts.outfit(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Score badge
+                          _buildScoreBadge(),
+                        ],
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // Location
+                      Row(
+                        children: [
+                          const Text('\u{1F4CD}',
+                              style: TextStyle(fontSize: 11)),
+                          const SizedBox(width: 4),
+                          Text(
+                            widget.user.location,
+                            style: GoogleFonts.outfit(
+                              color: AppColors.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // Match label
+                      Text(
+                        widget.matchLabel,
+                        style: GoogleFonts.outfit(
+                          color: widget.user.score >= 80
+                              ? AppColors.onlineGreen
+                              : widget.user.score >= 60
+                                  ? AppColors.accentPurple
+                                  : AppColors.accentAmber,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Common interests chips
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: widget.user.interests
+                            .take(3)
+                            .map((i) => _InterestChip(
+                                label: i,
+                                isSelected: false,
+                                small: true))
+                            .toList(),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Divider
+                      const Divider(
+                        color: AppColors.divider,
+                        height: 1,
+                        thickness: 0.5,
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Action row
+                      Row(
+                        children: [
+                          // Chat button
+                          _ActionButton(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            label: 'Chat',
+                            onTap: widget.onChat,
+                            color: AppColors.accentPurple,
+                          ),
+                          const SizedBox(width: 10),
+                          // Follow button
+                          GestureDetector(
+                            onTap: () {
+                              setState(() =>
+                                  _isFollowing = !_isFollowing);
+                              widget.onFollow();
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                gradient: _isFollowing
+                                    ? null
+                                    : AppColors.followGradient,
+                                color: _isFollowing
+                                    ? AppColors.divider
+                                    : null,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _isFollowing
+                                        ? Icons.check_rounded
+                                        : Icons.person_add_rounded,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    _isFollowing
+                                        ? 'Following'
+                                        : 'Follow',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          // Rank badge (top 3 only)
+                          if (widget.rank <= 3)
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: widget.rank == 1
+                                      ? const [
+                                          Color(0xFFFFD700),
+                                          Color(0xFFF59E0B)
+                                        ]
+                                      : widget.rank == 2
+                                          ? const [
+                                              Color(0xFFC0C0C0),
+                                              Color(0xFF9CA3AF)
+                                            ]
+                                          : const [
+                                              Color(0xFFCD7F32),
+                                              Color(0xFF92400E)
+                                            ],
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '#${widget.rank}',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar() {
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(20),
+        bottomLeft: Radius.circular(20),
+      ),
+      child: Container(
+        width: 130,
+        height: 210,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: widget.user.avatarGradient,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Stack(
+          children: [
+            // Subtle dot pattern overlay
+            Positioned.fill(child: CustomPaint(painter: _PatternPainter())),
+            // Initials
+            Center(
+              child: Text(
+                widget.initials,
+                style: GoogleFonts.outfit(
+                  color: Colors.white.withOpacity(0.9),
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+            // Online indicator
+            if (widget.user.rawUser.isOnline)
+              Positioned(
+                top: 10,
+                right: 10,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.onlineGreen,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: AppColors.cardBg, width: 2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScoreBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        gradient: widget.matchGradient,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: widget.matchGradient.colors.first.withOpacity(0.4),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        '${widget.user.score.toStringAsFixed(1)}%',
+        style: GoogleFonts.outfit(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// _ShimmerCard – loading placeholder with AnimatedOpacity pulsing
+// =============================================================================
+class _ShimmerCard extends StatelessWidget {
+  final Animation<double> animation;
+  const _ShimmerCard({required this.animation});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) => Opacity(
+        opacity: animation.value,
+        child: Container(
+          height: 210,
+          decoration: BoxDecoration(
+            color: AppColors.cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border, width: 0.8),
+          ),
+          child: Row(
+            children: [
+              // Left avatar placeholder
+              Container(
+                width: 130,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF252525),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
+                  ),
+                ),
+              ),
+              // Right content placeholder
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _shimmerBox(130, 16),
+                      const SizedBox(height: 8),
+                      _shimmerBox(90, 12),
+                      const SizedBox(height: 12),
+                      _shimmerBox(65, 10),
+                      const SizedBox(height: 12),
+                      _shimmerBox(110, 10),
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        _shimmerBox(55, 28, radius: 8),
+                        const SizedBox(width: 8),
+                        _shimmerBox(75, 28, radius: 8),
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _shimmerBox(double w, double h, {double radius = 6}) => Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2A2A2A),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      );
+}
+
+// =============================================================================
+// _ActionButton
+// =============================================================================
+class _ActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withOpacity(0.3), width: 0.8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 14),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// _InterestChip
+// =============================================================================
+class _InterestChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final bool small;
+
+  const _InterestChip({
+    required this.label,
+    required this.isSelected,
+    this.small = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 8 : 10,
+        vertical: small ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? AppColors.accentPurple.withOpacity(0.15)
+            : AppColors.divider,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isSelected
+              ? AppColors.accentPurple.withOpacity(0.5)
+              : const Color(0xFF3A3A3A),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.outfit(
+          color: isSelected
+              ? const Color(0xFFBFA7F8)
+              : AppColors.textSecondary,
+          fontSize: small ? 10 : 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// _PreferencesSheet
+// =============================================================================
+class _PreferencesSheet extends StatefulWidget {
+  final Set<String> selectedInterests;
+  final List<String> allInterests;
+  final RangeValues ageRange;
+  final TextEditingController locationController;
+  final ValueChanged<String> onInterestToggled;
+  final ValueChanged<RangeValues> onAgeRangeChanged;
+  final VoidCallback onFindMatches;
+
+  const _PreferencesSheet({
+    required this.selectedInterests,
+    required this.allInterests,
+    required this.ageRange,
+    required this.locationController,
+    required this.onInterestToggled,
+    required this.onAgeRangeChanged,
+    required this.onFindMatches,
+  });
+
+  @override
+  State<_PreferencesSheet> createState() => _PreferencesSheetState();
+}
+
+class _PreferencesSheetState extends State<_PreferencesSheet> {
+  late Set<String> _localInterests;
+  late RangeValues _localAge;
+
+  @override
+  void initState() {
+    super.initState();
+    _localInterests = Set.from(widget.selectedInterests);
+    _localAge = widget.ageRange;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.75,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3A3A3A),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 20, vertical: 16),
+                child: Row(
+                  children: [
+                    ShaderMask(
+                      shaderCallback: (b) =>
+                          AppColors.followGradient.createShader(b),
+                      child: const Icon(Icons.tune_rounded,
+                          color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Match Preferences',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.close,
+                            color: AppColors.textSecondary, size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Divider(
+                  color: AppColors.divider, height: 1, thickness: 0.5),
+
+              // Scrollable body
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Interests ────────────────────────────────────
+                      _sectionTitle(
+                          'Your Interests', Icons.favorite_rounded),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 10,
+                        children: widget.allInterests.map((interest) {
+                          final selected =
+                              _localInterests.contains(interest);
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                if (selected) {
+                                  _localInterests.remove(interest);
+                                } else {
+                                  _localInterests.add(interest);
+                                }
+                              });
+                              widget.onInterestToggled(interest);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                gradient: selected
+                                    ? const LinearGradient(
+                                        colors: [
+                                          Color(0xFF7C3AED),
+                                          Color(0xFF5B21B6),
+                                        ],
+                                      )
+                                    : null,
+                                color: selected
+                                    ? null
+                                    : AppColors.surfaceLight,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: selected
+                                      ? Colors.transparent
+                                      : const Color(0xFF3A3A3A),
+                                ),
+                              ),
+                              child: Text(
+                                interest,
+                                style: GoogleFonts.outfit(
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+
+                      const SizedBox(height: 28),
+
+                      // ── Age Range ─────────────────────────────────────
+                      _sectionTitle(
+                          'Age Range', Icons.calendar_today_rounded),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${_localAge.start.round()} yrs',
+                            style: GoogleFonts.outfit(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${_localAge.end.round()} yrs',
+                            style: GoogleFonts.outfit(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: AppColors.accentPurple,
+                          inactiveTrackColor: AppColors.divider,
+                          thumbColor: AppColors.accentAmber,
+                          overlayColor:
+                              AppColors.accentPurple.withOpacity(0.2),
+                          thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 8),
+                          overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 18),
+                          trackHeight: 4,
+                          rangeThumbShape:
+                              const RoundRangeSliderThumbShape(
+                                  enabledThumbRadius: 9),
+                        ),
+                        child: RangeSlider(
+                          values: _localAge,
+                          min: 18,
+                          max: 60,
+                          divisions: 42,
+                          onChanged: (v) {
+                            setState(() => _localAge = v);
+                            widget.onAgeRangeChanged(v);
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // ── Location ──────────────────────────────────────
+                      _sectionTitle(
+                          'Preferred Location', Icons.location_on_rounded),
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.inputBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: AppColors.border, width: 0.8),
+                        ),
+                        child: TextField(
+                          controller: widget.locationController,
+                          style: GoogleFonts.outfit(
+                            color: AppColors.textPrimary,
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Enter city or region',
+                            hintStyle: GoogleFonts.outfit(
+                              color: AppColors.textMuted,
+                              fontSize: 14,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.textMuted,
+                              size: 20,
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      // ── Find Matches Button ───────────────────────────
+                      GestureDetector(
+                        onTap: widget.onFindMatches,
+                        child: Container(
+                          width: double.infinity,
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.followGradient,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.accentPurple
+                                    .withOpacity(0.4),
+                                blurRadius: 20,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.auto_awesome,
+                                  color: Colors.white, size: 18),
+                              const SizedBox(width: 10),
+                              Text(
+                                'Find Matches',
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.accentPurple, size: 16),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: GoogleFonts.outfit(
+            color: AppColors.textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// =============================================================================
+// _PatternPainter – subtle decorative dot pattern for avatar background
+// =============================================================================
+class _PatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.06)
+      ..style = PaintingStyle.fill;
+
+    const spacing = 18.0;
+    const radius = 2.5;
+
+    for (double x = 0; x < size.width; x += spacing) {
+      for (double y = 0; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

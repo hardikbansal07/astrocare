@@ -1,0 +1,1696 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../data/models/models.dart';
+import '../../data/services/api_service.dart';
+
+// ─────────────────────────────────────────────────────────────
+//  Profile Screen
+// ─────────────────────────────────────────────────────────────
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({
+    super.key,
+    this.user,
+    this.compatibilityScore,
+    this.isOwnProfile = false,
+  });
+
+  final UserModel? user;
+  final double? compatibilityScore;
+  final bool isOwnProfile;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen>
+    with TickerProviderStateMixin {
+  // ── State ──────────────────────────────────────────────────
+  bool _isFollowing = false;
+  bool _appBarCollapsed = false;
+  late final ScrollController _scrollController;
+  late final AnimationController _pulseCtrl;
+  late final AnimationController _scoreCtrl;
+  late Animation<double> _scoreAnim;
+
+  // ── Data ───────────────────────────────────────────────────
+  late UserModel _user;
+  late double _score;
+  String _matchType = 'life_partner';
+  CompatibilityBreakdown? _compatibilityBreakdown;
+  bool _loadingBreakdown = false;
+  bool _initializedFromArgs = false;
+  bool _isOwnProfileState = false;
+  bool _loadingOwnProfile = false;
+
+  // ── Fixed mock interests / post colours ───────────────────
+  static const List<String> _interests = [
+    '#Minimalism',
+    '#DesignThinking',
+    '#Photography',
+    '#Art',
+    '#Travel',
+    '#UX',
+    '#Visual',
+  ];
+
+  static const List<List<Color>> _postGradients = [
+    [Color(0xFF7C3AED), Color(0xFF4C1D95)],
+    [Color(0xFFB91C1C), Color(0xFF7F1D1D)],
+    [Color(0xFFF59E0B), Color(0xFF92400E)],
+    [Color(0xFF3B82F6), Color(0xFF1E3A8A)],
+    [Color(0xFF22C55E), Color(0xFF14532D)],
+    [Color(0xFFEC4899), Color(0xFF831843)],
+    [Color(0xFF06B6D4), Color(0xFF164E63)],
+    [Color(0xFF8B5CF6), Color(0xFF4C1D95)],
+    [Color(0xFFEF4444), Color(0xFF7F1D1D)],
+  ];
+
+  static const List<Map<String, dynamic>> _communities = [
+    {
+      'name': 'Design Hub',
+      'members': '12.4K',
+      'colors': [Color(0xFF7C3AED), Color(0xFF4C1D95)],
+      'icon': Icons.palette_outlined,
+    },
+    {
+      'name': 'Art Studio',
+      'members': '8.7K',
+      'colors': [Color(0xFFEF4444), Color(0xFF7F1D1D)],
+      'icon': Icons.brush_outlined,
+    },
+    {
+      'name': 'Wanderlust',
+      'members': '31K',
+      'colors': [Color(0xFF06B6D4), Color(0xFF164E63)],
+      'icon': Icons.flight_outlined,
+    },
+    {
+      'name': 'Music Lounge',
+      'members': '6.3K',
+      'colors': [Color(0xFFF59E0B), Color(0xFF78350F)],
+      'icon': Icons.music_note_outlined,
+    },
+  ];
+
+  // ── Lifecycle ──────────────────────────────────────────────
+  @override
+  void initState() {
+    super.initState();
+
+    // Pulse animation for online dot
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+
+    // Score count-up animation
+    _scoreCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+
+    // Scroll listener to detect SliverAppBar collapse
+    _scrollController = ScrollController()
+      ..addListener(() {
+        final collapsed = _scrollController.offset > 260;
+        if (collapsed != _appBarCollapsed) {
+          setState(() => _appBarCollapsed = collapsed);
+        }
+      });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initializedFromArgs) {
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      bool checkIsOwn = widget.isOwnProfile;
+
+      if (args != null) {
+        _user = args['user'] as UserModel;
+        _score = (args['compatibilityScore'] as num?)?.toDouble() ?? 94.5;
+        _matchType = args['matchType'] as String? ?? 'life_partner';
+        checkIsOwn = args['isOwnProfile'] as bool? ?? false;
+
+        _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
+          CurvedAnimation(parent: _scoreCtrl, curve: Curves.easeOutCubic),
+        );
+        _scoreCtrl.forward();
+        _isOwnProfileState = checkIsOwn;
+        _initializedFromArgs = true;
+
+        if (!_isOwnProfileState && _user.id.isNotEmpty) {
+          _loadCompatibilityBreakdown();
+        }
+      } else {
+        final api = ApiService();
+        final currentUser = api.currentUser;
+        if (currentUser != null) {
+          _user = currentUser;
+          _score = 100.0;
+          _matchType = 'life_partner';
+          checkIsOwn = true;
+
+          _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
+            CurvedAnimation(parent: _scoreCtrl, curve: Curves.easeOutCubic),
+          );
+          _scoreCtrl.forward();
+          _isOwnProfileState = checkIsOwn;
+          _initializedFromArgs = true;
+        } else if (api.isAuthenticated) {
+          _loadingOwnProfile = true;
+          api.fetchUserProfile().then((user) {
+            if (mounted) {
+              setState(() {
+                _loadingOwnProfile = false;
+                if (user != null) {
+                  _user = user;
+                  _score = 100.0;
+                  checkIsOwn = true;
+                } else {
+                  _user = widget.user ?? MockData.users[0];
+                  _score = widget.compatibilityScore ?? 94.5;
+                  checkIsOwn = widget.isOwnProfile;
+                }
+                _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
+                  CurvedAnimation(parent: _scoreCtrl, curve: Curves.easeOutCubic),
+                );
+                _scoreCtrl.forward();
+                _isOwnProfileState = checkIsOwn;
+                _initializedFromArgs = true;
+
+                if (!_isOwnProfileState && _user.id.isNotEmpty) {
+                  _loadCompatibilityBreakdown();
+                }
+              });
+            }
+          });
+        } else {
+          _user = widget.user ?? MockData.users[0];
+          _score = widget.compatibilityScore ?? 94.5;
+          _matchType = 'life_partner';
+
+          _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
+            CurvedAnimation(parent: _scoreCtrl, curve: Curves.easeOutCubic),
+          );
+          _scoreCtrl.forward();
+          _isOwnProfileState = checkIsOwn;
+          _initializedFromArgs = true;
+
+          if (!_isOwnProfileState && _user.id.isNotEmpty) {
+            _loadCompatibilityBreakdown();
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> _loadCompatibilityBreakdown() async {
+    setState(() => _loadingBreakdown = true);
+    try {
+      final result = await ApiService().fetchCompatibility(_user.id, matchType: _matchType);
+      if (mounted) {
+        setState(() {
+          _compatibilityBreakdown = result;
+          _loadingBreakdown = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading compatibility breakdown: $e');
+      if (mounted) {
+        setState(() => _loadingBreakdown = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseCtrl.dispose();
+    _scoreCtrl.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // ── Helpers ────────────────────────────────────────────────
+  String _formatNumber(int n) {
+    if (n >= 1000) {
+      final k = n / 1000;
+      return '${k.toStringAsFixed(k.truncateToDouble() == k ? 0 : 1)}K';
+    }
+    return n.toString();
+  }
+
+  void _showSnackBar(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: GoogleFonts.outfit(color: Colors.white)),
+        backgroundColor: AppColors.surface,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  BUILD
+  // ──────────────────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+    ));
+
+    if (_loadingOwnProfile) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF080808),
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: CustomScrollView(
+        controller: _scrollController,
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          // ① SliverAppBar hero
+          _buildSliverAppBar(),
+
+          // ② All remaining content as a single SliverList
+          SliverList(
+            delegate: SliverChildListDelegate([
+              const SizedBox(height: 24),
+
+              // Profile header
+              _buildProfileHeader(),
+              const SizedBox(height: 20),
+
+              // Stats row
+              _buildStatsRow(),
+              const SizedBox(height: 20),
+
+              // Compatibility score (only when viewing others)
+              if (!_isOwnProfileState) ...[
+                _buildCompatibilityCard(),
+                const SizedBox(height: 20),
+                _buildCompatibilityBreakdown(),
+                const SizedBox(height: 20),
+              ],
+
+              // Bio section
+              _buildBioSection(),
+              const SizedBox(height: 20),
+
+              // Interest tags
+              _buildInterestTags(),
+              const SizedBox(height: 24),
+
+              // Action buttons
+              _buildActionButtons(),
+              const SizedBox(height: 28),
+
+              // Communities
+              _buildCommunitiesSection(),
+              const SizedBox(height: 28),
+
+              // Posts grid
+              _buildPostsSection(),
+              const SizedBox(height: 40),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ① SLIVER APP BAR
+  // ──────────────────────────────────────────────────────────
+  SliverAppBar _buildSliverAppBar() {
+    return SliverAppBar(
+      expandedHeight: 320,
+      pinned: true,
+      stretch: true,
+      backgroundColor:
+          _appBarCollapsed ? AppColors.background : Colors.transparent,
+      elevation: 0,
+      automaticallyImplyLeading: false,
+      leading: _buildAppBarIcon(
+        onTap: () => Navigator.maybePop(context),
+        icon: Icons.arrow_back_ios_new_rounded,
+      ),
+      actions: [
+        _buildAppBarIcon(
+          onTap: () => _showSnackBar('Share profile link copied! 🔗'),
+          icon: Icons.ios_share_rounded,
+        ),
+        const SizedBox(width: 8),
+      ],
+      flexibleSpace: FlexibleSpaceBar(
+        stretchModes: const [StretchMode.zoomBackground, StretchMode.fadeTitle],
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Base gradient texture
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF1A1A1A),
+                    Color(0xFF0F0A1A),
+                    Color(0xFF0A0A0A),
+                  ],
+                  stops: [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
+
+            // Decorative geometric blobs
+            Positioned(
+              top: -40,
+              right: -40,
+              child: _buildBlob(180, const Color(0xFF7C3AED), 0.18),
+            ),
+            Positioned(
+              top: 60,
+              left: -30,
+              child: _buildBlob(120, const Color(0xFFB91C1C), 0.15),
+            ),
+            Positioned(
+              bottom: 60,
+              right: 40,
+              child: _buildBlob(100, const Color(0xFFF59E0B), 0.12),
+            ),
+
+            // Mesh / grid texture overlay
+            CustomPaint(
+              painter: _GridPainter(),
+            ),
+
+            // Avatar placeholder (large, centre)
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 30),
+                  _buildHeroAvatar(),
+                ],
+              ),
+            ),
+
+            // Online indicator top-right
+            if (_user.isOnline)
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 52,
+                right: 16,
+                child: _buildOnlineIndicator(),
+              ),
+
+            // Bottom gradient fade to background
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                height: 110,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xFF080808)],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppBarIcon({
+    required VoidCallback onTap,
+    required IconData icon,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.all(8),
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: Colors.black.withAlpha(120),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF2D2D2D).withAlpha(80)),
+        ),
+        child: Icon(icon, color: Colors.white, size: 18),
+      ),
+    );
+  }
+
+  Widget _buildBlob(double size, Color color, double opacity) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withAlpha((opacity * 255).round()),
+      ),
+    );
+  }
+
+  Widget _buildHeroAvatar() {
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        // Glow ring
+        Container(
+          width: 116,
+          height: 116,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF7C3AED).withAlpha(100),
+                blurRadius: 28,
+                spreadRadius: 4,
+              ),
+            ],
+          ),
+        ),
+        // White border ring
+        Container(
+          width: 112,
+          height: 112,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFF1A1A1A),
+          ),
+        ),
+        // Inner avatar
+        Container(
+          width: 106,
+          height: 106,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF2D1F6B), Color(0xFF4C1D95)],
+            ),
+          ),
+          child: Center(
+            child: Text(
+              _user.name.isNotEmpty
+                  ? _user.name.split(' ').map((w) => w[0]).take(2).join()
+                  : 'PS',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2,
+              ),
+            ),
+          ),
+        ),
+        // Verified badge on ring
+        if (_user.isVerified)
+          Positioned(
+            bottom: 4,
+            right: 4,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF3B82F6),
+              ),
+              child: const Icon(Icons.verified_rounded,
+                  color: Colors.white, size: 14),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildOnlineIndicator() {
+    return AnimatedBuilder(
+      animation: _pulseCtrl,
+      builder: (_, __) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.black.withAlpha(160),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFF22C55E).withAlpha(
+                  (80 + 60 * _pulseCtrl.value).round()),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF22C55E),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF22C55E).withAlpha(
+                          (100 + 80 * _pulseCtrl.value).round()),
+                      blurRadius: 6 + 4 * _pulseCtrl.value,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'online',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF22C55E),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ② PROFILE HEADER
+  // ──────────────────────────────────────────────────────────
+  Widget _buildProfileHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Name
+              Expanded(
+                child: Text(
+                  _user.name,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFFFFFFF),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+
+              // Threads-like activity icon
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E1E1E),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF2D2D2D)),
+                ),
+                child: const Icon(
+                  Icons.hub_outlined,
+                  color: Color(0xFF9CA3AF),
+                  size: 18,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+
+          // Handle + verified row
+          Row(
+            children: [
+              Text(
+                _user.handle,
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF9CA3AF),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              if (_user.isVerified) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1D4ED8).withAlpha(30),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                        color: const Color(0xFF3B82F6).withAlpha(60)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.verified_rounded,
+                          color: Color(0xFF3B82F6), size: 11),
+                      const SizedBox(width: 3),
+                      Text(
+                        'Verified',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFF3B82F6),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ③ STATS ROW
+  // ──────────────────────────────────────────────────────────
+  Widget _buildStatsRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141414),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF2D2D2D)),
+        ),
+        child: Row(
+          children: [
+            _buildStat(
+              label: 'Followers',
+              value: _formatNumber(_user.followers),
+              valueColor: const Color(0xFFFFFFFF),
+            ),
+            _buildStatDivider(),
+            _buildStat(
+              label: 'Following',
+              value: _formatNumber(_user.following),
+              valueColor: const Color(0xFFFFFFFF),
+            ),
+            _buildStatDivider(),
+            _buildStat(
+              label: 'Posts',
+              value: _user.posts.toString(),
+              valueColor: const Color(0xFFFFFFFF),
+            ),
+            _buildStatDivider(),
+            _buildStat(
+              label: 'Activity',
+              value: _user.activityLabel,
+              valueColor: const Color(0xFFF59E0B),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStat({
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.outfit(
+              color: valueColor,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF9CA3AF),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatDivider() {
+    return Container(
+      width: 1,
+      height: 36,
+      color: const Color(0xFF2A2A2A),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ④ COMPATIBILITY SCORE
+  // ──────────────────────────────────────────────────────────
+  Widget _buildCompatibilityCard() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF7C3AED).withAlpha(220),
+              const Color(0xFF22C55E).withAlpha(180),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.white.withAlpha(20),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C3AED).withAlpha(60),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Header row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Compatibility Score',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white.withAlpha(200),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(25),
+                    borderRadius: BorderRadius.circular(20),
+                    border:
+                        Border.all(color: Colors.white.withAlpha(40)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_rounded,
+                          color: Colors.white, size: 12),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Perfect Match',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            // Animated score
+            AnimatedBuilder(
+              animation: _scoreAnim,
+              builder: (_, __) {
+                return Text(
+                  '${_scoreAnim.value.toStringAsFixed(1)}%',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 52,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -2,
+                    height: 1,
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 16),
+
+            // Progress bar
+            Container(
+              height: 6,
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(30),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: _score / 100,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withAlpha(120),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+              'You and ${_user.name.split(' ').first} are a cosmic match ✨',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                color: Colors.white.withAlpha(190),
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ⑤ BIO SECTION
+  // ──────────────────────────────────────────────────────────
+  Widget _buildBioSection() {
+    final bioLines = _user.bio.split('\n');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141414),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF2D2D2D)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Quote
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7C3AED).withAlpha(18),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: const Color(0xFF7C3AED).withAlpha(40)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFF7C3AED),
+                          Color(0xFFF59E0B),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _user.quote,
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFFFFF),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
+                        fontStyle: FontStyle.italic,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Bio lines
+            ...bioLines.map((line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 7),
+                        width: 4,
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFFF59E0B),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF9CA3AF),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
+
+            const SizedBox(height: 4),
+
+            // Location
+            Row(
+              children: [
+                const Icon(Icons.location_pin,
+                    color: Color(0xFFB91C1C), size: 15),
+                const SizedBox(width: 6),
+                Text(
+                  _user.location,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF9CA3AF),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ⑥ INTEREST TAGS
+  // ──────────────────────────────────────────────────────────
+  Widget _buildInterestTags() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeading('Interests'),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _interests.map((tag) => _buildInterestChip(tag)).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInterestChip(String tag) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF2D2D2D)),
+      ),
+      child: Text(
+        tag,
+        style: GoogleFonts.outfit(
+          color: const Color(0xFF9CA3AF),
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ⑦ ACTION BUTTONS
+  // ──────────────────────────────────────────────────────────
+  Widget _buildActionButtons() {
+    if (_isOwnProfileState) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: GestureDetector(
+          onTap: () {
+            Navigator.pushNamed(context, '/profile-setup');
+          },
+          child: Container(
+            width: double.infinity,
+            height: 52,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF7C3AED).withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                'EDIT PROFILE',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          // Primary Follow / Following button
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _isFollowing = !_isFollowing);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeInOut,
+              width: double.infinity,
+              height: 52,
+              decoration: BoxDecoration(
+                gradient: _isFollowing ? null : const LinearGradient(
+                  colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                color: _isFollowing ? Colors.transparent : null,
+                borderRadius: BorderRadius.circular(14),
+                border: _isFollowing
+                    ? Border.all(color: const Color(0xFF2D2D2D), width: 1.5)
+                    : null,
+                boxShadow: _isFollowing
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: const Color(0xFF7C3AED).withAlpha(80),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+              ),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isFollowing)
+                      const Icon(Icons.check_rounded,
+                          color: Color(0xFF9CA3AF), size: 16),
+                    if (_isFollowing) const SizedBox(width: 6),
+                    Text(
+                      _isFollowing ? 'FOLLOWING' : 'FOLLOW',
+                      style: GoogleFonts.outfit(
+                        color: _isFollowing
+                            ? const Color(0xFF9CA3AF)
+                            : Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Icon action row
+          Row(
+            children: [
+              _buildIconActionButton(
+                icon: Icons.chat_bubble_outline_rounded,
+                label: 'Message',
+                onTap: () => Navigator.pushNamed(context, '/chat', arguments: _user),
+              ),
+              const SizedBox(width: 12),
+              _buildIconActionButton(
+                icon: Icons.call_outlined,
+                label: 'Call',
+                onTap: () =>
+                    _showSnackBar('📞 Calling ${_user.name.split(' ').first}…'),
+              ),
+              const SizedBox(width: 12),
+              _buildIconActionButton(
+                icon: Icons.videocam_outlined,
+                label: 'Video',
+                onTap: () => _showSnackBar(
+                    '📹 Starting video call with ${_user.name.split(' ').first}…'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIconActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1E1E),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF2D2D2D)),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: Colors.white, size: 22),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF9CA3AF),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ⑧ COMMUNITIES SECTION
+  // ──────────────────────────────────────────────────────────
+  Widget _buildCommunitiesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _buildSectionHeading('Communities'),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.65,
+            ),
+            itemCount: _communities.length,
+            itemBuilder: (context, i) {
+              final c = _communities[i];
+              return _buildCommunityCard(
+                name: c['name'] as String,
+                members: c['members'] as String,
+                colors: c['colors'] as List<Color>,
+                icon: c['icon'] as IconData,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCommunityCard({
+    required String name,
+    required String members,
+    required List<Color> colors,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colors[0].withAlpha(180),
+            colors[1].withAlpha(200),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withAlpha(18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(25),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: Colors.white, size: 16),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  const Icon(Icons.people_outline_rounded,
+                      color: Colors.white60, size: 11),
+                  const SizedBox(width: 3),
+                  Text(
+                    '$members members',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white60,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  ⑨ POSTS GRID
+  // ──────────────────────────────────────────────────────────
+  Widget _buildPostsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSectionHeading('Posts'),
+              Text(
+                'View all',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF7C3AED),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 3,
+              crossAxisSpacing: 3,
+              childAspectRatio: 1,
+            ),
+            itemCount: _postGradients.length,
+            itemBuilder: (context, i) => _buildPostCard(i),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPostCard(int index) {
+    final grad = _postGradients[index];
+    const icons = [
+      Icons.image_outlined,
+      Icons.text_fields_rounded,
+      Icons.image_outlined,
+      Icons.videocam_outlined,
+      Icons.image_outlined,
+      Icons.format_quote_rounded,
+      Icons.image_outlined,
+      Icons.videocam_outlined,
+      Icons.image_outlined,
+    ];
+
+    return GestureDetector(
+      onTap: () => _showSnackBar('Opening post ${index + 1}…'),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: grad,
+          ),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Stack(
+          children: [
+            // Decorative circle
+            Positioned(
+              top: -10,
+              right: -10,
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withAlpha(15),
+                ),
+              ),
+            ),
+            // Post type icon
+            Center(
+              child: Icon(
+                icons[index % icons.length],
+                color: Colors.white.withAlpha(120),
+                size: 22,
+              ),
+            ),
+            // Post number
+            Positioned(
+              bottom: 6,
+              left: 6,
+              child: Text(
+                '${index + 1}',
+                style: GoogleFonts.outfit(
+                  color: Colors.white.withAlpha(100),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  //  SHARED WIDGETS
+  // ──────────────────────────────────────────────────────────
+  Widget _buildSectionHeading(String title) {
+    return Row(
+      children: [
+        Container(
+          width: 3,
+          height: 18,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+            ),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: GoogleFonts.outfit(
+            color: const Color(0xFFFFFFFF),
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompatibilityBreakdown() {
+    if (_loadingBreakdown) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF141414),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF2D2D2D)),
+          ),
+          child: const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_compatibilityBreakdown == null) {
+      return const SizedBox.shrink();
+    }
+
+    final breakdown = _compatibilityBreakdown!.breakdown;
+    final total = _compatibilityBreakdown!.totalPoints;
+    final maxPoints = _compatibilityBreakdown!.maxPoints;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSectionHeading('Astrological Breakdown'),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7C3AED).withAlpha(60),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '${total.toStringAsFixed(1)} / ${maxPoints.toStringAsFixed(0)} Pts',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: breakdown.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final metric = breakdown[index];
+              final isFull = metric.score == metric.maxScore;
+              final isZero = metric.score == 0;
+              
+              Color accentColor = const Color(0xFFF59E0B); // Amber for partial
+              IconData statusIcon = Icons.star_half_rounded;
+              if (isFull) {
+                accentColor = const Color(0xFF22C55E); // Green for full
+                statusIcon = Icons.verified_rounded;
+              } else if (isZero) {
+                accentColor = const Color(0xFFEF4444); // Red for zero
+                statusIcon = Icons.info_outline_rounded;
+              }
+
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141414),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFF2D2D2D),
+                    width: 1.0,
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Metric score badge (Circle)
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C3AED).withAlpha(20),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF7C3AED).withAlpha(60),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${metric.score.toStringAsFixed(metric.score.truncateToDouble() == metric.score ? 0 : 1)}/${metric.maxScore.toStringAsFixed(0)}',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFC084FC),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Details
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                metric.name,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                statusIcon,
+                                color: accentColor.withAlpha(190),
+                                size: 14,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            metric.goal,
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFF9CA3AF),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Custom Painter: subtle grid texture for hero
+// ─────────────────────────────────────────────────────────────
+class _GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withAlpha(6)
+      ..strokeWidth = 0.6;
+
+    const spacing = 28.0;
+
+    // Vertical lines
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    // Horizontal lines
+    for (double y = 0; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    // Diagonal accent lines
+    final accentPaint = Paint()
+      ..color = const Color(0xFF7C3AED).withAlpha(14)
+      ..strokeWidth = 1;
+
+    for (double d = -size.height; d < size.width; d += 60) {
+      canvas.drawLine(
+        Offset(d, 0),
+        Offset(d + size.height, size.height),
+        accentPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

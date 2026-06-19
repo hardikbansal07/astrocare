@@ -1,0 +1,977 @@
+import json
+import uuid
+import urllib.request
+import urllib.error
+import ssl
+from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from datetime import datetime
+from typing import List, Dict, Optional
+
+# Database, Models & Config
+from database import engine, get_db, Base
+from config import settings
+import models
+import schemas
+import auth
+import matching
+
+# Create database tables automatically
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="AstroCare Production Backend Gateway", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ----------------- Database Seeding -----------------
+@app.on_event("startup")
+def seed_database():
+    db = next(get_db())
+    try:
+        # Seed Communities & System Owner
+        if db.query(models.Community).count() == 0:
+            system_owner = db.query(models.User).filter(models.User.username == "system").first()
+            if not system_owner:
+                system_owner = models.User(
+                    username="system",
+                    email="system@astrocare.com",
+                    password_hash=auth.get_password_hash("sysadmin123"),
+                    is_active=True,
+                    is_verified=True
+                )
+                db.add(system_owner)
+                db.commit()
+                db.refresh(system_owner)
+
+            default_communities = [
+                models.Community(name="Design Hub", slug="design-hub", description="Artists, designers & creators uniting to inspire", owner_id=system_owner.id),
+                models.Community(name="Tech Minds", slug="tech-minds", description="Geeks, developers and technology enthusiasts", owner_id=system_owner.id),
+                models.Community(name="Music Lounge", slug="music-lounge", description="Share your tunes and discover new rhythms", owner_id=system_owner.id),
+                models.Community(name="Fitness Warriors", slug="fitness-warriors", description="Health, gym and fitness motivation", owner_id=system_owner.id),
+                models.Community(name="Art Studio", slug="art-studio", description="Fine arts, sketching and paintings gallery", owner_id=system_owner.id),
+                models.Community(name="Wanderlust", slug="wanderlust", description="Travel logs, photos and destination tips", owner_id=system_owner.id)
+            ]
+            db.add_all(default_communities)
+            db.commit()
+
+        # Seed Users
+        if db.query(models.User).filter(models.User.username != "system").count() == 0:
+            mock_password = auth.get_password_hash("password123")
+            seeded_users = [
+                ("priya", "priya@astrocare.com", "Priya Sharma", "Designer -> Product Thinker. I love clean lines and clear ideas.", "Mumbai", "Design, Photography, Travel", "I create. I think. I develop.", "P", "Female", 4, 2),
+                ("zara", "zara@astrocare.com", "Zara Khan", "Freelance artist & illustrator. Exploring street food.", "Delhi", "Art, Travel, Photography", "Paint your own sky.", "Z", "Female", 8, 1),
+                ("rohan", "rohan@astrocare.com", "Rohan Verma", "Acoustic guitarist and record collector. Music is life.", "Chennai", "Music, Art, Design", "Where words fail, music speaks.", "R", "Male", 12, 3),
+                ("ananya", "ananya@astrocare.com", "Ananya Patel", "Yoga instructor & nutritionist. Living a conscious lifestyle.", "Ahmedabad", "Health, Travel, Fitness", "Healthy mind in a body.", "A", "Female", 16, 2),
+                ("arjun", "arjun@astrocare.com", "Arjun Mehta", "Software engineer. AI researcher. Coffee enthusiast.", "Bangalore", "Technology, Gaming, Tech", "Code is poetry.", "M", "Male", 20, 4),
+                ("dev", "dev@astrocare.com", "Dev Kapoor", "Business developer & startup mentor. Weekend hiker.", "Hyderabad", "Business, Travel, Tech", "Dream big, hustle harder.", "D", "Male", 24, 1)
+            ]
+
+            for username, email, name, bio, location, interests, quote, avatar, gender, nakshatra, pada in seeded_users:
+                # Check if user already exists before seeding
+                existing_user = db.query(models.User).filter((models.User.username == username) | (models.User.email == email)).first()
+                if existing_user:
+                    continue
+
+                u = models.User(username=username, email=email, password_hash=mock_password, is_verified=True)
+                db.add(u)
+                db.commit()
+                db.refresh(u)
+
+                prof = models.UserProfile(
+                    user_id=u.id,
+                    display_name=name,
+                    bio=bio,
+                    location=location,
+                    quote=quote,
+                    avatar_url=avatar,
+                    gender=gender,
+                    nakshatra=nakshatra,
+                    pada=pada,
+                    website="https://astrocare.com"
+                )
+                db.add(prof)
+                db.commit()
+
+    except Exception as e:
+        print(f"Error seeding database: {e}")
+    finally:
+        db.close()
+
+# ----------------- Security Dependencies -----------------
+def get_current_user(token: str, db: Session = Depends(get_db)) -> models.User:
+    user_id_str = auth.decode_access_token(token)
+    if not user_id_str:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session token")
+    
+    try:
+        user_uuid = uuid.UUID(user_id_str)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Malformed session ID")
+
+    user = db.query(models.User).filter(models.User.id == user_uuid).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session user not found")
+    return user
+
+# ----------------- 1. AUTHENTICATION MODULE -----------------
+@app.post("/api/v1/auth/register", response_model=schemas.TokenResponse)
+def register(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
+    # Generate username if not specified
+    uname = user_data.username
+    if not uname:
+        base_username = user_data.email.split("@")[0]
+        # Keep only alphanumeric and underscores
+        base_username = "".join(c for c in base_username if c.isalnum() or c == "_")
+        uname = base_username
+        # Check uniqueness and append suffix if needed
+        suffix = 1
+        while db.query(models.User).filter(models.User.username == uname).first():
+            uname = f"{base_username}_{suffix}"
+            suffix += 1
+
+    # Validate unique constraints
+    if db.query(models.User).filter(models.User.email == user_data.email).first():
+        raise HTTPException(status_code=400, detail="Email is already registered")
+    if db.query(models.User).filter(models.User.username == uname).first():
+        raise HTTPException(status_code=400, detail="Username is already taken")
+    
+    # Hash password & create user
+    hashed_pwd = auth.get_password_hash(user_data.password)
+    new_user = models.User(username=uname, email=user_data.email, password_hash=hashed_pwd)
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    # Initialize empty profile
+    new_profile = models.UserProfile(user_id=new_user.id, display_name=new_user.username)
+    db.add(new_profile)
+    db.commit()
+
+    token = auth.create_access_token(new_user.id)
+    return {"token": token, "user": new_user}
+
+@app.post("/api/v1/auth/login", response_model=schemas.TokenResponse)
+def login(login_data: schemas.UserLogin, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.email == login_data.email).first()
+    if not user or not auth.verify_password(login_data.password, user.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect email or password")
+    
+    token = auth.create_access_token(user.id)
+    return {"token": token, "user": user}
+
+# ----------------- 2. PROFILES & USER MODULE -----------------
+@app.get("/api/v1/profiles/me", response_model=schemas.UserProfileResponse)
+def get_my_profile(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    setattr(profile, 'is_online', True)
+    return profile
+
+@app.post("/api/v1/profiles/setup", response_model=schemas.UserProfileResponse)
+@app.put("/api/v1/profiles/update", response_model=schemas.UserProfileResponse)
+def update_profile(profile_data: schemas.UserProfileUpdate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    if profile_data.display_name is not None:
+        profile.display_name = profile_data.display_name
+    if profile_data.avatar_url is not None:
+        profile.avatar_url = profile_data.avatar_url
+    if profile_data.cover_url is not None:
+        profile.cover_url = profile_data.cover_url
+    if profile_data.bio is not None:
+        profile.bio = profile_data.bio
+    if profile_data.quote is not None:
+        profile.quote = profile_data.quote
+    if profile_data.website is not None:
+        profile.website = profile_data.website
+    if profile_data.location is not None:
+        profile.location = profile_data.location
+    if profile_data.gender is not None:
+        profile.gender = profile_data.gender
+    if profile_data.nakshatra is not None:
+        profile.nakshatra = profile_data.nakshatra
+    if profile_data.pada is not None:
+        profile.pada = profile_data.pada
+
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+@app.get("/api/v1/profiles/{username}", response_model=schemas.UserProfileResponse)
+def get_user_profile(username: str, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.username == username).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User account not found")
+    
+    profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="User profile not configured")
+    setattr(profile, 'is_online', user.id in ws_active_registry)
+    return profile
+
+@app.post("/api/v1/users/{following_id}/follow")
+def follow_user(following_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    if user.id == following_id:
+        raise HTTPException(status_code=400, detail="You cannot follow yourself")
+
+    # Check already following
+    existing = db.query(models.Follower).filter(
+        models.Follower.follower_id == user.id,
+        models.Follower.following_id == following_id
+    ).first()
+
+    if existing:
+        return {"status": "already_following"}
+
+    follow = models.Follower(follower_id=user.id, following_id=following_id)
+    db.add(follow)
+
+    # Increment follow counters
+    my_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    their_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == following_id).first()
+    
+    if my_profile:
+        my_profile.following_count += 1
+    if their_profile:
+        their_profile.followers_count += 1
+
+    db.commit()
+    return {"status": "following_success"}
+
+@app.post("/api/v1/users/{following_id}/unfollow")
+def unfollow_user(following_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    follow = db.query(models.Follower).filter(
+        models.Follower.follower_id == user.id,
+        models.Follower.following_id == following_id
+    ).first()
+
+    if not follow:
+        return {"status": "not_following"}
+
+    db.delete(follow)
+
+    # Decrement follow counters
+    my_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    their_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == following_id).first()
+    
+    if my_profile and my_profile.following_count > 0:
+        my_profile.following_count -= 1
+    if their_profile and their_profile.followers_count > 0:
+        their_profile.followers_count -= 1
+
+    db.commit()
+    return {"status": "unfollow_success"}
+
+# ----------------- 3. POSTS & FEED MODULE -----------------
+@app.post("/api/v1/posts", response_model=schemas.PostResponse)
+def create_post(post_data: schemas.PostCreate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    new_post = models.Post(
+        user_id=user.id,
+        community_id=post_data.community_id,
+        content=post_data.content,
+        post_type=post_data.post_type
+    )
+    db.add(new_post)
+    db.commit()
+    db.refresh(new_post)
+
+    # Add media files if specified
+    if post_data.media_urls:
+        for idx, url in enumerate(post_data.media_urls):
+            media = models.PostMedia(post_id=new_post.id, media_url=url, media_type="image", order_index=idx)
+            db.add(media)
+        db.commit()
+
+    # Increment post counter
+    prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if prof:
+        prof.posts_count += 1
+        db.commit()
+
+    return new_post
+
+@app.get("/api/v1/posts/{id}", response_model=schemas.PostResponse)
+def get_post(id: uuid.UUID, db: Session = Depends(get_db)):
+    post = db.query(models.Post).filter(models.Post.id == id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return post
+
+@app.delete("/api/v1/posts/{id}")
+def delete_post(id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    post = db.query(models.Post).filter(models.Post.id == id, models.Post.user_id == user.id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found or unauthorized")
+    
+    db.delete(post)
+    
+    prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if prof and prof.posts_count > 0:
+        prof.posts_count -= 1
+
+    db.commit()
+    return {"status": "deleted"}
+
+@app.post("/api/v1/posts/{id}/like")
+def like_post(id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    existing = db.query(models.PostLike).filter(
+        models.PostLike.post_id == id,
+        models.PostLike.user_id == user.id
+    ).first()
+
+    post = db.query(models.Post).filter(models.Post.id == id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    if existing:
+        # Toggle: unlike if already liked
+        db.delete(existing)
+        post.likes_count = max(0, post.likes_count - 1)
+        db.commit()
+        return {"status": "unliked"}
+    else:
+        new_like = models.PostLike(post_id=id, user_id=user.id)
+        db.add(new_like)
+        post.likes_count += 1
+        db.commit()
+        return {"status": "liked"}
+
+# ----------------- 4. FEEDS MODULE -----------------
+@app.get("/api/v1/feeds/discover", response_model=List[schemas.PostResponse])
+def get_discover_feed(db: Session = Depends(get_db)):
+    # Returns all posts sorted by creation date
+    return db.query(models.Post).order_by(models.Post.created_at.desc()).limit(30).all()
+
+# ----------------- 5. COMMUNITIES MODULE -----------------
+@app.post("/api/v1/communities", response_model=schemas.CommunityResponse)
+def create_community(comm_data: schemas.CommunityCreate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    
+    # Check duplicate
+    if db.query(models.Community).filter(models.Community.slug == comm_data.slug).first():
+        raise HTTPException(status_code=400, detail="Slug already exists")
+
+    new_comm = models.Community(
+        name=comm_data.name,
+        slug=comm_data.slug,
+        description=comm_data.description,
+        rules=comm_data.rules,
+        owner_id=user.id
+    )
+    db.add(new_comm)
+    db.commit()
+    db.refresh(new_comm)
+
+    # Join owner as Community Admin
+    member = models.CommunityMember(community_id=new_comm.id, user_id=user.id, role="owner")
+    db.add(member)
+    db.commit()
+
+    return new_comm
+
+@app.get("/api/v1/communities", response_model=List[schemas.CommunityResponse])
+def get_all_communities(db: Session = Depends(get_db)):
+    return db.query(models.Community).order_by(models.Community.member_count.desc()).all()
+
+@app.post("/api/v1/communities/{slug}/join")
+def join_community(slug: str, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    comm = db.query(models.Community).filter(models.Community.slug == slug).first()
+    if not comm:
+        raise HTTPException(status_code=404, detail="Community not found")
+
+    existing = db.query(models.CommunityMember).filter(
+        models.CommunityMember.community_id == comm.id,
+        models.CommunityMember.user_id == user.id
+    ).first()
+
+    if existing:
+        # Toggle: Leave community
+        if existing.role == "owner":
+            raise HTTPException(status_code=400, detail="Owner cannot leave the community")
+        db.delete(existing)
+        comm.member_count = max(1, comm.member_count - 1)
+        db.commit()
+        return {"status": "left"}
+    else:
+        new_member = models.CommunityMember(community_id=comm.id, user_id=user.id, role="member")
+        db.add(new_member)
+        comm.member_count += 1
+        db.commit()
+        return {"status": "joined"}
+
+# ----------------- 5. PRIVATE CHATS MODULE -----------------
+@app.get("/api/v1/chats/conversations")
+def get_conversations(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    conversations = db.query(models.Conversation).filter(
+        (models.Conversation.user1_id == user.id) | (models.Conversation.user2_id == user.id)
+    ).order_by(models.Conversation.updated_at.desc()).all()
+
+    result = []
+    for conv in conversations:
+        other_user_id = conv.user2_id if conv.user1_id == user.id else conv.user1_id
+        other_user = db.query(models.UserProfile).filter(models.UserProfile.user_id == other_user_id).first()
+        if not other_user:
+            continue
+        
+        # Get last message
+        last_msg = db.query(models.PrivateMessage).filter(
+            models.PrivateMessage.conversation_id == conv.id
+        ).order_by(models.PrivateMessage.created_at.desc()).first()
+        
+        last_message_content = last_msg.content if last_msg else "Tap to start chatting"
+        
+        # Get unread count
+        unread_count = db.query(models.PrivateMessage).filter(
+            models.PrivateMessage.conversation_id == conv.id,
+            models.PrivateMessage.sender_id == other_user_id,
+            models.PrivateMessage.is_read == False
+        ).count()
+        
+        # Check online status
+        is_online = other_user_id in ws_active_registry
+        
+        # Get email/username from User table
+        u_record = db.query(models.User).filter(models.User.id == other_user_id).first()
+        email_val = u_record.email if u_record else ""
+        username_val = u_record.username if u_record else ""
+
+        result.append({
+            "id": str(conv.id),
+            "other_user": {
+                "user_id": str(other_user.user_id),
+                "display_name": other_user.display_name,
+                "avatar_url": other_user.avatar_url,
+                "bio": other_user.bio,
+                "quote": other_user.quote,
+                "location": other_user.location,
+                "gender": other_user.gender,
+                "nakshatra": other_user.nakshatra,
+                "pada": other_user.pada,
+                "interests": other_user.website,  # Website maps to interests seed in seed
+                "followers_count": other_user.followers_count,
+                "following_count": other_user.following_count,
+                "posts_count": other_user.posts_count,
+                "email": email_val,
+                "username": username_val,
+                "is_online": is_online
+            },
+            "last_message": last_message_content,
+            "unread_count": unread_count,
+            "is_online": is_online
+        })
+    return result
+
+@app.get("/api/v1/chats/conversations/{other_user_id}/messages", response_model=List[schemas.MessageResponse])
+def get_chat_history(other_user_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    
+    # Locate or create conversation
+    conv = db.query(models.Conversation).filter(
+        ((models.Conversation.user1_id == user.id) & (models.Conversation.user2_id == other_user_id)) |
+        ((models.Conversation.user1_id == other_user_id) & (models.Conversation.user2_id == user.id))
+    ).first()
+
+    if not conv:
+        return []
+
+    return db.query(models.PrivateMessage).filter(
+        models.PrivateMessage.conversation_id == conv.id
+    ).order_by(models.PrivateMessage.created_at.asc()).all()
+
+# ----------------- WebSockets Real-time Gateway -----------------
+# Active connections registry
+ws_active_registry: Dict[uuid.UUID, WebSocket] = {}
+
+async def broadcast_presence(user_id: uuid.UUID, status: str):
+    db = next(get_db())
+    try:
+        conversations = db.query(models.Conversation).filter(
+            (models.Conversation.user1_id == user_id) | (models.Conversation.user2_id == user_id)
+        ).all()
+        
+        contact_ids = []
+        for conv in conversations:
+            contact_id = conv.user2_id if conv.user1_id == user_id else conv.user1_id
+            contact_ids.append(contact_id)
+            
+        packet = {
+            "presence_event": status,
+            "user_id": str(user_id)
+        }
+        
+        for c_id in contact_ids:
+            if c_id in ws_active_registry:
+                try:
+                    await ws_active_registry[c_id].send_text(json.dumps(packet))
+                except Exception as e:
+                    print(f"Error sending presence to {c_id}: {e}")
+    except Exception as e:
+        print(f"Error broadcasting presence for {user_id}: {e}")
+    finally:
+        db.close()
+
+@app.websocket("/ws/{user_id}")
+async def websocket_gateway(websocket: WebSocket, user_id: uuid.UUID):
+    await websocket.accept()
+    ws_active_registry[user_id] = websocket
+    await broadcast_presence(user_id, "online")
+
+    try:
+        while True:
+            # Client WebSocket listener
+            data = await websocket.receive_text()
+            payload = json.loads(data)
+
+            # Expected payload format: {"receiver_id": "uuid", "content": "text"}
+            receiver_id_str = payload.get("receiver_id")
+            if not receiver_id_str:
+                continue
+
+            if payload.get("call_event") is not None:
+                receiver_uuid = uuid.UUID(receiver_id_str)
+                payload["sender_id"] = str(user_id)
+                if receiver_uuid in ws_active_registry:
+                    await ws_active_registry[receiver_uuid].send_text(json.dumps(payload))
+                continue
+
+            content = payload.get("content")
+            if not content:
+                continue
+
+            receiver_uuid = uuid.UUID(receiver_id_str)
+            db = next(get_db())
+            try:
+                # Find/Create Conversation
+                conv = db.query(models.Conversation).filter(
+                    ((models.Conversation.user1_id == user_id) & (models.Conversation.user2_id == receiver_uuid)) |
+                    ((models.Conversation.user1_id == receiver_uuid) & (models.Conversation.user2_id == user_id))
+                ).first()
+
+                if not conv:
+                    conv = models.Conversation(user1_id=user_id, user2_id=receiver_uuid)
+                    db.add(conv)
+                    db.commit()
+                    db.refresh(conv)
+
+                # Insert Message record
+                msg = models.PrivateMessage(
+                    conversation_id=conv.id,
+                    sender_id=user_id,
+                    content=content,
+                    message_type="text"
+                )
+                db.add(msg)
+                db.commit()
+                db.refresh(msg)
+
+                # Update conversation updated_at and last_message_id
+                conv.last_message_id = msg.id
+                conv.updated_at = datetime.utcnow()
+                db.commit()
+
+                # Get sender display name
+                sender_prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == user_id).first()
+                sender_name = sender_prof.display_name if sender_prof else "Someone"
+
+                # Build broadcast packet
+                packet = {
+                    "id": str(msg.id),
+                    "conversation_id": str(msg.conversation_id),
+                    "sender_id": str(msg.sender_id),
+                    "sender_name": sender_name,
+                    "content": msg.content,
+                    "message_type": msg.message_type,
+                    "is_read": msg.is_read,
+                    "timestamp": msg.created_at.isoformat()
+                }
+
+                # Forward to receiver if active on WebSocket
+                if receiver_uuid in ws_active_registry:
+                    await ws_active_registry[receiver_uuid].send_text(json.dumps(packet))
+                
+                # Echo back to sender
+                await websocket.send_text(json.dumps(packet))
+
+            except Exception as e:
+                print(f"WS database routing error: {e}")
+            finally:
+                db.close()
+
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        print(f"WS exception connection dropped: {e}")
+    finally:
+        if user_id in ws_active_registry:
+            del ws_active_registry[user_id]
+        await broadcast_presence(user_id, "offline")
+
+# ----------------- 6. MATCHMAKING MODULE -----------------
+@app.get("/api/v1/match/find")
+def find_matches(token: str, match_type: str = "life_partner", db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    current_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == current_user.id).first()
+    if not current_profile:
+        raise HTTPException(status_code=400, detail="Profile not configured")
+
+    if not current_profile.nakshatra or not current_profile.pada:
+        return []
+
+    other_profiles = db.query(models.UserProfile).filter(models.UserProfile.user_id != current_user.id).all()
+    matches = []
+
+    for other_p in other_profiles:
+        if not other_p.nakshatra or not other_p.pada:
+            continue
+
+        if match_type == "life_partner":
+            if not current_profile.gender or not other_p.gender:
+                continue
+            cg = current_profile.gender.lower()
+            og = other_p.gender.lower()
+            if cg == og:
+                continue
+            if cg not in ["male", "female"] or og not in ["male", "female"]:
+                continue
+
+        comp_details = matching.get_match_breakdown(
+            gender_a=current_profile.gender,
+            nak_a=current_profile.nakshatra,
+            pad_a=current_profile.pada,
+            gender_b=other_p.gender,
+            nak_b=other_p.nakshatra,
+            pad_b=other_p.pada,
+            match_type=match_type,
+            id_a=str(current_user.id),
+            id_b=str(other_p.user_id)
+        )
+
+        matches.append({
+            "user_id": str(other_p.user_id),
+            "display_name": other_p.display_name,
+            "avatar_url": other_p.avatar_url,
+            "bio": other_p.bio,
+            "location": other_p.location,
+            "compatibility_score": comp_details["score"],
+            "gender": other_p.gender,
+            "nakshatra": other_p.nakshatra,
+            "pada": other_p.pada,
+            "interests": other_p.quote,
+            "is_online": other_p.user_id in ws_active_registry
+        })
+
+    matches.sort(key=lambda x: x["compatibility_score"], reverse=True)
+    return matches
+
+@app.get("/api/v1/match/compatibility")
+def get_compatibility(token: str, other_user_id: uuid.UUID, match_type: str = "life_partner", db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    current_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == current_user.id).first()
+    other_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == other_user_id).first()
+    
+    if not current_profile or not other_profile:
+        raise HTTPException(status_code=404, detail="One or both profiles not found")
+
+    if not current_profile.nakshatra or not current_profile.pada or not other_profile.nakshatra or not other_profile.pada:
+        raise HTTPException(status_code=400, detail="Nakshatra/Pada details not set for one or both users")
+
+    comp_details = matching.get_match_breakdown(
+        gender_a=current_profile.gender,
+        nak_a=current_profile.nakshatra,
+        pad_a=current_profile.pada,
+        gender_b=other_profile.gender,
+        nak_b=other_profile.nakshatra,
+        pad_b=other_profile.pada,
+        match_type=match_type,
+        id_a=str(current_user.id),
+        id_b=str(other_user_id)
+    )
+    return comp_details
+
+@app.post("/api/v1/astrology/birth-details", response_model=schemas.BirthDetailsResponse)
+def get_birth_details_astrology(data: schemas.BirthDetailsRequest):
+    # Call the external API: https://api.astrology-api.io/api/v3/vedic/birth-details
+    api_key = settings.ASTROLOGY_API_KEY
+    url = "https://api.astrology-api.io/api/v3/vedic/birth-details"
+    
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "*/*",
+        "Authorization": f"Bearer {api_key}",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+    
+    payload = {
+        "subject": {
+            "name": data.name,
+            "birth_data": {
+                "year": data.year,
+                "month": data.month,
+                "day": data.day,
+                "hour": data.hour,
+                "minute": data.minute,
+                "city": data.city,
+                "country_code": data.country_code
+            }
+        },
+        "options": {
+            "ayanamsa": "lahiri",
+            "language": "en"
+        }
+    }
+    
+    try:
+        req = urllib.request.Request(
+            url, 
+            data=json.dumps(payload).encode("utf-8"), 
+            headers=headers, 
+            method="POST"
+        )
+        
+        # Disable strict SSL hostname/certificate checks if external service certificate issue occurs
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        
+        with urllib.request.urlopen(req, context=ctx, timeout=10) as response:
+            res_body = response.read().decode("utf-8")
+            res_json = json.loads(res_body)
+            
+            if not res_json.get("success"):
+                raise HTTPException(status_code=400, detail="External astrology API request was not successful")
+            
+            # Extract planet: Moon
+            planets = res_json.get("data", {}).get("planets", [])
+            moon_data = None
+            for p in planets:
+                if p.get("planet") == "Moon":
+                    moon_data = p
+                    break
+            
+            if not moon_data:
+                raise HTTPException(status_code=400, detail="Moon data not found in birth chart details")
+                
+            nakshatra_number = moon_data.get("nakshatra_number")
+            nakshatra_pada = moon_data.get("nakshatra_pada")
+            nakshatra_name = moon_data.get("nakshatra")
+            
+            if nakshatra_number is None or nakshatra_pada is None:
+                raise HTTPException(status_code=400, detail="Failed to retrieve nakshatra or pada from Moon data")
+                
+            return {
+                "nakshatra": nakshatra_number,
+                "pada": nakshatra_pada,
+                "nakshatra_name": nakshatra_name
+            }
+            
+    except urllib.error.HTTPError as e:
+        error_msg = e.read().decode("utf-8")
+        try:
+            err_json = json.loads(error_msg)
+            detail = err_json.get("message") or err_json.get("detail") or "Error from external astrology service"
+        except Exception:
+            detail = f"HTTP Error {e.code}: {e.reason}"
+        raise HTTPException(status_code=400, detail=detail)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal error calling astrology service: {str(e)}")
+
+# ----------------- 7. COMMUNITIES & CHANNELS MODULE -----------------
+@app.get("/api/v1/communities", response_model=List[schemas.CommunityResponse])
+def get_communities(token: str, db: Session = Depends(get_db)):
+    get_current_user(token, db)
+    return db.query(models.Community).all()
+
+@app.post("/api/v1/communities", response_model=schemas.CommunityResponse)
+def create_community(data: schemas.CommunityCreate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    
+    if db.query(models.Community).filter(models.Community.slug == data.slug).first():
+        raise HTTPException(status_code=400, detail="Community slug already exists")
+        
+    community = models.Community(
+        name=data.name,
+        slug=data.slug,
+        description=data.description,
+        rules=data.rules,
+        owner_id=user.id
+    )
+    db.add(community)
+    db.commit()
+    db.refresh(community)
+    
+    # Auto-create General Text Chat and Lounge Voice Chat
+    general = models.CommunityChannel(community_id=community.id, name="General Chat", channel_type="text")
+    lounge = models.CommunityChannel(community_id=community.id, name="Lounge", channel_type="voice")
+    db.add_all([general, lounge])
+    db.commit()
+    
+    return community
+
+@app.delete("/api/v1/communities/{community_id}")
+def delete_community(community_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    community = db.query(models.Community).filter(models.Community.id == community_id).first()
+    
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+        
+    if community.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Only the owner can delete this community")
+        
+    # User requested rule: Community can only be deleted if all channels are deleted first
+    channels_count = db.query(models.CommunityChannel).filter(models.CommunityChannel.community_id == community_id).count()
+    if channels_count > 0:
+        raise HTTPException(status_code=400, detail="Please delete all channels before deleting the community")
+        
+    db.query(models.CommunityMessage).filter(models.CommunityMessage.community_id == community_id).delete(synchronize_session=False)
+    db.query(models.CommunityMember).filter(models.CommunityMember.community_id == community_id).delete(synchronize_session=False)
+    
+    db.delete(community)
+    db.commit()
+    return {"status": "success", "message": "Community deleted"}
+
+@app.get("/api/v1/communities/{community_id}/channels", response_model=List[schemas.CommunityChannelResponse])
+def get_community_channels(community_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    get_current_user(token, db)
+    return db.query(models.CommunityChannel).filter(models.CommunityChannel.community_id == community_id).all()
+
+@app.post("/api/v1/communities/{community_id}/channels", response_model=schemas.CommunityChannelResponse)
+def create_community_channel(community_id: uuid.UUID, data: schemas.CommunityChannelCreate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    community = db.query(models.Community).filter(models.Community.id == community_id).first()
+    
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+        
+    if community.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Only the owner can create channels")
+        
+    channel = models.CommunityChannel(
+        community_id=community_id,
+        name=data.name,
+        channel_type=data.channel_type
+    )
+    db.add(channel)
+    db.commit()
+    db.refresh(channel)
+    return channel
+
+@app.delete("/api/v1/communities/channels/{channel_id}")
+def delete_community_channel(channel_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    channel = db.query(models.CommunityChannel).filter(models.CommunityChannel.id == channel_id).first()
+    
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+        
+    community = db.query(models.Community).filter(models.Community.id == channel.community_id).first()
+    if community.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Only the community owner can delete channels")
+        
+    db.delete(channel)
+    db.commit()
+    return {"status": "success", "message": "Channel deleted"}
+
+# ----------------- WebRTC Voice Room Signaling -----------------
+
+class VoiceRoomManager:
+    def __init__(self):
+        # channel_id -> user_id -> WebSocket
+        self.active_connections: Dict[str, Dict[str, WebSocket]] = {}
+
+    async def connect(self, websocket: WebSocket, channel_id: str, user_id: str):
+        await websocket.accept()
+        if channel_id not in self.active_connections:
+            self.active_connections[channel_id] = {}
+        self.active_connections[channel_id][user_id] = websocket
+        
+        # Notify others in the room that a new user joined
+        existing_users = [uid for uid in self.active_connections[channel_id] if uid != user_id]
+        
+        # Send current users to the new user
+        await websocket.send_json({
+            "type": "room_users",
+            "users": existing_users
+        })
+        
+        # Tell existing users about the new user
+        await self.broadcast(channel_id, {
+            "type": "user_joined",
+            "user_id": user_id
+        }, exclude=user_id)
+
+    def disconnect(self, channel_id: str, user_id: str):
+        if channel_id in self.active_connections:
+            if user_id in self.active_connections[channel_id]:
+                del self.active_connections[channel_id][user_id]
+            if not self.active_connections[channel_id]:
+                del self.active_connections[channel_id]
+
+    async def broadcast(self, channel_id: str, message: dict, exclude: str = None):
+        if channel_id in self.active_connections:
+            for uid, connection in self.active_connections[channel_id].items():
+                if uid != exclude:
+                    try:
+                        await connection.send_json(message)
+                    except Exception:
+                        pass
+
+    async def send_personal_message(self, message: dict, channel_id: str, target_user_id: str):
+        if channel_id in self.active_connections:
+            if target_user_id in self.active_connections[channel_id]:
+                try:
+                    await self.active_connections[channel_id][target_user_id].send_json(message)
+                except Exception:
+                    pass
+
+voice_manager = VoiceRoomManager()
+
+@app.websocket("/api/v1/voice/{channel_id}")
+async def voice_websocket_endpoint(websocket: WebSocket, channel_id: str, token: str):
+    # In a real app, validate token properly. For now, use a mock or extract user_id
+    # We will assume token is the user ID for WebRTC testing purposes
+    user_id = token
+    await voice_manager.connect(websocket, channel_id, user_id)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            message = json.loads(data)
+            
+            # WebRTC Signaling Messages: offer, answer, ice_candidate
+            msg_type = message.get("type")
+            target = message.get("target")
+            
+            if target:
+                # Forward SDP or ICE to specific target
+                message["sender"] = user_id
+                await voice_manager.send_personal_message(message, channel_id, target)
+            else:
+                # Broadcast (e.g. mute status)
+                message["sender"] = user_id
+                await voice_manager.broadcast(channel_id, message, exclude=user_id)
+                
+    except WebSocketDisconnect:
+        voice_manager.disconnect(channel_id, user_id)
+        await voice_manager.broadcast(channel_id, {
+            "type": "user_left",
+            "user_id": user_id
+        })
