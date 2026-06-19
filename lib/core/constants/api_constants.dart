@@ -4,7 +4,15 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 class ApiConstants {
   ApiConstants._();
 
+  // Toggle this to true to use the deployed production server
+  static const bool useProduction = false;
+  // Replace this with your actual Render URL domain once deployed
+  static const String productionDomain = 'YOUR-BACKEND-SUBDOMAIN.onrender.com';
+
   static String get baseUrl {
+    if (useProduction) {
+      return 'https://$productionDomain/api/v1';
+    }
     if (kIsWeb) return 'http://localhost:5000/api/v1';
     try {
       if (Platform.isAndroid) return 'http://10.0.2.2:5000/api/v1';
@@ -41,6 +49,9 @@ class ApiConstants {
 
   // WebSocket
   static String get wsUrl {
+    if (useProduction) {
+      return 'wss://$productionDomain/ws';
+    }
     if (kIsWeb) return 'ws://localhost:5000/ws';
     try {
       if (Platform.isAndroid) return 'ws://10.0.2.2:5000/ws';
