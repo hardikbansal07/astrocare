@@ -104,6 +104,12 @@ def seed_database():
     finally:
         db.close()
 
+# ----------------- Health Check Endpoints -----------------
+@app.get("/")
+@app.get("/healthz")
+def health_check():
+    return {"status": "ok", "timestamp": datetime.utcnow().isoformat()}
+
 # ----------------- Security Dependencies -----------------
 def get_current_user(token: str, db: Session = Depends(get_db)) -> models.User:
     user_id_str = auth.decode_access_token(token)
