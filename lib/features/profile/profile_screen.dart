@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -515,19 +516,37 @@ class _ProfileScreenState extends State<ProfileScreen>
               colors: [Color(0xFF2D1F6B), Color(0xFF4C1D95)],
             ),
           ),
-          child: Center(
-            child: Text(
-              _user.name.isNotEmpty
-                  ? _user.name.split(' ').map((w) => w[0]).take(2).join()
-                  : 'PS',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
+          child: _user.avatarUrl != null && _user.avatarUrl!.startsWith('data:image/')
+              ? ClipOval(
+                  child: Image.memory(
+                    base64Decode(_user.avatarUrl!.split(',')[1]),
+                    width: 106,
+                    height: 106,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              : (_user.avatarUrl != null && _user.avatarUrl!.startsWith('http')
+                  ? ClipOval(
+                      child: Image.network(
+                        _user.avatarUrl!,
+                        width: 106,
+                        height: 106,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Center(
+                      child: Text(
+                        _user.name.isNotEmpty
+                            ? _user.name.split(' ').map((w) => w[0]).take(2).join()
+                            : 'PS',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                    )),
         ),
         // Verified badge on ring
         if (_user.isVerified)

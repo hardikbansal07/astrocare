@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
 
@@ -30,6 +33,30 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   int? _selectedNakshatra;
   int? _selectedPada = 1;
 
+  XFile? _pickedImage;
+  Uint8List? _pickedImageBytes;
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 75,
+      );
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        setState(() {
+          _pickedImage = image;
+          _pickedImageBytes = bytes;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+    }
+  }
+
   final List<String> _nakshatras = [
     "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigshira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
     "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyestha",
@@ -55,6 +82,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   @override
   void initState() {
     super.initState();
+    final currentUser = ApiService().currentUser;
+    if (currentUser != null) {
+      _nameController.text = currentUser.name;
+      _bioController.text = currentUser.bio;
+      _locationController.text = currentUser.location;
+      _quoteController.text = currentUser.quote;
+      _selectedGender = currentUser.gender;
+      if (currentUser.interests.isNotEmpty) {
+        _selectedInterests.addAll(currentUser.interests);
+      }
+    }
+    _bioCharCount = _bioController.text.length;
     _bioController.addListener(() {
       setState(() => _bioCharCount = _bioController.text.length);
     });
@@ -131,19 +170,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     icon: Icons.camera_alt_rounded,
                     label: 'Camera',
                     color: AppColors.accentPurple,
-                    onTap: () => Navigator.pop(context),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _pickImage(ImageSource.camera);
+                    },
                   ),
                   _buildAvatarOption(
                     icon: Icons.photo_library_rounded,
                     label: 'Gallery',
                     color: AppColors.accentAmber,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  _buildAvatarOption(
-                    icon: Icons.link_rounded,
-                    label: 'URL',
-                    color: AppColors.accentRed,
-                    onTap: () => Navigator.pop(context),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _pickImage(ImageSource.gallery);
+                    },
                   ),
                 ],
               ),
@@ -192,10 +231,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   void _onContinue() async {
     HapticFeedback.lightImpact();
 
-    if (_selectedGender == null || _selectedNakshatra == null || _selectedPada == null) {
+    if (_selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select Gender, Nakshatra, and Pada.'),
+          content: Text('Please select Gender.'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -208,9 +247,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
+    final currentUser = ApiService().currentUser;
     final initials = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()[0].toUpperCase()
         : 'U';
+
+    String? avatarUrlString;
+    if (_pickedImageBytes != null) {
+      avatarUrlString = 'data:image/jpeg;base64,' + base64Encode(_pickedImageBytes!);
+    }
 
     final updatedUser = await ApiService().updateProfile(
       fullName: _nameController.text.trim(),
@@ -218,16 +263,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       location: _locationController.text.trim(),
       interests: _selectedInterests.join(', '),
       quote: _quoteController.text.trim(),
-      avatarUrl: initials,
+      avatarUrl: avatarUrlString ?? (currentUser?.avatarUrl ?? initials),
       gender: _selectedGender,
-      nakshatra: _selectedNakshatra,
-      pada: _selectedPada,
     );
 
     if (mounted) {
       Navigator.pop(context); // Dismiss loading spinner
       if (updatedUser != null) {
-        Navigator.pushReplacementNamed(context, '/home');
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -291,46 +338,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     _buildSectionLabel('Gender'),
                     const SizedBox(height: 8),
                     _buildGenderDropdown(),
-                    const SizedBox(height: 20),
-
-                    // --- Nakshatra Selection ---
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildSectionLabel('Birth Star (Nakshatra)'),
-                        GestureDetector(
-                          onTap: _showBirthDetailsCalculator,
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome_rounded,
-                                color: AppColors.accentAmber,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Calculate from Birth Info',
-                                style: GoogleFonts.outfit(
-                                  color: AppColors.accentAmber,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: AppColors.accentAmber,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _buildNakshatraDropdown(),
-                    const SizedBox(height: 20),
-
-                    // --- Pada Selection ---
-                    _buildSectionLabel('Birth Star Quarter (Pada)'),
-                    const SizedBox(height: 8),
-                    _buildPadaSegmented(),
                     const SizedBox(height: 28),
 
                     // ── Interest Selection ─────────────────────────────────
@@ -371,13 +378,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Step indicator
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Back placeholder / skip
               GestureDetector(
-                onTap: () {},
+                onTap: () {
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  } else {
+                    Navigator.pushReplacementNamed(context, '/home');
+                  }
+                },
                 child: Text(
                   'Skip',
                   style: GoogleFonts.outfit(
@@ -387,44 +399,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   ),
                 ),
               ),
-
-              // Step badge
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.accentPurple.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.accentPurple.withOpacity(0.4),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  'Step 1 of 3',
-                  style: GoogleFonts.outfit(
-                    color: AppColors.accentPurple,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
             ],
-          ),
-          const SizedBox(height: 20),
-
-          // Progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: 1 / 3,
-              backgroundColor: AppColors.surfaceLight,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF7C3AED),
-              ),
-              minHeight: 4,
-            ),
           ),
           const SizedBox(height: 22),
 
@@ -456,6 +431,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   // ── Avatar Picker Widget ───────────────────────────────────────────────────
   Widget _buildAvatarPicker() {
+    final currentUser = ApiService().currentUser;
     return Center(
       child: GestureDetector(
         onTap: _showAvatarPickerDialog,
@@ -480,13 +456,40 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   ),
                 ],
               ),
-              child: Center(
-                child: Icon(
-                  Icons.person_rounded,
-                  color: Colors.white.withOpacity(0.5),
-                  size: 48,
-                ),
-              ),
+              child: _pickedImageBytes != null
+                  ? ClipOval(
+                      child: Image.memory(
+                        _pickedImageBytes!,
+                        width: 108,
+                        height: 108,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : (currentUser?.avatarUrl != null && currentUser!.avatarUrl!.startsWith('data:image/')
+                      ? ClipOval(
+                          child: Image.memory(
+                            base64Decode(currentUser.avatarUrl!.split(',')[1]),
+                            width: 108,
+                            height: 108,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : (currentUser?.avatarUrl != null && currentUser!.avatarUrl!.startsWith('http')
+                          ? ClipOval(
+                              child: Image.network(
+                                currentUser.avatarUrl!,
+                                width: 108,
+                                height: 108,
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Center(
+                              child: Icon(
+                                Icons.person_rounded,
+                                color: Colors.white.withOpacity(0.5),
+                                size: 48,
+                              ),
+                            ))),
             ),
 
             // Camera badge
