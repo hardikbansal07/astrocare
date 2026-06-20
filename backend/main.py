@@ -61,8 +61,8 @@ def seed_database():
             db.add_all(default_communities)
             db.commit()
 
-        # Seed Users
-        if db.query(models.User).filter(models.User.username != "system").count() == 0:
+        # Seed Users (Disabled to allow clean testing with custom registered IDs)
+        if False and db.query(models.User).filter(models.User.username != "system").count() == 0:
             mock_password = auth.get_password_hash("password123")
             seeded_users = [
                 ("priya", "priya@astrocare.com", "Priya Sharma", "Designer -> Product Thinker. I love clean lines and clear ideas.", "Mumbai", "Design, Photography, Travel", "I create. I think. I develop.", "P", "Female", 4, 2),
