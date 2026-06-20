@@ -81,6 +81,9 @@ class ApiService extends ChangeNotifier {
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
 
+        // Immediately fetch full profile to retrieve display_name, location, etc.
+        await fetchUserProfile();
+
         notifyListeners();
         return true;
       }
@@ -109,6 +112,9 @@ class ApiService extends ChangeNotifier {
 
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
+
+        // Fetch full profile info to initialize display_name correctly
+        await fetchUserProfile();
 
         notifyListeners();
         return true;
@@ -468,7 +474,9 @@ class ApiService extends ChangeNotifier {
         ? json['full_name'].toString()
         : (json['display_name'] != null && json['display_name'].toString().isNotEmpty
             ? json['display_name'].toString()
-            : 'User $idVal');
+            : (json['username'] != null && json['username'].toString().isNotEmpty
+                ? json['username'].toString()
+                : 'User $idVal'));
 
     return UserModel(
       id: idVal,
