@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
 
 class UserProfileResponse(BaseModel):
     user_id: uuid.UUID
+    username: str
     display_name: Optional[str] = None
     avatar_url: Optional[str] = None
     cover_url: Optional[str] = None
@@ -40,6 +41,7 @@ class UserProfileResponse(BaseModel):
     nakshatra: Optional[int] = None
     pada: Optional[int] = None
     is_online: bool = False
+    is_following: bool = False
 
     class Config:
         from_attributes = True
@@ -49,6 +51,7 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 class UserProfileUpdate(BaseModel):
+    username: Optional[str] = None
     display_name: Optional[str] = None
     avatar_url: Optional[str] = None
     cover_url: Optional[str] = None

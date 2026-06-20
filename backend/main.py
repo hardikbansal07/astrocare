@@ -201,7 +201,9 @@ def get_my_profile(token: str, db: Session = Depends(get_db)):
     profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+    setattr(profile, 'username', user.username)
     setattr(profile, 'is_online', True)
+    setattr(profile, 'is_following', False)
     return profile
 
 @app.post("/api/v1/profiles/setup", response_model=schemas.UserProfileResponse)
@@ -211,6 +213,23 @@ def update_profile(profile_data: schemas.UserProfileUpdate, token: str, db: Sess
     profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+
+    if profile_data.username is not None and profile_data.username != user.username:
+        cleaned_uname = "".join(c for c in profile_data.username if c.isalnum() or c == "_").lower()
+        if not cleaned_uname:
+            raise HTTPException(status_code=400, detail="Username cannot be empty")
+        if len(cleaned_uname) < 3:
+            raise HTTPException(status_code=400, detail="Username must be at least 3 characters long")
+        
+        # Check uniqueness
+        existing_user = db.query(models.User).filter(models.User.username == cleaned_uname).first()
+        if existing_user and existing_user.id != user.id:
+            raise HTTPException(status_code=400, detail="Username is already taken")
+        
+        user.username = cleaned_uname
+        db.add(user)
+        db.commit()
+        db.refresh(user)
 
     if profile_data.display_name is not None:
         profile.display_name = profile_data.display_name
@@ -235,10 +254,14 @@ def update_profile(profile_data: schemas.UserProfileUpdate, token: str, db: Sess
 
     db.commit()
     db.refresh(profile)
+    
+    setattr(profile, 'username', user.username)
+    setattr(profile, 'is_online', True)
+    setattr(profile, 'is_following', False)
     return profile
 
 @app.get("/api/v1/profiles/{username}", response_model=schemas.UserProfileResponse)
-def get_user_profile(username: str, db: Session = Depends(get_db)):
+def get_user_profile(username: str, token: Optional[str] = None, db: Session = Depends(get_db)):
     user = db.query(models.User).filter(models.User.username == username).first()
     if not user:
         raise HTTPException(status_code=404, detail="User account not found")
@@ -246,8 +269,48 @@ def get_user_profile(username: str, db: Session = Depends(get_db)):
     profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
     if not profile:
         raise HTTPException(status_code=404, detail="User profile not configured")
+    
+    is_following = False
+    if token:
+        try:
+            current_user = get_current_user(token, db)
+            follow_record = db.query(models.Follower).filter(
+                models.Follower.follower_id == current_user.id,
+                models.Follower.following_id == user.id
+            ).first()
+            is_following = follow_record is not None
+        except Exception:
+            pass
+
+    setattr(profile, 'username', user.username)
     setattr(profile, 'is_online', user.id in ws_active_registry)
+    setattr(profile, 'is_following', is_following)
     return profile
+
+@app.get("/api/v1/profiles/search/query", response_model=List[schemas.UserProfileResponse])
+def search_profiles(query: str, token: str, db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    users = db.query(models.User).filter(
+        models.User.username.ilike(f"%{query}%"),
+        models.User.id != current_user.id
+    ).all()
+    
+    results = []
+    for u in users:
+        profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == u.id).first()
+        if profile:
+            # Check if current user is following B
+            follow_record = db.query(models.Follower).filter(
+                models.Follower.follower_id == current_user.id,
+                models.Follower.following_id == u.id
+            ).first()
+            
+            setattr(profile, 'username', u.username)
+            setattr(profile, 'is_online', u.id in ws_active_registry)
+            setattr(profile, 'is_following', follow_record is not None)
+            results.append(profile)
+            
+    return results
 
 @app.post("/api/v1/users/{following_id}/follow")
 def follow_user(following_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
@@ -664,10 +727,10 @@ def find_matches(token: str, match_type: str = "life_partner", db: Session = Dep
     if not current_profile.nakshatra or not current_profile.pada:
         return []
 
-    other_profiles = db.query(models.UserProfile).filter(models.UserProfile.user_id != current_user.id).all()
+    results = db.query(models.UserProfile, models.User.username).join(models.User, models.UserProfile.user_id == models.User.id).filter(models.UserProfile.user_id != current_user.id).all()
     matches = []
 
-    for other_p in other_profiles:
+    for other_p, other_username in results:
         if not other_p.nakshatra or not other_p.pada:
             continue
 
@@ -695,6 +758,7 @@ def find_matches(token: str, match_type: str = "life_partner", db: Session = Dep
 
         matches.append({
             "user_id": str(other_p.user_id),
+            "username": other_username,
             "display_name": other_p.display_name,
             "avatar_url": other_p.avatar_url,
             "bio": other_p.bio,

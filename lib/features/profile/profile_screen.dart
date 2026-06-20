@@ -142,10 +142,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         );
         _scoreCtrl.forward();
         _isOwnProfileState = checkIsOwn;
+        _isFollowing = _user.isFollowing;
         _initializedFromArgs = true;
 
         if (!_isOwnProfileState && _user.id.isNotEmpty) {
           _loadCompatibilityBreakdown();
+          _loadFreshOtherProfile();
         }
       } else {
         final api = ApiService();
@@ -161,6 +163,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           );
           _scoreCtrl.forward();
           _isOwnProfileState = checkIsOwn;
+          _isFollowing = _user.isFollowing;
           _initializedFromArgs = true;
         } else if (api.isAuthenticated) {
           _loadingOwnProfile = true;
@@ -182,10 +185,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                 );
                 _scoreCtrl.forward();
                 _isOwnProfileState = checkIsOwn;
+                _isFollowing = _user.isFollowing;
                 _initializedFromArgs = true;
 
                 if (!_isOwnProfileState && _user.id.isNotEmpty) {
                   _loadCompatibilityBreakdown();
+                  _loadFreshOtherProfile();
                 }
               });
             }
@@ -200,14 +205,29 @@ class _ProfileScreenState extends State<ProfileScreen>
           );
           _scoreCtrl.forward();
           _isOwnProfileState = checkIsOwn;
+          _isFollowing = _user.isFollowing;
           _initializedFromArgs = true;
 
           if (!_isOwnProfileState && _user.id.isNotEmpty) {
             _loadCompatibilityBreakdown();
+            _loadFreshOtherProfile();
           }
         }
       }
     }
+  }
+
+  void _loadFreshOtherProfile() {
+    final username = _user.handle.startsWith('@') ? _user.handle.substring(1) : _user.handle;
+    if (username.isEmpty) return;
+    ApiService().fetchOtherUserProfile(username).then((freshUser) {
+      if (mounted && freshUser != null) {
+        setState(() {
+          _user = freshUser;
+          _isFollowing = freshUser.isFollowing;
+        });
+      }
+    });
   }
 
   Future<void> _loadCompatibilityBreakdown() async {
@@ -1138,9 +1158,89 @@ class _ProfileScreenState extends State<ProfileScreen>
         children: [
           // Primary Follow / Following button
           GestureDetector(
-            onTap: () {
+            onTap: () async {
               HapticFeedback.mediumImpact();
-              setState(() => _isFollowing = !_isFollowing);
+              final previousState = _isFollowing;
+              setState(() {
+                _isFollowing = !_isFollowing;
+                if (_isFollowing) {
+                  _user = UserModel(
+                    id: _user.id,
+                    name: _user.name,
+                    handle: _user.handle,
+                    avatarUrl: _user.avatarUrl,
+                    bio: _user.bio,
+                    quote: _user.quote,
+                    location: _user.location,
+                    interests: _user.interests,
+                    tags: _user.tags,
+                    followers: _user.followers + 1,
+                    following: _user.following,
+                    posts: _user.posts,
+                    gender: _user.gender,
+                    nakshatra: _user.nakshatra,
+                    pada: _user.pada,
+                    isOnline: _user.isOnline,
+                    isVerified: _user.isVerified,
+                    isFollowing: true,
+                  );
+                } else {
+                  _user = UserModel(
+                    id: _user.id,
+                    name: _user.name,
+                    handle: _user.handle,
+                    avatarUrl: _user.avatarUrl,
+                    bio: _user.bio,
+                    quote: _user.quote,
+                    location: _user.location,
+                    interests: _user.interests,
+                    tags: _user.tags,
+                    followers: _user.followers > 0 ? _user.followers - 1 : 0,
+                    following: _user.following,
+                    posts: _user.posts,
+                    gender: _user.gender,
+                    nakshatra: _user.nakshatra,
+                    pada: _user.pada,
+                    isOnline: _user.isOnline,
+                    isVerified: _user.isVerified,
+                    isFollowing: false,
+                  );
+                }
+              });
+
+              bool success;
+              if (previousState) {
+                success = await ApiService().unfollowUser(_user.id);
+              } else {
+                success = await ApiService().followUser(_user.id);
+              }
+
+              if (!success && mounted) {
+                setState(() {
+                  _isFollowing = previousState;
+                  _user = UserModel(
+                    id: _user.id,
+                    name: _user.name,
+                    handle: _user.handle,
+                    avatarUrl: _user.avatarUrl,
+                    bio: _user.bio,
+                    quote: _user.quote,
+                    location: _user.location,
+                    interests: _user.interests,
+                    tags: _user.tags,
+                    followers: previousState ? _user.followers + 1 : (_user.followers > 0 ? _user.followers - 1 : 0),
+                    following: _user.following,
+                    posts: _user.posts,
+                    gender: _user.gender,
+                    nakshatra: _user.nakshatra,
+                    pada: _user.pada,
+                    isOnline: _user.isOnline,
+                    isVerified: _user.isVerified,
+                    isFollowing: previousState,
+                  );
+                });
+                _showSnackBar('Action failed. Please try again.');
+              }
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 280),
@@ -1207,15 +1307,19 @@ class _ProfileScreenState extends State<ProfileScreen>
               _buildIconActionButton(
                 icon: Icons.call_outlined,
                 label: 'Call',
-                onTap: () =>
-                    _showSnackBar('📞 Calling ${_user.name.split(' ').first}…'),
+                onTap: () => Navigator.pushNamed(context, '/chat', arguments: {
+                  'user': _user,
+                  'startCall': 'voice',
+                }),
               ),
               const SizedBox(width: 12),
               _buildIconActionButton(
                 icon: Icons.videocam_outlined,
                 label: 'Video',
-                onTap: () => _showSnackBar(
-                    '📹 Starting video call with ${_user.name.split(' ').first}…'),
+                onTap: () => Navigator.pushNamed(context, '/chat', arguments: {
+                  'user': _user,
+                  'startCall': 'video',
+                }),
               ),
             ],
           ),

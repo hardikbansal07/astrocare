@@ -143,8 +143,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     super.didChangeDependencies();
     if (_otherUser == null) {
       final args = ModalRoute.of(context)?.settings.arguments;
+      String? startCall;
       if (args is UserModel) {
         _otherUser = args;
+      } else if (args is Map<String, dynamic>) {
+        _otherUser = args['user'] as UserModel;
+        startCall = args['startCall'] as String?;
       } else {
         // Fallback user: Priya Sharma
         _otherUser = const UserModel(
@@ -164,6 +168,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       WebSocketService().activeChatUserId = _otherUser?.id;
       _loadChatHistory();
       _setupWebSocket();
+      if (startCall != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _initiateCall(startCall!);
+        });
+      }
     }
   }
 
@@ -432,7 +441,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     return _ChatMessage(
       id: m.id,
       senderId: isMe ? 'me' : m.senderId,
-      senderName: m.senderName,
+      senderName: isMe ? 'Me' : (_otherUser?.name ?? m.senderName),
       content: m.content,
       time: formattedTime,
     );

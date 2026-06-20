@@ -11,6 +11,7 @@ import 'features/chat/chat_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/communities/communities_screen.dart';
 import 'features/communities/create_community_screen.dart';
+import 'features/home/search_screen.dart';
 
 import 'data/services/api_service.dart';
 
@@ -60,6 +61,7 @@ class AstroCareApp extends StatelessWidget {
         '/profile': (context) => const ProfileScreen(),
         '/communities': (context) => const CommunitiesScreen(),
         '/create_community': (context) => const CreateCommunityScreen(),
+        '/search': (context) => const SearchScreen(),
       },
     );
   }

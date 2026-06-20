@@ -17,6 +17,7 @@ class UserModel {
   final int posts;
   final bool isOnline;
   final bool isVerified;
+  final bool isFollowing;
   final double activityLevel;
   final String activityLabel;
   final String? gender;
@@ -39,6 +40,7 @@ class UserModel {
     required this.posts,
     this.isOnline = false,
     this.isVerified = false,
+    this.isFollowing = false,
     this.activityLevel = 0.8,
     this.activityLabel = 'High',
     this.gender,
@@ -62,6 +64,7 @@ class UserModel {
         posts: json['posts'] ?? json['posts_count'] ?? 0,
         isOnline: json['isOnline'] ?? false,
         isVerified: json['isVerified'] ?? false,
+        isFollowing: json['isFollowing'] ?? json['is_following'] ?? false,
         activityLevel: (json['activityLevel'] ?? 0.8).toDouble(),
         activityLabel: json['activityLabel'] ?? 'Medium',
         gender: json['gender'],
@@ -85,6 +88,7 @@ class UserModel {
         'posts': posts,
         'isOnline': isOnline,
         'isVerified': isVerified,
+        'isFollowing': isFollowing,
         'activityLevel': activityLevel,
         'activityLabel': activityLabel,
         'gender': gender,

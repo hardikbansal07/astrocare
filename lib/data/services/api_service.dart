@@ -151,6 +151,7 @@ class ApiService extends ChangeNotifier {
   }
 
   Future<UserModel?> updateProfile({
+    String? username,
     String? fullName,
     String? bio,
     String? location,
@@ -165,6 +166,7 @@ class ApiService extends ChangeNotifier {
       final response = await _dio.put(
         ApiConstants.updateProfile,
         data: {
+          if (username != null) 'username': username,
           if (fullName != null) 'display_name': fullName,
           if (bio != null) 'bio': bio,
           if (location != null) 'location': location,
@@ -470,18 +472,23 @@ class ApiService extends ChangeNotifier {
         .toList();
 
     final idVal = json['id']?.toString() ?? json['user_id']?.toString() ?? '';
+    final usernameVal = json['username']?.toString() ?? '';
     final nameVal = json['full_name'] != null && json['full_name'].toString().isNotEmpty
         ? json['full_name'].toString()
         : (json['display_name'] != null && json['display_name'].toString().isNotEmpty
             ? json['display_name'].toString()
-            : (json['username'] != null && json['username'].toString().isNotEmpty
-                ? json['username'].toString()
+            : (usernameVal.isNotEmpty
+                ? usernameVal
                 : 'User $idVal'));
+
+    final handleVal = usernameVal.isNotEmpty
+        ? '@$usernameVal'
+        : '@' + (json['email'] ?? '').toString().split('@')[0];
 
     return UserModel(
       id: idVal,
       name: nameVal,
-      handle: '@' + (json['email'] ?? json['username'] ?? '').toString().split('@')[0],
+      handle: handleVal,
       avatarUrl: json['avatar_url'] ?? json['avatarUrl'],
       bio: json['bio'] ?? '',
       quote: json['quote'] ?? '',
@@ -495,6 +502,55 @@ class ApiService extends ChangeNotifier {
       nakshatra: json['nakshatra'],
       pada: json['pada'],
       isOnline: json['is_online'] ?? json['isOnline'] ?? false,
+      isFollowing: json['is_following'] ?? false,
     );
+  }
+
+  // --- Follow / Unfollow API ---
+  Future<bool> followUser(String userId) async {
+    try {
+      final response = await _dio.post('/users/$userId/follow');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Follow user failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> unfollowUser(String userId) async {
+    try {
+      final response = await _dio.post('/users/$userId/unfollow');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Unfollow user failed: $e');
+    }
+    return false;
+  }
+
+  // --- Search Users API ---
+  Future<List<UserModel>> searchUsers(String query) async {
+    try {
+      final response = await _dio.get('/profiles/search/query', queryParameters: {'query': query});
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) => _parseUserResponse(item)).toList();
+      }
+    } catch (e) {
+      debugPrint('Search users failed: $e');
+    }
+    return [];
+  }
+
+  // --- Fetch Other User Profile ---
+  Future<UserModel?> fetchOtherUserProfile(String username) async {
+    try {
+      final response = await _dio.get('/profiles/$username');
+      if (response.statusCode == 200) {
+        return _parseUserResponse(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch other profile failed: $e');
+    }
+    return null;
   }
 }

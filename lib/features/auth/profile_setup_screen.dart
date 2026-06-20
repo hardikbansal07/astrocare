@@ -17,6 +17,7 @@ class ProfileSetupScreen extends StatefulWidget {
 class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     with SingleTickerProviderStateMixin {
   // ── Controllers ────────────────────────────────────────────────────────────
+  final _usernameController = TextEditingController();
   final _nameController = TextEditingController();
   final _bioController = TextEditingController();
   final _locationController = TextEditingController();
@@ -84,7 +85,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     super.initState();
     final currentUser = ApiService().currentUser;
     if (currentUser != null) {
-      _nameController.text = currentUser.name;
+      _usernameController.text = currentUser.handle.startsWith('@')
+          ? currentUser.handle.substring(1)
+          : currentUser.handle;
+      _nameController.text = currentUser.name.startsWith('User ') && currentUser.name.length > 5
+          ? ''
+          : currentUser.name;
       _bioController.text = currentUser.bio;
       _locationController.text = currentUser.location;
       _quoteController.text = currentUser.quote;
@@ -110,6 +116,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _nameController.dispose();
     _bioController.dispose();
     _locationController.dispose();
@@ -231,6 +238,48 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   void _onContinue() async {
     HapticFeedback.lightImpact();
 
+    final usernameText = _usernameController.text.trim().toLowerCase();
+    if (usernameText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username cannot be empty.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+    
+    final unameRegex = RegExp(r'^[a-z0-9_]+$');
+    if (!unameRegex.hasMatch(usernameText)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username can only contain lowercase letters, numbers, and underscores.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    if (usernameText.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username must be at least 3 characters.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Full name cannot be empty.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     if (_selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -258,6 +307,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     }
 
     final updatedUser = await ApiService().updateProfile(
+      username: usernameText,
       fullName: _nameController.text.trim(),
       bio: _bioController.text.trim(),
       location: _locationController.text.trim(),
@@ -278,7 +328,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Failed to update profile. Please try again.'),
+            content: Text('Failed to update profile. Username may already be taken.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -311,6 +361,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 28),
+                    _buildSectionLabel('Username'),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _usernameController,
+                      hint: 'e.g. priya_sharma',
+                      icon: Icons.alternate_email_rounded,
+                    ),
+                    const SizedBox(height: 20),
+
                     _buildSectionLabel('Full Name'),
                     const SizedBox(height: 8),
                     _buildTextField(

@@ -431,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: IconButton(
             icon: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
-            onPressed: () {},
+            onPressed: () => Navigator.pushNamed(context, '/search'),
             splashRadius: 22,
           ),
         ),
