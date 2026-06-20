@@ -35,6 +35,27 @@ app.add_middleware(
 def seed_database():
     db = next(get_db())
     try:
+        # Force clear database if reset flag is set
+        if os.environ.get("CLEAR_DATABASE_ONCE") == "true" or os.environ.get("RESET_DATABASE") == "true":
+            try:
+                print("Force resetting database as requested by environment flag...")
+                db.query(models.PrivateMessage).delete()
+                db.query(models.Conversation).delete()
+                db.query(models.Follower).delete()
+                
+                system_owner = db.query(models.User).filter(models.User.username == "system").first()
+                if system_owner:
+                    db.query(models.UserProfile).filter(models.UserProfile.user_id != system_owner.id).delete()
+                    db.query(models.User).filter(models.User.username != "system").delete()
+                else:
+                    db.query(models.UserProfile).delete()
+                    db.query(models.User).delete()
+                db.commit()
+                print("Database cleared successfully via environment flag!")
+            except Exception as reset_err:
+                print(f"Error resetting database: {reset_err}")
+                db.rollback()
+
         # Seed Communities & System Owner
         if db.query(models.Community).count() == 0:
             system_owner = db.query(models.User).filter(models.User.username == "system").first()
