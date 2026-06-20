@@ -12,6 +12,8 @@ import 'features/profile/profile_screen.dart';
 import 'features/communities/communities_screen.dart';
 import 'features/communities/create_community_screen.dart';
 import 'features/home/search_screen.dart';
+import 'features/home/reels_viewer_screen.dart';
+import 'data/models/models.dart';
 
 import 'data/services/api_service.dart';
 
@@ -62,6 +64,13 @@ class AstroCareApp extends StatelessWidget {
         '/communities': (context) => const CommunitiesScreen(),
         '/create_community': (context) => const CreateCommunityScreen(),
         '/search': (context) => const SearchScreen(),
+        '/reels-viewer': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          return ReelsViewerScreen(
+            reels: args['reels'] as List<ReelModel>,
+            initialIndex: args['initialIndex'] as int,
+          );
+        },
       },
     );
   }

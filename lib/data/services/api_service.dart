@@ -553,4 +553,50 @@ class ApiService extends ChangeNotifier {
     }
     return null;
   }
+
+  // --- Fetch Reels API ---
+  Future<List<ReelModel>> fetchReels() async {
+    try {
+      final response = await _dio.get('/reels');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) => ReelModel.fromJson(item)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch reels failed: $e');
+    }
+    return [];
+  }
+
+  // --- Stories API ---
+  Future<List<StoryModel>> fetchActiveStories() async {
+    try {
+      final response = await _dio.get('/stories/feed');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) => StoryModel.fromJson(item)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch active stories failed: $e');
+    }
+    return [];
+  }
+
+  Future<StoryModel?> uploadStory(String content, {String? mediaUrl}) async {
+    try {
+      final response = await _dio.post(
+        '/stories',
+        data: {
+          'content': content,
+          if (mediaUrl != null) 'media_url': mediaUrl,
+        },
+      );
+      if (response.statusCode == 200) {
+        return StoryModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Upload story failed: $e');
+    }
+    return null;
+  }
 }

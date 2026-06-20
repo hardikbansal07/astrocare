@@ -34,6 +34,7 @@ app.add_middleware(
 # ----------------- Database Seeding -----------------
 @app.on_event("startup")
 def seed_database():
+    print("Startup seed_database called!")
     db = next(get_db())
     try:
         # Force clear database if reset flag is set
@@ -83,8 +84,8 @@ def seed_database():
             db.add_all(default_communities)
             db.commit()
 
-        # Seed Users (Disabled to allow clean testing with custom registered IDs)
-        if False and db.query(models.User).filter(models.User.username != "system").count() == 0:
+        # Seed Users (Automatically seed if Priya is missing to enable matching and reels)
+        if db.query(models.User).filter(models.User.username == "priya").first() is None:
             mock_password = auth.get_password_hash("password123")
             seeded_users = [
                 ("priya", "priya@astrocare.com", "Priya Sharma", "Designer -> Product Thinker. I love clean lines and clear ideas.", "Mumbai", "Design, Photography, Travel", "I create. I think. I develop.", "P", "Female", 4, 2),
@@ -120,6 +121,51 @@ def seed_database():
                 )
                 db.add(prof)
                 db.commit()
+
+                # Seed a default story for this user (active for 7 days for local testing)
+                from datetime import timedelta
+                expires = datetime.utcnow() + timedelta(days=7)
+                story_contents = {
+                    "priya": "Designing the new UI layout today! 🎨✨",
+                    "zara": "Painting your own sky. Let your dreams fly! ☁️🌸",
+                    "rohan": "Acoustic vibes on a Saturday afternoon 🎸🎶",
+                    "ananya": "Healthy mind starts with a healthy morning routine! 🧘‍♀️🥗",
+                    "arjun": "Compiling code and drinking coffee... ☕💻",
+                    "dev": "Hustling hard this weekend for the new launch! 🚀📈"
+                }
+                story_content = story_contents.get(username, "Hello AstroCare! 👋")
+                story = models.Story(
+                    user_id=u.id,
+                    content=story_content,
+                    media_url=f"https://picsum.photos/seed/story_{username}/400/800",
+                    expires_at=expires
+                )
+
+        # Seed stories for existing mock users if stories table is empty
+        if db.query(models.Story).count() == 0:
+            from datetime import timedelta
+            expires = datetime.utcnow() + timedelta(days=7)
+            story_contents = {
+                "priya": "Designing the new UI layout today! 🎨✨",
+                "zara": "Painting your own sky. Let your dreams fly! ☁️🌸",
+                "rohan": "Acoustic vibes on a Saturday afternoon 🎸🎶",
+                "ananya": "Healthy mind starts with a healthy morning routine! 🧘‍♀️🥗",
+                "arjun": "Compiling code and drinking coffee... ☕💻",
+                "dev": "Hustling hard this weekend for the new launch! 🚀📈"
+            }
+            for username, story_content in story_contents.items():
+                u = db.query(models.User).filter(models.User.username == username).first()
+                if u:
+                    story = models.Story(
+                        user_id=u.id,
+                        content=story_content,
+                        media_url=f"https://picsum.photos/seed/story_{username}/400/800",
+                        expires_at=expires
+                    )
+                    db.add(story)
+            db.commit()
+
+
 
     except Exception as e:
         print(f"Error seeding database: {e}")
@@ -798,6 +844,169 @@ def get_compatibility(token: str, other_user_id: uuid.UUID, match_type: str = "l
         id_b=str(other_user_id)
     )
     return comp_details
+
+
+@app.get("/api/v1/reels", response_model=List[schemas.ReelResponse])
+def get_reels(token: str, db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    
+    raw_reels = [
+        {
+            "id": "reel_1",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-lit-city-street-43034-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=1",
+            "caption": "Night walks in the neon city 🌃✨ #neon #citylife #aesthetic",
+            "likes_count": 1243,
+            "creator_username": "priya"
+        },
+        {
+            "id": "reel_2",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-woman-dancing-in-front-of-a-neon-sign-43026-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=2",
+            "caption": "Dancing to the rhythm of the neon lights 💃🔥 #dance #neonlights #vibes",
+            "likes_count": 892,
+            "creator_username": "zara"
+        },
+        {
+            "id": "reel_3",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-waves-breaking-in-the-ocean-1527-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=3",
+            "caption": "Chasing the infinite blue waves 🌊💙 #ocean #travel #nature",
+            "likes_count": 2341,
+            "creator_username": "rohan"
+        },
+        {
+            "id": "reel_4",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-forest-stream-in-the-sunlight-529-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=4",
+            "caption": "Finding peace in the gentle forest streams 🍃☀️ #nature #serenity #meditation",
+            "likes_count": 512,
+            "creator_username": "ananya"
+        },
+        {
+            "id": "reel_5",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-in-wind-48865-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=5",
+            "caption": "Spring wind and yellow blooms 🌸🍃 #spring #flowers #calm",
+            "likes_count": 765,
+            "creator_username": "arjun"
+        },
+        {
+            "id": "reel_6",
+            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-dramatic-waterfall-in-a-sunny-forest-43015-large.mp4",
+            "thumbnail_url": "https://picsum.photos/400/800?random=6",
+            "caption": "Nature's powerful flow 💧🌲 #waterfall #adventure #explore",
+            "likes_count": 1530,
+            "creator_username": "dev"
+        }
+    ]
+
+    profiles_map = {}
+    usernames = [x["creator_username"] for x in raw_reels]
+    creators = db.query(models.User).filter(models.User.username.in_(usernames)).all()
+    for u in creators:
+        p = db.query(models.UserProfile).filter(models.UserProfile.user_id == u.id).first()
+        if p:
+            follow_record = db.query(models.Follower).filter(
+                models.Follower.follower_id == current_user.id,
+                models.Follower.following_id == u.id
+            ).first()
+            setattr(p, 'username', u.username)
+            setattr(p, 'is_online', u.id in ws_active_registry)
+            setattr(p, 'is_following', follow_record is not None)
+            profiles_map[u.username] = p
+
+    available_profiles = list(profiles_map.values())
+    if not available_profiles:
+        all_profiles = db.query(models.UserProfile).all()
+        for p in all_profiles:
+            u = db.query(models.User).filter(models.User.id == p.user_id).first()
+            if u:
+                follow_record = db.query(models.Follower).filter(
+                    models.Follower.follower_id == current_user.id,
+                    models.Follower.following_id == u.id
+                ).first()
+                setattr(p, 'username', u.username)
+                setattr(p, 'is_online', u.id in ws_active_registry)
+                setattr(p, 'is_following', follow_record is not None)
+                profiles_map[u.username] = p
+        available_profiles = list(profiles_map.values())
+
+    if not available_profiles:
+        raise HTTPException(status_code=404, detail="No creators or user profiles found in the database")
+
+    reels = []
+    for item in raw_reels:
+        username = item["creator_username"]
+        creator_profile = profiles_map.get(username, available_profiles[0])
+        reels.append({
+            "id": item["id"],
+            "video_url": item["video_url"],
+            "thumbnail_url": item["thumbnail_url"],
+            "caption": item["caption"],
+            "likes_count": item["likes_count"],
+            "is_liked": False,
+            "creator": creator_profile
+        })
+    return reels
+
+
+@app.post("/api/v1/stories", response_model=schemas.StoryResponse)
+def create_story(story_data: schemas.StoryCreate, token: str, db: Session = Depends(get_db)):
+    from datetime import timedelta
+    current_user = get_current_user(token, db)
+    
+    expires = datetime.utcnow() + timedelta(days=1)
+    db_story = models.Story(
+        user_id=current_user.id,
+        content=story_data.content,
+        media_url=story_data.media_url,
+        expires_at=expires
+    )
+    db.add(db_story)
+    db.commit()
+    db.refresh(db_story)
+    
+    profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == current_user.id).first()
+    if profile:
+        setattr(profile, 'username', current_user.username)
+        setattr(profile, 'is_online', True)
+        setattr(profile, 'is_following', False)
+        setattr(db_story, 'creator', profile)
+        
+    return db_story
+
+
+@app.get("/api/v1/stories/feed", response_model=List[schemas.StoryResponse])
+def get_stories_feed(token: str, db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    
+    followings = db.query(models.Follower.following_id).filter(models.Follower.follower_id == current_user.id).all()
+    following_ids = [f[0] for f in followings]
+    
+    # We include our own user ID so we can see our own stories in the feed
+    target_user_ids = following_ids + [current_user.id]
+    
+    now = datetime.utcnow()
+    db_stories = db.query(models.Story).filter(
+        models.Story.user_id.in_(target_user_ids),
+        (models.Story.expires_at == None) | (models.Story.expires_at > now)
+    ).order_by(models.Story.created_at.desc()).all()
+    
+    result = []
+    for s in db_stories:
+        u = db.query(models.User).filter(models.User.id == s.user_id).first()
+        p = db.query(models.UserProfile).filter(models.UserProfile.user_id == s.user_id).first()
+        if u and p:
+            is_following = s.user_id in following_ids
+            setattr(p, 'username', u.username)
+            setattr(p, 'is_online', s.user_id in ws_active_registry)
+            setattr(p, 'is_following', is_following)
+            setattr(s, 'creator', p)
+            result.append(s)
+            
+    return result
+
 
 @app.post("/api/v1/astrology/birth-details", response_model=schemas.BirthDetailsResponse)
 def get_birth_details_astrology(data: schemas.BirthDetailsRequest):

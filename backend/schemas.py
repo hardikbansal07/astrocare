@@ -190,3 +190,32 @@ class BirthDetailsResponse(BaseModel):
     pada: int
     nakshatra_name: str
 
+
+class ReelResponse(BaseModel):
+    id: str
+    video_url: str
+    thumbnail_url: str
+    caption: str
+    likes_count: int
+    is_liked: bool = False
+    creator: UserProfileResponse
+
+
+class StoryCreate(BaseModel):
+    content: Optional[str] = ""
+    media_url: Optional[str] = None
+
+
+class StoryResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    media_url: Optional[str] = None
+    content: Optional[str] = ""
+    created_at: datetime
+    creator: UserProfileResponse
+
+    class Config:
+        from_attributes = True
+
+
+

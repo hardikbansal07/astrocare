@@ -618,3 +618,81 @@ class MockData {
         ),
       ];
 }
+
+class ReelModel {
+  final String id;
+  final String videoUrl;
+  final String thumbnailUrl;
+  final String caption;
+  final int likesCount;
+  final bool isLiked;
+  final UserModel creator;
+
+  const ReelModel({
+    required this.id,
+    required this.videoUrl,
+    required this.thumbnailUrl,
+    required this.caption,
+    required this.likesCount,
+    this.isLiked = false,
+    required this.creator,
+  });
+
+  factory ReelModel.fromJson(Map<String, dynamic> json) => ReelModel(
+        id: json['id'] ?? '',
+        videoUrl: json['video_url'] ?? json['videoUrl'] ?? '',
+        thumbnailUrl: json['thumbnail_url'] ?? json['thumbnailUrl'] ?? '',
+        caption: json['caption'] ?? '',
+        likesCount: json['likes_count'] ?? json['likesCount'] ?? 0,
+        isLiked: json['is_liked'] ?? json['isLiked'] ?? false,
+        creator: UserModel.fromJson(json['creator'] ?? {}),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'video_url': videoUrl,
+        'thumbnail_url': thumbnailUrl,
+        'caption': caption,
+        'likes_count': likesCount,
+        'is_liked': isLiked,
+        'creator': creator.toJson(),
+      };
+}
+
+class StoryModel {
+  final String id;
+  final String userId;
+  final String? mediaUrl;
+  final String content;
+  final DateTime createdAt;
+  final UserModel creator;
+
+  const StoryModel({
+    required this.id,
+    required this.userId,
+    this.mediaUrl,
+    required this.content,
+    required this.createdAt,
+    required this.creator,
+  });
+
+  factory StoryModel.fromJson(Map<String, dynamic> json) => StoryModel(
+        id: json['id'] ?? '',
+        userId: json['user_id'] ?? json['userId'] ?? '',
+        mediaUrl: json['media_url'] ?? json['mediaUrl'],
+        content: json['content'] ?? '',
+        createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+        creator: UserModel.fromJson(json['creator'] ?? {}),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'user_id': userId,
+        'media_url': mediaUrl,
+        'content': content,
+        'created_at': createdAt.toIso8601String(),
+        'creator': creator.toJson(),
+      };
+}
+
+

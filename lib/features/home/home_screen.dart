@@ -5,6 +5,7 @@ import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
 import '../communities/community_detail_screen.dart';
+import 'reels_viewer_screen.dart';
 import '../../main.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -86,44 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<String> _filterTabs = ['All', 'Personal', 'Groups', 'Unanswered'];
 
-  static const List<_StoryUser> _stories = [
-    _StoryUser(
-      name: 'Priya',
-      ringColor: Color(0xFFB91C1C),
-      unread: 3,
-      avatarUrl: 'https://picsum.photos/seed/p1/150/150',
-    ),
-    _StoryUser(
-      name: 'Arjun',
-      ringColor: Color(0xFF7C3AED),
-      unread: 1,
-      avatarUrl: 'https://picsum.photos/seed/p3/150/150',
-    ),
-    _StoryUser(
-      name: 'Zara',
-      ringColor: Color(0xFFF59E0B),
-      unread: 5,
-      avatarUrl: 'https://picsum.photos/seed/p5/150/150',
-    ),
-    _StoryUser(
-      name: 'Rohan',
-      ringColor: Color(0xFF2563EB),
-      unread: 2,
-      avatarUrl: 'https://picsum.photos/seed/p7/150/150',
-    ),
-    _StoryUser(
-      name: 'Ananya',
-      ringColor: Color(0xFFB91C1C),
-      unread: 0,
-      avatarUrl: 'https://picsum.photos/seed/p9/150/150',
-    ),
-    _StoryUser(
-      name: 'Dev',
-      ringColor: Color(0xFF7C3AED),
-      unread: 4,
-      avatarUrl: 'https://picsum.photos/seed/p11/150/150',
-    ),
-  ];
+  static const List<_StoryUser> _stories = [];
 
   late final List<_PeopleCard> _people = [
     _PeopleCard(name: 'Priya',  imageUrl: 'https://picsum.photos/seed/priya/300/400'),
@@ -178,6 +142,10 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ChatRoom> _chatRooms = [];
   List<MatchResult> _suggestedMatches = [];
   bool _isLoadingChats = false;
+  List<ReelModel> _reels = [];
+  bool _isLoadingReels = false;
+  List<StoryModel> _activeStories = [];
+  bool _isLoadingStories = false;
 
   StreamSubscription? _globalCallSubscription;
 
@@ -186,6 +154,8 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadCommunities();
     _loadChatRooms();
+    _loadReels();
+    _loadStories();
 
     // Connect WebSocket globally so this user is online to receive calls/messages
     final currentUserId = ApiService().currentUser?.id ?? '0';
@@ -359,6 +329,52 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _loadReels() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingReels = true;
+    });
+    try {
+      final reels = await ApiService().fetchReels();
+      if (mounted) {
+        setState(() {
+          _reels = reels;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading reels: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingReels = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadStories() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingStories = true;
+    });
+    try {
+      final stories = await ApiService().fetchActiveStories();
+      if (mounted) {
+        setState(() {
+          _activeStories = stories;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading stories: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingStories = false;
+        });
+      }
+    }
+  }
+
   // ── Typography helper ──────────────────────────────────────────────────────
   TextStyle _outfit(double size, FontWeight weight, Color color) =>
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
@@ -485,6 +501,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // ──────────────────────────────────────────────────────────────────────────
 
   Widget _buildStoriesSection() {
+    final currentUser = ApiService().currentUser;
+    final myStories = _activeStories.where((s) => s.userId == currentUser?.id).toList();
+    final followedStories = _activeStories.where((s) => s.userId != currentUser?.id).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -495,8 +515,8 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Text('Active Now', style: _outfit(17, FontWeight.w700, Colors.white)),
               GestureDetector(
-                onTap: () {},
-                child: Text('See all', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
+                onTap: _loadStories,
+                child: Text('Refresh', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
               ),
             ],
           ),
@@ -504,114 +524,261 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 14),
         SizedBox(
           height: 108,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _stories.length,
-            itemBuilder: (_, i) => _buildStoryItem(_stories[i]),
-          ),
+          child: _isLoadingStories
+              ? const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFB91C1C)),
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: followedStories.length + (myStories.isNotEmpty ? 1 : 1),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      if (myStories.isNotEmpty) {
+                        return _buildStoryItem(myStories.first, isOwn: true);
+                      } else {
+                        return _buildAddStoryItem();
+                      }
+                    }
+                    final storyIndex = index - 1;
+                    return _buildStoryItem(followedStories[storyIndex]);
+                  },
+                ),
         ),
       ],
     );
   }
 
-  Widget _buildStoryItem(_StoryUser user) {
-    return SizedBox(
-      width: 76,
-      child: Column(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Glowing ring border
-              Container(
-                width: 66,
-                height: 66,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      user.ringColor,
-                      user.ringColor.withOpacity(0.35),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: user.ringColor.withOpacity(0.45),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(2.8),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(0xFF080808),
-                  ),
-                  padding: const EdgeInsets.all(2),
-                  child: CircleAvatar(
-                    backgroundImage: NetworkImage(user.avatarUrl),
-                    backgroundColor: const Color(0xFF1E1E1E),
-                  ),
-                ),
-              ),
-              // Online green dot
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  width: 13,
-                  height: 13,
+  Widget _buildAddStoryItem() {
+    final currentUser = ApiService().currentUser;
+    final avatar = currentUser?.avatarUrl;
+    final name = currentUser?.name ?? 'Me';
+    
+    return GestureDetector(
+      onTap: _showAddStoryDialog,
+      child: SizedBox(
+        width: 76,
+        child: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 66,
+                  height: 66,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF22C55E),
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF080808), width: 2),
+                    border: Border.all(color: Colors.white24, width: 1.5),
+                  ),
+                  padding: const EdgeInsets.all(3),
+                  child: CircleAvatar(
+                    backgroundImage: avatar != null && avatar.length > 1 ? NetworkImage(avatar) : null,
+                    backgroundColor: const Color(0xFF1E1E1E),
+                    child: avatar == null || avatar.length <= 1
+                        ? Text(
+                            name.isNotEmpty ? name[0].toUpperCase() : '?',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                          )
+                        : null,
                   ),
                 ),
-              ),
-              // Unread badge
-              if (user.unread > 0)
                 Positioned(
-                  top: -3,
-                  right: -3,
+                  bottom: 0,
+                  right: 0,
                   child: Container(
-                    width: 21,
-                    height: 21,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFB91C1C),
+                    width: 22,
+                    height: 22,
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF080808), width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFB91C1C).withOpacity(0.55),
-                          blurRadius: 7,
-                          spreadRadius: 1,
-                        ),
-                      ],
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${user.unread}',
-                      style: _outfit(9, FontWeight.w800, Colors.white),
+                    child: const Icon(Icons.add, color: Colors.white, size: 14),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add Story',
+              style: _outfit(11, FontWeight.w500, const Color(0xFF9CA3AF)),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStoryItem(StoryModel story, {bool isOwn = false}) {
+    final creator = story.creator;
+    final hasUnread = !isOwn;
+    final ringColor = isOwn ? const Color(0xFF4B5563) : const Color(0xFF7C3AED);
+    
+    return GestureDetector(
+      onTap: () => _showStoryViewer(story),
+      child: SizedBox(
+        width: 76,
+        child: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 66,
+                  height: 66,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        ringColor,
+                        ringColor.withOpacity(0.35),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: hasUnread
+                        ? [
+                            BoxShadow(
+                              color: ringColor.withOpacity(0.45),
+                              blurRadius: 10,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  padding: const EdgeInsets.all(2.8),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF080808),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: CircleAvatar(
+                      backgroundImage: creator.avatarUrl != null && creator.avatarUrl!.length > 1
+                          ? NetworkImage(creator.avatarUrl!)
+                          : null,
+                      backgroundColor: const Color(0xFF1E1E1E),
+                      child: creator.avatarUrl == null || creator.avatarUrl!.length <= 1
+                          ? Text(
+                              creator.name.isNotEmpty ? creator.name[0].toUpperCase() : '?',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            )
+                          : null,
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            user.name,
-            style: _outfit(11, FontWeight.w500, const Color(0xFF9CA3AF)),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-          ),
-        ],
+                if (creator.isOnline)
+                  Positioned(
+                    bottom: 2,
+                    right: 2,
+                    child: Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF22C55E),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFF080808), width: 2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isOwn ? 'My Story' : creator.name.split(' ')[0],
+              style: _outfit(11, FontWeight.w500, const Color(0xFF9CA3AF)),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  void _showStoryViewer(StoryModel story) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) {
+        return _StoryViewerDialog(story: story);
+      },
+    );
+  }
+
+  void _showAddStoryDialog() {
+    final textController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF141414),
+          title: Text(
+            'Create a Story',
+            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: textController,
+            maxLines: 4,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: "What's on your mind?",
+              hintStyle: const TextStyle(color: Colors.white54),
+              filled: true,
+              fillColor: const Color(0xFF1E1E1E),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () async {
+                final content = textController.text.trim();
+                if (content.isNotEmpty) {
+                  Navigator.pop(context);
+                  final story = await ApiService().uploadStory(
+                    content,
+                    mediaUrl: 'https://picsum.photos/seed/user_story_${DateTime.now().millisecondsSinceEpoch}/400/800',
+                  );
+                  if (story != null) {
+                    _loadStories();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Story posted successfully!', style: GoogleFonts.outfit()),
+                        backgroundColor: const Color(0xFF059669),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Post', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -631,18 +798,29 @@ class _HomeScreenState extends State<HomeScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('People', style: _outfit(17, FontWeight.w700, Colors.white)),
+                  Text('Public Reels', style: _outfit(17, FontWeight.w700, Colors.white)),
                   const SizedBox(height: 2),
                   Text(
-                    'Friends recommendations',
+                    'Trending short videos',
                     style: _outfit(12, FontWeight.w400, const Color(0xFF9CA3AF)),
                   ),
                 ],
               ),
               const Spacer(),
               GestureDetector(
-                onTap: () {},
-                child: Text('See all', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
+                onTap: () {
+                  if (_reels.isNotEmpty) {
+                    Navigator.pushNamed(
+                      context,
+                      '/reels-viewer',
+                      arguments: {
+                        'reels': _reels,
+                        'initialIndex': 0,
+                      },
+                    ).then((_) => _loadReels());
+                  }
+                },
+                child: Text('Watch all', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
               ),
             ],
           ),
@@ -650,111 +828,120 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 14),
         SizedBox(
           height: 204,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _people.length,
-            itemBuilder: (_, i) => _buildPeopleCard(i),
-          ),
+          child: _isLoadingReels
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFB91C1C)),
+                  ),
+                )
+              : _reels.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No public reels found',
+                        style: _outfit(14, FontWeight.w500, const Color(0xFF9CA3AF)),
+                      ),
+                    )
+                  : ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: _reels.length,
+                      itemBuilder: (_, i) => _buildReelCard(i),
+                    ),
         ),
       ],
     );
   }
 
-  Widget _buildPeopleCard(int index) {
-    final person = _people[index];
-    return Container(
-      width: 140,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.55),
-            blurRadius: 14,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Background image
-            Image.network(
-              person.imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: const Color(0xFF1E1E1E),
-                child: const Icon(Icons.person_rounded, color: Color(0xFF4B5563), size: 52),
-              ),
-            ),
-            // Dark gradient overlay (bottom heavy)
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.transparent, Color(0xEE000000)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.38, 1.0],
-                ),
-              ),
-            ),
-            // Slight top vignette for button readability
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.black.withOpacity(0.3), Colors.transparent],
-                  begin: Alignment.topCenter,
-                  end: Alignment.center,
-                ),
-              ),
-            ),
-            // FOLLOW button – top right
-            Positioned(
-              top: 10,
-              right: 10,
-              child: GestureDetector(
-                onTap: () => setState(() => _people[index].followed = !_people[index].followed),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: person.followed
-                        ? const LinearGradient(
-                            colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          )
-                        : null,
-                    color: person.followed ? null : Colors.black.withOpacity(0.55),
-                    border: person.followed
-                        ? null
-                        : Border.all(color: Colors.white.withOpacity(0.75), width: 1),
-                  ),
-                  child: Text(
-                    person.followed ? '✓ Following' : 'FOLLOW',
-                    style: _outfit(9, FontWeight.w700, Colors.white),
-                  ),
-                ),
-              ),
-            ),
-            // Name – bottom left
-            Positioned(
-              bottom: 12,
-              left: 12,
-              right: 12,
-              child: Text(
-                person.name,
-                style: _outfit(15, FontWeight.w700, Colors.white),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+  Widget _buildReelCard(int index) {
+    final reel = _reels[index];
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          '/reels-viewer',
+          arguments: {
+            'reels': _reels,
+            'initialIndex': index,
+          },
+        ).then((_) => _loadReels());
+      },
+      child: Container(
+        width: 140,
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.55),
+              blurRadius: 14,
+              offset: const Offset(0, 7),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                reel.thumbnailUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1E1E1E),
+                  child: const Icon(Icons.videocam_rounded, color: Color(0xFF4B5563), size: 40),
+                ),
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, Color(0xEE000000)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.4, 1.0],
+                  ),
+                ),
+              ),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 12,
+                left: 12,
+                right: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      reel.creator.name,
+                      style: _outfit(12, FontWeight.w700, Colors.white),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      reel.caption,
+                      style: _outfit(10, FontWeight.w400, Colors.white70),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1334,3 +1521,168 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
+class _StoryViewerDialog extends StatefulWidget {
+  final StoryModel story;
+  const _StoryViewerDialog({required this.story});
+
+  @override
+  State<_StoryViewerDialog> createState() => _StoryViewerDialogState();
+}
+
+class _StoryViewerDialogState extends State<_StoryViewerDialog> {
+  double _progress = 0.0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    const duration = Duration(milliseconds: 50);
+    const totalDuration = 4000;
+    int elapsed = 0;
+    _timer = Timer.periodic(duration, (timer) {
+      elapsed += 50;
+      if (mounted) {
+        setState(() {
+          _progress = elapsed / totalDuration;
+        });
+      }
+      if (elapsed >= totalDuration) {
+        timer.cancel();
+        Navigator.pop(context);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            color: Colors.black.withOpacity(0.95),
+          ),
+          if (widget.story.mediaUrl != null && widget.story.mediaUrl!.isNotEmpty)
+            Image.network(
+              widget.story.mediaUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF1E1B4B), Color(0xFF311042)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          Container(
+            color: Colors.black.withOpacity(0.35),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                widget.story.content,
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 20,
+            left: 16,
+            right: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: _progress,
+                    backgroundColor: Colors.white24,
+                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    minHeight: 3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundImage: widget.story.creator.avatarUrl != null &&
+                              widget.story.creator.avatarUrl!.length > 1
+                          ? NetworkImage(widget.story.creator.avatarUrl!)
+                          : null,
+                      backgroundColor: const Color(0xFF7C3AED),
+                      child: widget.story.creator.avatarUrl == null ||
+                              widget.story.creator.avatarUrl!.length <= 1
+                          ? Text(
+                              widget.story.creator.name.isNotEmpty
+                                  ? widget.story.creator.name[0].toUpperCase()
+                                  : '?',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.story.creator.name,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            widget.story.creator.handle,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
