@@ -1106,10 +1106,75 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                         onChat: () =>
                             Navigator.pushNamed(context, '/chat', arguments: user.rawUser), // Actually open chat!
-                        onFollow: () =>
+                        onFollow: () {
+                          if (user.score >= 85) {
+                            showDialog(
+                              context: context,
+                              barrierColor: Colors.black.withOpacity(0.8),
+                              builder: (ctx) => AlertDialog(
+                                backgroundColor: Colors.transparent,
+                                contentPadding: EdgeInsets.zero,
+                                content: Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFB91C1C).withOpacity(0.5),
+                                        blurRadius: 30,
+                                        spreadRadius: 5,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.favorite, color: Colors.white, size: 64),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        "It's a Match!",
+                                        style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'You and ${user.name} have liked each other.',
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.outfit(fontSize: 16, color: Colors.white70),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.white,
+                                          foregroundColor: const Color(0xFF7C3AED),
+                                          minimumSize: const Size(double.infinity, 48),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                        onPressed: () {
+                                          Navigator.pop(ctx);
+                                          Navigator.pushNamed(context, '/chat', arguments: user.rawUser);
+                                        },
+                                        child: Text('Send a Message', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: Text('Keep Swiping', style: GoogleFonts.outfit(color: Colors.white70)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          } else {
                             ScaffoldMessenger.of(context).showSnackBar(
-                          _snackBar('Following ${user.name}!'),
-                        ),
+                              _snackBar('Following ${user.name}!'),
+                            );
+                          }
+                        },
                       ),
                     );
                   },

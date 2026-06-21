@@ -510,6 +510,10 @@ class _ProfileScreenState extends State<ProfileScreen>
               _buildCommunitiesSection(),
               const SizedBox(height: 28),
 
+              // Stories
+              _buildUserStoriesSection(),
+              const SizedBox(height: 28),
+
               // Posts grid
               _buildPostsSection(),
               const SizedBox(height: 40),
@@ -1724,6 +1728,94 @@ class _ProfileScreenState extends State<ProfileScreen>
   // ──────────────────────────────────────────────────────────
   //  ⑨ POSTS GRID
   // ──────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────────────────────────────────
+  //  STORIES SECTION
+  // ──────────────────────────────────────────────────────────────────────────
+
+  Widget _buildUserStoriesSection() {
+    // Generate some mock stories for the user profile
+    final stories = [
+      {'title': 'Trip ✈️', 'image': 'https://picsum.photos/seed/highlight1/200/200'},
+      {'title': 'Coffee ☕️', 'image': 'https://picsum.photos/seed/highlight2/200/200'},
+      {'title': 'Work 💻', 'image': 'https://picsum.photos/seed/highlight3/200/200'},
+      {'title': 'Food 🍔', 'image': 'https://picsum.photos/seed/highlight4/200/200'},
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _buildSectionHeading('Highlights'),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 100,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: stories.length + 1, // +1 for "New" button
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return _buildNewStoryButton();
+              }
+              final story = stories[index - 1];
+              return _buildStoryItem(story);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNewStoryButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        children: [
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
+              color: const Color(0xFF141414),
+            ),
+            child: const Icon(Icons.add, color: AppColors.textPrimary, size: 28),
+          ),
+          const SizedBox(height: 6),
+          Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStoryItem(Map<String, String> story) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        children: [
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFF2D2D2D), width: 1.5),
+            ),
+            child: ClipOval(
+              child: Image.network(
+                story['image']!,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(story['title']!, style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPostsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

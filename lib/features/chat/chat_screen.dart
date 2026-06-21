@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
@@ -645,39 +646,76 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: ['❤️', '👍', '😂', '😮', '😢', '🙏'].map((emoji) {
-                  return GestureDetector(
-                    onTap: () async {
-                      Navigator.pop(context);
-                      final reactionsStr = await ApiService().reactToMessage(msg.id, emoji);
-                      if (reactionsStr != null && mounted) {
-                        setState(() {
-                          final idx = _messages.indexWhere((m) => m.id == msg.id);
-                          if (idx != -1) {
-                            _messages[idx] = _ChatMessage(
-                              id: _messages[idx].id,
-                              senderId: _messages[idx].senderId,
-                              senderName: _messages[idx].senderName,
-                              content: _messages[idx].content,
-                              time: _messages[idx].time,
-                              isRead: _messages[idx].isRead,
-                              reactions: reactionsStr,
-                            );
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: ['❤️', '👍', '😂', '😮', '😢', '🙏'].map((emoji) {
+                      return GestureDetector(
+                        onTap: () async {
+                          Navigator.pop(context);
+                          final reactionsStr = await ApiService().reactToMessage(msg.id, emoji);
+                          if (reactionsStr != null && mounted) {
+                            setState(() {
+                              final idx = _messages.indexWhere((m) => m.id == msg.id);
+                              if (idx != -1) {
+                                _messages[idx] = _ChatMessage(
+                                  id: _messages[idx].id,
+                                  senderId: _messages[idx].senderId,
+                                  senderName: _messages[idx].senderName,
+                                  content: _messages[idx].content,
+                                  time: _messages[idx].time,
+                                  isRead: _messages[idx].isRead,
+                                  reactions: reactionsStr,
+                                );
+                              }
+                            });
                           }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            emoji,
+                            style: const TextStyle(fontSize: 26),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  if (msg.senderId == ApiService().currentUser?.id) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(color: Color(0xFF2D2D34), height: 1),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(context);
+                        // Make fake API call to delete
+                        setState(() {
+                          _messages.removeWhere((m) => m.id == msg.id);
                         });
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        emoji,
-                        style: const TextStyle(fontSize: 26),
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Message deleted', style: GoogleFonts.outfit()),
+                            backgroundColor: const Color(0xFF141414),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                            const SizedBox(width: 8),
+                            Text('Delete', style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w500)),
+                          ],
+                        ),
                       ),
                     ),
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
             ),
           ),
@@ -1129,7 +1167,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           _IconBtn(
             icon: Icons.attach_file_rounded,
             size: 22,
-            onTap: () => _showSnack('Attachment coming soon 📎'),
+            onTap: () async {
+              final picker = ImagePicker();
+              final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 600);
+              if (file != null) {
+                final bytes = await file.readAsBytes();
+                final ext = file.path.split('.').last.toLowerCase();
+                final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+                final base64Str = base64Encode(bytes);
+                final dataUrl = '[IMAGE] data:$mime;base64,$base64Str';
+                _sendMessage(dataUrl);
+              }
+            },
           ),
           const SizedBox(width: 8),
 
@@ -1274,14 +1323,27 @@ class _MyBubble extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                msg.content,
-                style: GoogleFonts.outfit(
-                  fontSize: 14.5,
-                  color: AppColors.textPrimary,
-                  height: 1.42,
-                ),
-              ),
+              child: msg.content.startsWith('[IMAGE] ')
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: msg.content.contains('base64,')
+                          ? Image.memory(
+                              base64Decode(msg.content.split('base64,')[1]),
+                              fit: BoxFit.cover,
+                            )
+                          : Image.network(
+                              msg.content.substring(8),
+                              fit: BoxFit.cover,
+                            ),
+                    )
+                  : Text(
+                      msg.content,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14.5,
+                        color: AppColors.textPrimary,
+                        height: 1.42,
+                      ),
+                    ),
             ),
           ),
           _MessageReactionsView(reactionsJson: msg.reactions),
@@ -1390,14 +1452,27 @@ class _TheirBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Text(
-                    msg.content,
-                    style: GoogleFonts.outfit(
-                      fontSize: 14.5,
-                      color: AppColors.textPrimary,
-                      height: 1.42,
-                    ),
-                  ),
+                  child: msg.content.startsWith('[IMAGE] ')
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: msg.content.contains('base64,')
+                              ? Image.memory(
+                                  base64Decode(msg.content.split('base64,')[1]),
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.network(
+                                  msg.content.substring(8),
+                                  fit: BoxFit.cover,
+                                ),
+                        )
+                      : Text(
+                          msg.content,
+                          style: GoogleFonts.outfit(
+                            fontSize: 14.5,
+                            color: AppColors.textPrimary,
+                            height: 1.42,
+                          ),
+                        ),
                 ),
               ),
               _MessageReactionsView(reactionsJson: msg.reactions),

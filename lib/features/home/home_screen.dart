@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
@@ -150,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<StoryModel> _activeStories = [];
   bool _isLoadingStories = false;
   int _unreadNotifCount = 0;
+  List<String> _seenStoryIds = [];
 
   StreamSubscription? _globalCallSubscription;
 
@@ -414,7 +416,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() { _isLoadingStories = true; });
     try {
       final stories = await ApiService().fetchActiveStories();
-      if (mounted) setState(() { _activeStories = stories; });
+      final prefs = await SharedPreferences.getInstance();
+      final seen = prefs.getStringList('seen_stories') ?? [];
+      if (mounted) {
+        setState(() {
+          _activeStories = stories;
+          _seenStoryIds = seen;
+        });
+      }
     } catch (e) {
       debugPrint('Error loading stories: $e');
     } finally {
@@ -458,6 +467,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _buildPeopleSection(),
               const SizedBox(height: 30),
               _buildCommunitiesSection(),
+              const SizedBox(height: 30),
+              _buildPostFeedSection(),
             ],
             const SizedBox(height: 110),
           ],
@@ -714,8 +725,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildStoryItem(StoryModel story, {bool isOwn = false}) {
     final creator = story.creator;
-    final hasUnread = !isOwn;
-    final ringColor = isOwn ? const Color(0xFF4B5563) : const Color(0xFF7C3AED);
+    final creatorStories = _activeStories.where((s) => s.userId == creator.id).toList();
+    final hasUnread = !isOwn && creatorStories.any((s) => !_seenStoryIds.contains(s.id));
+    final ringColor = isOwn ? const Color(0xFF4B5563) : (hasUnread ? const Color(0xFF7C3AED) : const Color(0xFF4B5563));
     
     return GestureDetector(
       onTap: () => _showStoryViewer(story),
@@ -832,62 +844,121 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _showAddStoryDialog() {
     final textController = TextEditingController();
+    String? selectedImagePath;
+
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFF141414),
-          title: Text(
-            'Create a Story',
-            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          content: TextField(
-            controller: textController,
-            maxLines: 4,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: "What's on your mind?",
-              hintStyle: const TextStyle(color: Colors.white54),
-              filled: true,
-              fillColor: const Color(0xFF1E1E1E),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFF141414),
+              title: Text(
+                'Create a Story',
+                style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7C3AED),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () async {
-                final content = textController.text.trim();
-                if (content.isNotEmpty) {
-                  Navigator.pop(context);
-                  final story = await ApiService().uploadStory(
-                    content,
-                    mediaUrl: 'https://picsum.photos/seed/user_story_${DateTime.now().millisecondsSinceEpoch}/400/800',
-                  );
-                  if (story != null) {
-                    _loadStories();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Story posted successfully!', style: GoogleFonts.outfit()),
-                        backgroundColor: const Color(0xFF059669),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (selectedImagePath != null)
+                      Container(
+                        height: 150,
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        // In web, we can't use FileImage easily, but we'll mock the UI and pretend it's selected.
+                        // We will just show an icon to indicate selection since it's a mock.
+                        child: const Center(
+                          child: Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 48),
+                        ),
                       ),
-                    );
-                  }
-                }
-              },
-              child: const Text('Post', style: TextStyle(color: Colors.white)),
-            ),
-          ],
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            setDialogState(() {
+                              selectedImagePath = 'gallery_mock_path';
+                            });
+                          },
+                          icon: const Icon(Icons.photo_library, color: Colors.white, size: 18),
+                          label: const Text('Gallery', style: TextStyle(color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E1E1E),
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            setDialogState(() {
+                              selectedImagePath = 'camera_mock_path';
+                            });
+                          },
+                          icon: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                          label: const Text('Camera', style: TextStyle(color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E1E1E),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: textController,
+                      maxLines: 3,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: "What's on your mind?",
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF1E1E1E),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () async {
+                    final content = textController.text.trim();
+                    if (content.isNotEmpty || selectedImagePath != null) {
+                      Navigator.pop(context);
+                      // Use a random image URL for mock since we can't upload file bytes to this mock backend.
+                      final story = await ApiService().uploadStory(
+                        content.isEmpty ? "My new story! 📸" : content,
+                        mediaUrl: selectedImagePath != null ? 'https://picsum.photos/seed/user_story_${DateTime.now().millisecondsSinceEpoch}/400/800' : '',
+                      );
+                      if (story != null) {
+                        _loadStories();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Story posted successfully!', style: GoogleFonts.outfit()),
+                            backgroundColor: const Color(0xFF059669),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Post', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            );
+          }
         );
       },
     );

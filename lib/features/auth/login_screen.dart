@@ -178,7 +178,62 @@ class _LoginScreenState extends State<LoginScreen>
                         Align(
                           alignment: Alignment.centerRight,
                           child: GestureDetector(
-                            onTap: () {},
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) {
+                                  final resetEmailController = TextEditingController(text: _emailController.text);
+                                  return AlertDialog(
+                                    backgroundColor: const Color(0xFF141414),
+                                    title: Text('Reset Password', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Enter your email address and we will send you a link to reset your password.', style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14)),
+                                        const SizedBox(height: 16),
+                                        TextField(
+                                          controller: resetEmailController,
+                                          style: const TextStyle(color: Colors.white),
+                                          decoration: InputDecoration(
+                                            hintText: 'you@example.com',
+                                            hintStyle: const TextStyle(color: Colors.white54),
+                                            filled: true,
+                                            fillColor: const Color(0xFF1E1E1E),
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: BorderSide.none,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                                      ),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF7C3AED),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        ),
+                                        onPressed: () {
+                                          Navigator.pop(ctx);
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('Password reset link sent to ${resetEmailController.text}!', style: GoogleFonts.outfit()),
+                                              backgroundColor: const Color(0xFF059669),
+                                            ),
+                                          );
+                                        },
+                                        child: const Text('Send Link', style: TextStyle(color: Colors.white)),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
                             child: Text(
                               'Forgot Password?',
                               style: GoogleFonts.outfit(

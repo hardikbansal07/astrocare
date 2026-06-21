@@ -151,6 +151,55 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_active_rounded, color: Colors.white),
+            tooltip: 'Notification Settings',
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                backgroundColor: const Color(0xFF141414),
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                builder: (ctx) => SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+                        const SizedBox(height: 20),
+                        Text('Community Notifications', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFF7C3AED)),
+                          title: Text('All Messages', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notifications set to All Messages')));
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.alternate_email_rounded, color: Color(0xFFB91C1C)),
+                          title: Text('Mentions Only', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notifications set to Mentions Only')));
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.notifications_off_rounded, color: Color(0xFF6B7280)),
+                          title: Text('Mute', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Community Muted')));
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
           if (_community != null && _community!.inviteCode != null)
             IconButton(
               icon: const Icon(Icons.share_rounded, color: Colors.white),

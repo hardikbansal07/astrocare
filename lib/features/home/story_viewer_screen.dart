@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
+import '../../data/services/websocket_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Instagram-Style Story Viewer Screen
@@ -78,6 +80,17 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       }
     });
     _progressCtrl!.forward();
+    _markStoryAsSeen();
+  }
+
+  Future<void> _markStoryAsSeen() async {
+    final story = _currentStory;
+    final prefs = await SharedPreferences.getInstance();
+    final seen = prefs.getStringList('seen_stories') ?? [];
+    if (!seen.contains(story.id)) {
+      seen.add(story.id);
+      await prefs.setStringList('seen_stories', seen);
+    }
   }
 
   void _nextStory() {
@@ -408,6 +421,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                         _replyCtrl.clear();
                         FocusScope.of(context).unfocus();
                         _resume();
+                        WebSocketService().sendMessage(creator.id, 'Replying to story: $text');
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                           content: Text('Reply sent! ❤️', style: GoogleFonts.outfit()),
                           backgroundColor: const Color(0xFF7C3AED),
