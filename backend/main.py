@@ -37,8 +37,8 @@ def seed_database():
     print("Startup seed_database called!")
     db = next(get_db())
     try:
-        # Force clear database if reset flag is set
-        if os.environ.get("CLEAR_DATABASE_ONCE") == "true" or os.environ.get("RESET_DATABASE") == "true":
+        # Force clear database disabled by default to preserve user data
+        if False:  # Only enable when explicitly requested
             try:
                 print("Force resetting database as requested by environment flag...")
                 db.query(models.PrivateMessage).delete()
