@@ -79,6 +79,7 @@ class PostResponse(BaseModel):
     comments_count: int
     shares_count: int
     created_at: datetime
+    media_urls: Optional[List[str]] = []
 
     class Config:
         from_attributes = True
@@ -150,6 +151,7 @@ class MessageResponse(BaseModel):
     content: str
     message_type: str
     is_read: bool
+    reactions: Optional[str] = "[]"
     created_at: datetime
 
     class Config:

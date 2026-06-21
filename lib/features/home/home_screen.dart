@@ -7,6 +7,8 @@ import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
 import '../communities/community_detail_screen.dart';
 import 'reels_viewer_screen.dart';
+import 'story_viewer_screen.dart';
+import 'notifications_screen.dart';
 import '../../main.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -147,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isLoadingReels = false;
   List<StoryModel> _activeStories = [];
   bool _isLoadingStories = false;
+  int _unreadNotifCount = 0;
 
   StreamSubscription? _globalCallSubscription;
 
@@ -158,6 +161,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadChatRooms();
     _loadReels();
     _loadStories();
+    _loadUnreadNotifCount();
 
     // Connect WebSocket globally so this user is online to receive calls/messages
     final currentUserId = ApiService().currentUser?.id ?? '0';
@@ -407,25 +411,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _loadStories() async {
     if (!mounted) return;
-    setState(() {
-      _isLoadingStories = true;
-    });
+    setState(() { _isLoadingStories = true; });
     try {
       final stories = await ApiService().fetchActiveStories();
-      if (mounted) {
-        setState(() {
-          _activeStories = stories;
-        });
-      }
+      if (mounted) setState(() { _activeStories = stories; });
     } catch (e) {
       debugPrint('Error loading stories: $e');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoadingStories = false;
-        });
-      }
+      if (mounted) setState(() { _isLoadingStories = false; });
     }
+  }
+
+  Future<void> _loadUnreadNotifCount() async {
+    try {
+      final count = await ApiService().getUnreadNotificationCount();
+      if (mounted) setState(() => _unreadNotifCount = count);
+    } catch (_) {}
   }
 
   // ── Typography helper ──────────────────────────────────────────────────────
@@ -484,6 +485,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         style: _outfit(28, FontWeight.w800, Colors.white),
       ),
       actions: [
+        // Bell icon with unread badge
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF141414),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: const Color(0xFF2D2D2D), width: 1),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.notifications_rounded, color: Colors.white, size: 22),
+                onPressed: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                  _loadUnreadNotifCount();
+                },
+                splashRadius: 22,
+              ),
+            ),
+            if (_unreadNotifCount > 0)
+              Positioned(
+                right: 6,
+                top: 4,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  child: Text(
+                    _unreadNotifCount > 9 ? '9+' : '$_unreadNotifCount',
+                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
         Container(
           margin: const EdgeInsets.only(right: 18),
           decoration: BoxDecoration(
@@ -492,7 +530,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             border: Border.all(color: const Color(0xFF2D2D2D), width: 1),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.4),
+                color: Colors.black.withValues(alpha: 0.4),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -763,13 +801,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _showStoryViewer(StoryModel story) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) {
-        return _StoryViewerDialog(story: story);
-      },
-    );
+    // Group all stories by user
+    final Map<String, List<StoryModel>> byUser = {};
+    for (final s in _activeStories) {
+      byUser.putIfAbsent(s.userId, () => []).add(s);
+    }
+    final userGroups = byUser.values.toList();
+    // Find which user index this story belongs to
+    int userIndex = 0;
+    for (int i = 0; i < userGroups.length; i++) {
+      if (userGroups[i].any((s) => s.id == story.id)) {
+        userIndex = i;
+        break;
+      }
+    }
+    if (userGroups.isEmpty) return;
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => StoryViewerScreen(
+          userStories: userGroups,
+          initialUserIndex: userIndex,
+        ),
+        transitionsBuilder: (_, anim, __, child) =>
+            FadeTransition(opacity: anim, child: child),
+        transitionDuration: const Duration(milliseconds: 200),
+      ),
+    ).then((_) => _loadStories());
   }
 
   void _showAddStoryDialog() {

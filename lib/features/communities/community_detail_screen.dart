@@ -15,52 +15,62 @@ class CommunityDetailScreen extends StatefulWidget {
   State<CommunityDetailScreen> createState() => _CommunityDetailScreenState();
 }
 
-class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
+class _CommunityDetailScreenState extends State<CommunityDetailScreen>
+    with SingleTickerProviderStateMixin {
   TextStyle _outfit(double size, FontWeight weight, Color color) =>
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
 
   List<Map<String, dynamic>> _channels = [];
+  List<Map<String, dynamic>> _members = [];
   CommunityModel? _community;
   bool _isLoadingComm = true;
+  bool _isLoadingMembers = false;
+  late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.index == 1 && _members.isEmpty) {
+        _loadMembers();
+      }
+    });
     _loadCommunityDetails();
     _loadChannels();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCommunityDetails() async {
     final id = widget.communityData?['id'] ?? '';
     if (id.isEmpty) return;
-    
+
     final list = await ApiService().fetchCommunities();
-    // Use firstWhere or find element
     CommunityModel? match;
     for (var c in list) {
-      if (c.id == id) {
-        match = c;
-        break;
-      }
+      if (c.id == id) { match = c; break; }
     }
-    if (mounted) {
-      setState(() {
-        _community = match;
-        _isLoadingComm = false;
-      });
-    }
+    if (mounted) setState(() { _community = match; _isLoadingComm = false; });
   }
 
   Future<void> _loadChannels() async {
     final id = widget.communityData?['id'] ?? '';
     if (id.isEmpty) return;
-    
     final channels = await ApiService().fetchCommunityChannels(id);
-    if (mounted) {
-      setState(() {
-        _channels = channels;
-      });
-    }
+    if (mounted) setState(() => _channels = channels);
+  }
+
+  Future<void> _loadMembers() async {
+    final id = widget.communityData?['id'] ?? '';
+    if (id.isEmpty) return;
+    if (mounted) setState(() => _isLoadingMembers = true);
+    final members = await ApiService().fetchCommunityMembers(id);
+    if (mounted) setState(() { _members = members; _isLoadingMembers = false; });
   }
 
   Future<void> _showCreateChannelDialog(String communityId) async {
@@ -90,24 +100,18 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(
-                    child: RadioListTile<String>(
-                      title: Text('Text', style: _outfit(14, FontWeight.normal, Colors.white)),
-                      value: 'text',
-                      groupValue: type,
-                      onChanged: (val) => setDialogState(() => type = val!),
-                      activeColor: const Color(0xFF7C3AED),
-                    ),
-                  ),
-                  Expanded(
-                    child: RadioListTile<String>(
-                      title: Text('Voice', style: _outfit(14, FontWeight.normal, Colors.white)),
-                      value: 'voice',
-                      groupValue: type,
-                      onChanged: (val) => setDialogState(() => type = val!),
-                      activeColor: const Color(0xFF7C3AED),
-                    ),
-                  ),
+                  Expanded(child: RadioListTile<String>(
+                    title: Text('Text', style: _outfit(14, FontWeight.normal, Colors.white)),
+                    value: 'text', groupValue: type,
+                    onChanged: (val) => setDialogState(() => type = val!),
+                    activeColor: const Color(0xFF7C3AED),
+                  )),
+                  Expanded(child: RadioListTile<String>(
+                    title: Text('Voice', style: _outfit(14, FontWeight.normal, Colors.white)),
+                    value: 'voice', groupValue: type,
+                    onChanged: (val) => setDialogState(() => type = val!),
+                    activeColor: const Color(0xFF7C3AED),
+                  )),
                 ],
               ),
             ],
@@ -117,8 +121,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             TextButton(
               onPressed: () async {
                 if (nameController.text.trim().isEmpty) return;
-                final success = await ApiService().createCommunityChannel(communityId, nameController.text.trim(), type);
-                Navigator.pop(ctx, success);
+                final ok = await ApiService().createCommunityChannel(communityId, nameController.text.trim(), type);
+                Navigator.pop(ctx, ok);
               },
               child: const Text('Create', style: TextStyle(color: Color(0xFF7C3AED))),
             ),
@@ -126,10 +130,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         ),
       ),
     );
-
-    if (result == true) {
-      _loadChannels();
-    }
+    if (result == true) _loadChannels();
   }
 
   @override
@@ -157,12 +158,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               onPressed: () {
                 final link = 'https://astrocare.app/join-community?code=${_community!.inviteCode}';
                 Clipboard.setData(ClipboardData(text: link));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Invite link copied: $link'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text('Invite link copied!', style: GoogleFonts.outfit()),
+                  backgroundColor: Colors.green,
+                ));
               },
             ),
           if (isOwner)
@@ -174,119 +173,172 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   builder: (ctx) => AlertDialog(
                     backgroundColor: const Color(0xFF1E1E1E),
                     title: Text('Delete Community', style: _outfit(20, FontWeight.bold, Colors.white)),
-                    content: Text('Are you sure you want to delete this community?', style: _outfit(16, FontWeight.normal, Colors.white70)),
+                    content: Text('Are you sure?', style: _outfit(16, FontWeight.normal, Colors.white70)),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white))),
                       TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
                     ],
                   ),
                 );
-                
                 if (confirm == true) {
                   final success = await ApiService().deleteCommunity(id);
                   if (success && mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Community deleted'), backgroundColor: Colors.green));
                     Navigator.pop(context);
                   } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to delete. Please delete all channels first.'), backgroundColor: Colors.red));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Delete all channels first.'), backgroundColor: Colors.red));
                   }
                 }
               },
             ),
         ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: const Color(0xFF7C3AED),
+          indicatorWeight: 3,
+          labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 15),
+          unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w400, fontSize: 15),
+          labelColor: Colors.white,
+          unselectedLabelColor: const Color(0xFF6B7280),
+          tabs: const [Tab(text: 'Channels'), Tab(text: 'Members')],
+        ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: TabBarView(
+        controller: _tabController,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            color: const Color(0xFF141414),
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Welcome to $title!', style: _outfit(16, FontWeight.w500, const Color(0xFF9CA3AF))),
-                const SizedBox(height: 8),
-                Row(
+          // ── Channels Tab ───────────────────────────────────────────────
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                color: const Color(0xFF141414),
+                width: double.infinity,
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Channels', style: _outfit(22, FontWeight.w800, Colors.white)),
+                    Text('${_channels.length} Channels', style: _outfit(15, FontWeight.w500, const Color(0xFF9CA3AF))),
                     if (isOwner)
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline, color: Color(0xFF7C3AED)),
-                        onPressed: () => _showCreateChannelDialog(id),
+                      GestureDetector(
+                        onTap: () => _showCreateChannelDialog(id),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)]),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(children: [
+                            const Icon(Icons.add, color: Colors.white, size: 16),
+                            const SizedBox(width: 4),
+                            Text('New Channel', style: _outfit(13, FontWeight.w600, Colors.white)),
+                          ]),
+                        ),
                       ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ListView.builder(
-              physics: const BouncingScrollPhysics(),
-              itemCount: _channels.length,
-              itemBuilder: (context, index) {
-                final ch = _channels[index];
-                final isVoice = ch['channel_type'] == 'voice';
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                  leading: Icon(
-                    isVoice ? Icons.volume_up_rounded : Icons.tag,
-                    color: isVoice ? const Color(0xFF10B981) : const Color(0xFF9CA3AF),
-                    size: 28,
-                  ),
-                  title: Text(ch['name'], style: _outfit(18, FontWeight.w600, Colors.white)),
-                  subtitle: Text(isVoice ? 'Voice Channel' : 'Text Channel', style: _outfit(13, FontWeight.w400, const Color(0xFF6B7280))),
-                  trailing: isOwner
-                      ? PopupMenuButton<String>(
-                          icon: const Icon(Icons.more_vert, color: Color(0xFF4B5563)),
-                          color: const Color(0xFF1E1E1E),
-                          onSelected: (val) async {
-                            if (val == 'delete') {
-                              final success = await ApiService().deleteCommunityChannel(ch['id'].toString());
-                              if (success) _loadChannels();
-                            }
-                          },
-                          itemBuilder: (ctx) => [
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.delete, color: Colors.red, size: 20),
-                                  SizedBox(width: 8),
-                                  Text('Delete Channel', style: TextStyle(color: Colors.red)),
-                                ],
-                              ),
-                            )
-                          ],
-                        )
-                      : const Icon(Icons.chevron_right, color: Color(0xFF4B5563)),
-                  onTap: () {
-                    if (isVoice) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => VoiceRoomScreen(roomName: ch['name']),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _channels.length,
+                  itemBuilder: (context, i) {
+                    final ch = _channels[i];
+                    final isVoice = ch['channel_type'] == 'voice';
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                      leading: Container(
+                        width: 46, height: 46,
+                        decoration: BoxDecoration(
+                          color: isVoice ? const Color(0x2610B981) : const Color(0x267C3AED),
+                          shape: BoxShape.circle,
                         ),
-                      );
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CommunityChatScreen(
+                        child: Icon(isVoice ? Icons.volume_up_rounded : Icons.tag,
+                            color: isVoice ? const Color(0xFF10B981) : const Color(0xFF7C3AED), size: 24),
+                      ),
+                      title: Text(ch['name'], style: _outfit(17, FontWeight.w600, Colors.white)),
+                      subtitle: Text(isVoice ? 'Voice Channel' : 'Text Channel', style: _outfit(13, FontWeight.w400, const Color(0xFF6B7280))),
+                      trailing: isOwner
+                          ? PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert, color: Color(0xFF4B5563)),
+                              color: const Color(0xFF1E1E1E),
+                              onSelected: (val) async {
+                                if (val == 'delete') {
+                                  final ok = await ApiService().deleteCommunityChannel(ch['id'].toString());
+                                  if (ok) _loadChannels();
+                                }
+                              },
+                              itemBuilder: (ctx) => [const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, color: Colors.red, size: 20), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))]))],
+                            )
+                          : const Icon(Icons.chevron_right, color: Color(0xFF4B5563)),
+                      onTap: () {
+                        if (isVoice) {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => VoiceRoomScreen(roomName: ch['name'])));
+                        } else {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => CommunityChatScreen(
                             channelId: ch['id'].toString(),
                             channelName: ch['name'],
                             communityId: id,
-                          ),
-                        ),
-                      );
-                    }
+                          )));
+                        }
+                      },
+                    );
                   },
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ),
+
+          // ── Members Tab ────────────────────────────────────────────────
+          _isLoadingMembers
+              ? const Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED)))
+              : _members.isEmpty
+                  ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.group_outlined, color: Color(0xFF4B5563), size: 64),
+                      const SizedBox(height: 16),
+                      Text('No members yet', style: _outfit(18, FontWeight.w600, const Color(0xFF6B7280))),
+                      const SizedBox(height: 8),
+                      Text('Invite people to join', style: _outfit(14, FontWeight.w400, const Color(0xFF4B5563))),
+                    ]))
+                  : ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: _members.length,
+                      itemBuilder: (context, i) {
+                        final m = _members[i];
+                        final name = m['name']?.toString() ?? 'Member';
+                        final username = m['username']?.toString() ?? '';
+                        final role = m['role']?.toString() ?? 'member';
+                        final avatar = m['avatar_url']?.toString();
+                        final isOwnerMember = role == 'owner';
+                        final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                          leading: CircleAvatar(
+                            radius: 26,
+                            backgroundImage: avatar != null && avatar.length > 1 ? NetworkImage(avatar) : null,
+                            backgroundColor: const Color(0xFF7C3AED),
+                            child: avatar == null || avatar.length <= 1
+                                ? Text(initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18))
+                                : null,
+                          ),
+                          title: Row(children: [
+                            Text(name, style: _outfit(16, FontWeight.w600, Colors.white)),
+                            if (isOwnerMember) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)]),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text('Owner', style: _outfit(10, FontWeight.w700, Colors.white)),
+                              ),
+                            ],
+                          ]),
+                          subtitle: Text('@$username', style: _outfit(13, FontWeight.w400, const Color(0xFF6B7280))),
+                          trailing: const Icon(Icons.chevron_right, color: Color(0xFF4B5563)),
+                        );
+                      },
+                    ),
         ],
       ),
     );

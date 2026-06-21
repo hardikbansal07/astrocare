@@ -18,6 +18,8 @@ class _ChatMessage {
   final String senderName;
   final String content;
   final String time;
+  final bool isRead;
+  final String reactions;
 
   const _ChatMessage({
     required this.id,
@@ -25,6 +27,8 @@ class _ChatMessage {
     required this.senderName,
     required this.content,
     required this.time,
+    this.isRead = false,
+    this.reactions = '[]',
   });
 
   bool get isMe => senderId == 'me';
@@ -117,6 +121,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
 
   bool _isSendActive = false;
+  bool _otherIsTyping = false;
+  Timer? _typingTimer;
+  Timer? _stopTypingTimer;
 
   // Send-button pulse animation
   late final AnimationController _sendPulse = AnimationController(
@@ -134,6 +141,24 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _isSendActive) {
         setState(() => _isSendActive = hasText);
+      }
+      // Send typing indicator
+      if (hasText && _otherUser != null) {
+        _typingTimer?.cancel();
+        _typingTimer = Timer(const Duration(milliseconds: 300), () {
+          WebSocketService().sendRaw({
+            'typing_event': true,
+            'receiver_id': _otherUser!.id,
+          });
+        });
+        // Stop typing after 3 seconds of no input
+        _stopTypingTimer?.cancel();
+        _stopTypingTimer = Timer(const Duration(seconds: 3), () {
+          WebSocketService().sendRaw({
+            'typing_event': false,
+            'receiver_id': _otherUser!.id,
+          });
+        });
       }
     });
   }
@@ -197,6 +222,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         _messages.clear();
         _messages.addAll(history.map((m) => _mapToChatMessage(m)));
       });
+      // Mark messages from other user as read
+      final otherId = _otherUser?.id ?? '';
+      if (otherId.isNotEmpty) {
+        ApiService().markMessagesRead(otherId);
+        // Notify sender via WS that we read their messages
+        WebSocketService().sendRaw({
+          'read_event': true,
+          'receiver_id': otherId,
+        });
+      }
     }
   }
 
@@ -258,6 +293,63 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             pada: _otherUser!.pada,
             isOnline: isOnline,
           );
+        });
+      }
+      return;
+    }
+
+    // Typing indicator event
+    if (data['typing_event'] != null) {
+      final senderId = data['sender_id']?.toString();
+      if (senderId == _otherUser?.id && mounted) {
+        setState(() => _otherIsTyping = data['typing_event'] == true);
+      }
+      return;
+    }
+
+    // Read receipt event
+    if (data['read_event'] != null) {
+      final senderId = data['sender_id']?.toString();
+      if (senderId == _otherUser?.id && mounted) {
+        setState(() {
+          for (int i = 0; i < _messages.length; i++) {
+            if (_messages[i].isMe) {
+              _messages[i] = _ChatMessage(
+                id: _messages[i].id,
+                senderId: _messages[i].senderId,
+                senderName: _messages[i].senderName,
+                content: _messages[i].content,
+                time: _messages[i].time,
+                isRead: true,
+                reactions: _messages[i].reactions,
+              );
+            }
+          }
+        });
+      }
+      return;
+    }
+
+    // Reaction event
+    if (data['reaction_event'] != null) {
+      final messageId = data['message_id']?.toString();
+      final reactionsStr = data['reactions']?.toString() ?? '[]';
+      if (messageId != null && mounted) {
+        setState(() {
+          for (int i = 0; i < _messages.length; i++) {
+            if (_messages[i].id == messageId) {
+              _messages[i] = _ChatMessage(
+                id: _messages[i].id,
+                senderId: _messages[i].senderId,
+                senderName: _messages[i].senderName,
+                content: _messages[i].content,
+                time: _messages[i].time,
+                isRead: _messages[i].isRead,
+                reactions: reactionsStr,
+              );
+              break;
+            }
+          }
         });
       }
       return;
@@ -466,6 +558,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       senderName: isMe ? 'Me' : (_otherUser?.name ?? m.senderName),
       content: m.content,
       time: formattedTime,
+      reactions: m.reactions,
     );
   }
 
@@ -530,6 +623,69 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     );
   }
 
+  void _showReactionDialog(_ChatMessage msg) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.4),
+      builder: (context) {
+        return Center(
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F1F24),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: const Color(0xFF2D2D34), width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: ['❤️', '👍', '😂', '😮', '😢', '🙏'].map((emoji) {
+                  return GestureDetector(
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final reactionsStr = await ApiService().reactToMessage(msg.id, emoji);
+                      if (reactionsStr != null && mounted) {
+                        setState(() {
+                          final idx = _messages.indexWhere((m) => m.id == msg.id);
+                          if (idx != -1) {
+                            _messages[idx] = _ChatMessage(
+                              id: _messages[idx].id,
+                              senderId: _messages[idx].senderId,
+                              senderName: _messages[idx].senderName,
+                              content: _messages[idx].content,
+                              time: _messages[idx].time,
+                              isRead: _messages[idx].isRead,
+                              reactions: reactionsStr,
+                            );
+                          }
+                        });
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        emoji,
+                        style: const TextStyle(fontSize: 26),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // ── Sender grouping helpers ─────────────────────────────────────────────────
   // The ListView is reversed: index 0 = last message (bottom visual).
   // realIndex = _messages.length - 1 - reversedIndex
@@ -581,11 +737,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     return Padding(
                       padding: EdgeInsets.only(top: topPad),
                       child: msg.isMe
-                          ? _MyBubble(msg: msg, isLastInGroup: lastInGroup)
+                          ? _MyBubble(
+                              msg: msg,
+                              isLastInGroup: lastInGroup,
+                              onLongPress: () => _showReactionDialog(msg),
+                            )
                           : _TheirBubble(
                               msg: msg,
                               isFirstInGroup: firstInGroup,
                               isLastInGroup: lastInGroup,
+                              onLongPress: () => _showReactionDialog(msg),
                             ),
                     );
                   },
@@ -873,40 +1034,56 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: (_otherUser?.isOnline ?? false)
-                                  ? AppColors.onlineGreen
-                                  : Colors.grey,
-                              shape: BoxShape.circle,
-                              boxShadow: (_otherUser?.isOnline ?? false)
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.onlineGreen.withOpacity(0.55),
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
-                                      ),
-                                    ]
-                                  : null,
+                      if (_otherIsTyping)
+                        Row(
+                          children: [
+                            Text(
+                              'typing',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: AppColors.accentPurple,
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            (_otherUser?.isOnline ?? false) ? 'online' : 'offline',
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: (_otherUser?.isOnline ?? false)
-                                  ? AppColors.onlineGreen
-                                  : Colors.grey,
-                              fontWeight: FontWeight.w400,
+                            const SizedBox(width: 4),
+                            const _TypingDots(),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: (_otherUser?.isOnline ?? false)
+                                    ? AppColors.onlineGreen
+                                    : Colors.grey,
+                                shape: BoxShape.circle,
+                                boxShadow: (_otherUser?.isOnline ?? false)
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.onlineGreen.withOpacity(0.55),
+                                          blurRadius: 6,
+                                          spreadRadius: 1,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 5),
+                            Text(
+                              (_otherUser?.isOnline ?? false) ? 'online' : 'offline',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: (_otherUser?.isOnline ?? false)
+                                    ? AppColors.onlineGreen
+                                    : Colors.grey,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -1053,10 +1230,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 //  MY bubble  (right-aligned, gradient purple→red)
 // ══════════════════════════════════════════════════════════════════════════════
 class _MyBubble extends StatelessWidget {
-  const _MyBubble({required this.msg, required this.isLastInGroup});
+  const _MyBubble({
+    required this.msg,
+    required this.isLastInGroup,
+    required this.onLongPress,
+  });
 
   final _ChatMessage msg;
   final bool isLastInGroup;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -1065,49 +1247,64 @@ class _MyBubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.72,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.accentPurple, AppColors.accentRed],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          GestureDetector(
+            onLongPress: onLongPress,
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.72,
               ),
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: const Radius.circular(18),
-                bottomRight: Radius.circular(isLastInGroup ? 4 : 18),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accentPurple.withOpacity(0.28),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.accentPurple, AppColors.accentRed],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-              ],
-            ),
-            child: Text(
-              msg.content,
-              style: GoogleFonts.outfit(
-                fontSize: 14.5,
-                color: AppColors.textPrimary,
-                height: 1.42,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: const Radius.circular(18),
+                  bottomRight: Radius.circular(isLastInGroup ? 4 : 18),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accentPurple.withOpacity(0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Text(
+                msg.content,
+                style: GoogleFonts.outfit(
+                  fontSize: 14.5,
+                  color: AppColors.textPrimary,
+                  height: 1.42,
+                ),
               ),
             ),
           ),
+          _MessageReactionsView(reactionsJson: msg.reactions),
           if (isLastInGroup)
             Padding(
               padding: const EdgeInsets.only(top: 3, right: 2),
-              child: Text(
-                msg.time,
-                style: GoogleFonts.outfit(
-                  fontSize: 10,
-                  color: AppColors.textMuted,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    msg.time,
+                    style: GoogleFonts.outfit(
+                      fontSize: 10,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    msg.isRead ? Icons.done_all_rounded : Icons.done_rounded,
+                    size: 14,
+                    color: msg.isRead ? const Color(0xFF60A5FA) : AppColors.textMuted,
+                  ),
+                ],
               ),
             ),
         ],
@@ -1115,6 +1312,7 @@ class _MyBubble extends StatelessWidget {
     );
   }
 }
+
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  THEIR bubble  (left-aligned, surfaceLight bg)
@@ -1124,11 +1322,13 @@ class _TheirBubble extends StatelessWidget {
     required this.msg,
     required this.isFirstInGroup,
     required this.isLastInGroup,
+    required this.onLongPress,
   });
 
   final _ChatMessage msg;
   final bool isFirstInGroup;
   final bool isLastInGroup;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -1164,39 +1364,43 @@ class _TheirBubble extends StatelessWidget {
                   ),
                 ),
 
-              Container(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.of(context).size.width * 0.65,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(18),
-                    topRight: const Radius.circular(18),
-                    bottomRight: const Radius.circular(18),
-                    bottomLeft: Radius.circular(isLastInGroup ? 4 : 18),
+              GestureDetector(
+                onLongPress: onLongPress,
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.65,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.28),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(18),
+                      topRight: const Radius.circular(18),
+                      bottomRight: const Radius.circular(18),
+                      bottomLeft: Radius.circular(isLastInGroup ? 4 : 18),
                     ),
-                  ],
-                ),
-                child: Text(
-                  msg.content,
-                  style: GoogleFonts.outfit(
-                    fontSize: 14.5,
-                    color: AppColors.textPrimary,
-                    height: 1.42,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    msg.content,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14.5,
+                      color: AppColors.textPrimary,
+                      height: 1.42,
+                    ),
                   ),
                 ),
               ),
+              _MessageReactionsView(reactionsJson: msg.reactions),
 
               if (isLastInGroup)
                 Padding(
@@ -1299,3 +1503,114 @@ class _IconBtn extends StatelessWidget {
     );
   }
 }
+
+// ── Typing dots animated widget ────────────────────────────────────────────────
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with TickerProviderStateMixin {
+  late final List<AnimationController> _controllers;
+  late final List<Animation<double>> _anims;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = List.generate(3, (i) => AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    ));
+    _anims = _controllers.map((c) => Tween<double>(begin: 0, end: -5).animate(
+      CurvedAnimation(parent: c, curve: Curves.easeInOut),
+    )).toList();
+    for (int i = 0; i < 3; i++) {
+      Future.delayed(Duration(milliseconds: i * 150), () {
+        if (mounted) _controllers[i].repeat(reverse: true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) { c.dispose(); }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(3, (i) => AnimatedBuilder(
+        animation: _anims[i],
+        builder: (_, __) => Transform.translate(
+          offset: Offset(0, _anims[i].value),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+            width: 4,
+            height: 4,
+            decoration: const BoxDecoration(
+              color: Color(0xFF7C3AED),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      )),
+    );
+  }
+}
+
+// ── Message reactions display widget ───────────────────────────────────────────
+class _MessageReactionsView extends StatelessWidget {
+  final String reactionsJson;
+  const _MessageReactionsView({required this.reactionsJson});
+
+  @override
+  Widget build(BuildContext context) {
+    if (reactionsJson.isEmpty || reactionsJson == '[]') return const SizedBox.shrink();
+    try {
+      final List<dynamic> parsed = jsonDecode(reactionsJson);
+      if (parsed.isEmpty) return const SizedBox.shrink();
+      
+      // Group reactions by emoji
+      final Map<String, int> counts = {};
+      for (var r in parsed) {
+        if (r is Map && r['emoji'] != null) {
+          final emoji = r['emoji'] as String;
+          counts[emoji] = (counts[emoji] ?? 0) + 1;
+        }
+      }
+      
+      if (counts.isEmpty) return const SizedBox.shrink();
+
+      return Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 2, left: 4, right: 4),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: counts.entries.map((entry) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E1E24),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF2E2E36), width: 0.8),
+              ),
+              child: Text(
+                '${entry.key}${entry.value > 1 ? ' ${entry.value}' : ''}',
+                style: GoogleFonts.outfit(
+                  fontSize: 11,
+                  color: Colors.white.withOpacity(0.9),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+    } catch (e) {
+      return const SizedBox.shrink();
+    }
+  }
+}
+

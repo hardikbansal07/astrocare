@@ -683,4 +683,151 @@ class ApiService extends ChangeNotifier {
     }
     return null;
   }
+
+  Future<bool> deleteStory(String storyId) async {
+    try {
+      final response = await _dio.delete('/stories/$storyId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete story failed: $e');
+    }
+    return false;
+  }
+
+  // --- Notifications API ---
+  Future<List<Map<String, dynamic>>> fetchNotifications() async {
+    try {
+      final response = await _dio.get('/notifications');
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch notifications failed: $e');
+    }
+    return [];
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    try {
+      await _dio.post('/notifications/mark-all-read');
+    } catch (e) {
+      debugPrint('Mark all notifications read failed: $e');
+    }
+  }
+
+  Future<int> getUnreadNotificationCount() async {
+    try {
+      final response = await _dio.get('/notifications/unread-count');
+      if (response.statusCode == 200) {
+        return response.data['count'] as int? ?? 0;
+      }
+    } catch (e) {
+      debugPrint('Get unread notification count failed: $e');
+    }
+    return 0;
+  }
+
+  // --- Read Receipts ---
+  Future<void> markMessagesRead(String otherUserId) async {
+    try {
+      await _dio.post('/messages/mark-read', queryParameters: {'other_user_id': otherUserId});
+    } catch (e) {
+      debugPrint('Mark messages read failed: $e');
+    }
+  }
+
+  // --- Message Reactions ---
+  Future<String?> reactToMessage(String messageId, String emoji) async {
+    try {
+      final response = await _dio.post(
+        '/messages/$messageId/react',
+        queryParameters: {'emoji': emoji},
+      );
+      if (response.statusCode == 200) {
+        return response.data['reactions'] as String?;
+      }
+    } catch (e) {
+      debugPrint('React to message failed: $e');
+    }
+    return null;
+  }
+
+  // --- Community Members ---
+  Future<List<Map<String, dynamic>>> fetchCommunityMembers(String communityId) async {
+    try {
+      final response = await _dio.get('/communities/$communityId/members');
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch community members failed: $e');
+    }
+    return [];
+  }
+
+  // --- Avatar Upload ---
+  Future<bool> updateAvatarUrl(String avatarUrl) async {
+    try {
+      final response = await _dio.post('/upload/avatar', data: {'avatar_url': avatarUrl});
+      if (response.statusCode == 200) {
+        if (_currentUser != null) {
+          _currentUser = UserModel(
+            id: _currentUser!.id,
+            name: _currentUser!.name,
+            handle: _currentUser!.handle,
+            bio: _currentUser!.bio,
+            quote: _currentUser!.quote,
+            location: _currentUser!.location,
+            avatarUrl: avatarUrl,
+            interests: _currentUser!.interests,
+            tags: _currentUser!.tags,
+            followers: _currentUser!.followers,
+            following: _currentUser!.following,
+            posts: _currentUser!.posts,
+          );
+          notifyListeners();
+        }
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Update avatar failed: $e');
+    }
+    return false;
+  }
+
+  // --- Posts & Feeds ---
+  Future<List<PostModel>> fetchUserPosts(String userId) async {
+    try {
+      final response = await _dio.get('/users/$userId/posts');
+      if (response.statusCode == 200) {
+        final list = response.data as List;
+        return list.map((e) => PostModel.fromJson(e)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch user posts failed: $e');
+    }
+    return [];
+  }
+
+  Future<PostModel?> createPost(String content, {List<String>? mediaUrls}) async {
+    try {
+      final response = await _dio.post(
+        '/posts',
+        data: {
+          'content': content,
+          'media_urls': mediaUrls ?? [],
+          'post_type': mediaUrls != null && mediaUrls.isNotEmpty ? 'image' : 'text',
+        },
+      );
+      if (response.statusCode == 200) {
+        return PostModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Create post failed: $e');
+    }
+    return null;
+  }
+
+  // Expose dio for direct use
+  Dio get dio => _dio;
 }

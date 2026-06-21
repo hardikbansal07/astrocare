@@ -37,6 +37,20 @@ def run_database_migrations():
         except Exception as err:
             print(f"Migration failed: {err}")
             db.rollback()
+            
+    # Add reactions to private_messages migration
+    try:
+        db.execute(text("SELECT reactions FROM private_messages LIMIT 1"))
+    except Exception:
+        print("Migration: Adding reactions column to private_messages table")
+        db.rollback()
+        try:
+            db.execute(text("ALTER TABLE private_messages ADD COLUMN reactions TEXT DEFAULT '[]'"))
+            db.commit()
+            print("Migration private_messages reactions completed successfully")
+        except Exception as err:
+            print(f"Migration reactions failed: {err}")
+            db.rollback()
     finally:
         db.close()
 
@@ -201,7 +215,63 @@ def seed_database():
                     db.add(story)
             db.commit()
 
-
+        # Seed posts for existing mock users if posts table is empty
+        if db.query(models.Post).count() == 0:
+            print("Seeding default posts for mock users...")
+            mock_posts = {
+                "priya": [
+                    ("My design workspace for the day! Loving the natural light. ☀️📐", "https://picsum.photos/seed/post_priya_1/600/600"),
+                    ("Minimalist wireframes. Clear minds build clear products. 🖥️✨", "https://picsum.photos/seed/post_priya_2/600/600")
+                ],
+                "zara": [
+                    ("Working on a new watercolor painting. Flowers in bloom. 🌸🎨", "https://picsum.photos/seed/post_zara_1/600/600")
+                ],
+                "rohan": [
+                    ("New guitar strings arrived! Time to tune up. 🎸🎙️", "https://picsum.photos/seed/post_rohan_1/600/600")
+                ],
+                "ananya": [
+                    ("Morning outdoor yoga session. Connect with your soul. 🧘‍♀️🍃", "https://picsum.photos/seed/post_ananya_1/600/600")
+                ],
+                "arjun": [
+                    ("Setup look after updates! Ready for coding. ☕💻", "https://picsum.photos/seed/post_arjun_1/600/600")
+                ],
+                "dev": [
+                    ("Hiking view from this weekend. Nature refreshes. ⛰️🥾", "https://picsum.photos/seed/post_dev_1/600/600")
+                ]
+            }
+            
+            for username, posts in mock_posts.items():
+                u = db.query(models.User).filter(models.User.username == username).first()
+                if u:
+                    prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == u.id).first()
+                    # Reset posts_count first to avoid duplicates/mismatch
+                    if prof:
+                        prof.posts_count = 0
+                        db.commit()
+                    for idx, (content, img_url) in enumerate(posts):
+                        new_post = models.Post(
+                            user_id=u.id,
+                            content=content,
+                            post_type="image",
+                            likes_count=10 + idx * 5,
+                            comments_count=2 + idx
+                        )
+                        db.add(new_post)
+                        db.commit()
+                        db.refresh(new_post)
+                        
+                        media = models.PostMedia(
+                            post_id=new_post.id,
+                            media_url=img_url,
+                            media_type="image",
+                            order_index=0
+                        )
+                        db.add(media)
+                        db.commit()
+                        
+                        if prof:
+                            prof.posts_count += 1
+                            db.commit()
 
     except Exception as e:
         print(f"Error seeding database: {e}")
@@ -477,6 +547,23 @@ def unfollow_user(following_id: uuid.UUID, token: str, db: Session = Depends(get
     return {"status": "unfollow_success"}
 
 # ----------------- 3. POSTS & FEED MODULE -----------------
+
+def serialize_post(post, db: Session):
+    media = db.query(models.PostMedia).filter(models.PostMedia.post_id == post.id).order_by(models.PostMedia.order_index.asc()).all()
+    media_urls = [m.media_url for m in media]
+    return {
+        "id": post.id,
+        "user_id": post.user_id,
+        "community_id": post.community_id,
+        "content": post.content,
+        "post_type": post.post_type,
+        "likes_count": post.likes_count,
+        "comments_count": post.comments_count,
+        "shares_count": post.shares_count,
+        "created_at": post.created_at,
+        "media_urls": media_urls
+    }
+
 @app.post("/api/v1/posts", response_model=schemas.PostResponse)
 def create_post(post_data: schemas.PostCreate, token: str, db: Session = Depends(get_db)):
     user = get_current_user(token, db)
@@ -503,14 +590,14 @@ def create_post(post_data: schemas.PostCreate, token: str, db: Session = Depends
         prof.posts_count += 1
         db.commit()
 
-    return new_post
+    return serialize_post(new_post, db)
 
 @app.get("/api/v1/posts/{id}", response_model=schemas.PostResponse)
 def get_post(id: uuid.UUID, db: Session = Depends(get_db)):
     post = db.query(models.Post).filter(models.Post.id == id).first()
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    return post
+    return serialize_post(post, db)
 
 @app.delete("/api/v1/posts/{id}")
 def delete_post(id: uuid.UUID, token: str, db: Session = Depends(get_db)):
@@ -556,8 +643,13 @@ def like_post(id: uuid.UUID, token: str, db: Session = Depends(get_db)):
 # ----------------- 4. FEEDS MODULE -----------------
 @app.get("/api/v1/feeds/discover", response_model=List[schemas.PostResponse])
 def get_discover_feed(db: Session = Depends(get_db)):
-    # Returns all posts sorted by creation date
-    return db.query(models.Post).order_by(models.Post.created_at.desc()).limit(30).all()
+    posts = db.query(models.Post).order_by(models.Post.created_at.desc()).limit(30).all()
+    return [serialize_post(p, db) for p in posts]
+
+@app.get("/api/v1/users/{user_id}/posts", response_model=List[schemas.PostResponse])
+def get_user_posts(user_id: uuid.UUID, db: Session = Depends(get_db)):
+    posts = db.query(models.Post).filter(models.Post.user_id == user_id).order_by(models.Post.created_at.desc()).all()
+    return [serialize_post(p, db) for p in posts]
 
 
 
@@ -724,6 +816,22 @@ async def websocket_gateway(websocket: WebSocket, user_id: uuid.UUID):
                     await ws_active_registry[receiver_uuid].send_text(json.dumps(payload))
                 continue
 
+            # Typing indicator forwarding (no DB write)
+            if payload.get("typing_event") is not None:
+                receiver_uuid = uuid.UUID(receiver_id_str)
+                payload["sender_id"] = str(user_id)
+                if receiver_uuid in ws_active_registry:
+                    await ws_active_registry[receiver_uuid].send_text(json.dumps(payload))
+                continue
+
+            # Read receipt forwarding (no DB write here; REST endpoint handles DB)
+            if payload.get("read_event") is not None:
+                receiver_uuid = uuid.UUID(receiver_id_str)
+                payload["sender_id"] = str(user_id)
+                if receiver_uuid in ws_active_registry:
+                    await ws_active_registry[receiver_uuid].send_text(json.dumps(payload))
+                continue
+
             content = payload.get("content")
             if not content:
                 continue
@@ -795,6 +903,195 @@ async def websocket_gateway(websocket: WebSocket, user_id: uuid.UUID):
         if user_id in ws_active_registry:
             del ws_active_registry[user_id]
         await broadcast_presence(user_id, "offline")
+
+# ----------------- NOTIFICATIONS MODULE -----------------
+
+@app.get("/api/v1/notifications")
+def get_notifications(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    notifs = db.query(models.Notification).filter(
+        models.Notification.user_id == user.id
+    ).order_by(models.Notification.created_at.desc()).limit(50).all()
+    
+    result = []
+    for n in notifs:
+        sender_prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == n.sender_id).first()
+        sender_user = db.query(models.User).filter(models.User.id == n.sender_id).first()
+        result.append({
+            "id": str(n.id),
+            "type": n.type,
+            "sender_id": str(n.sender_id),
+            "sender_name": sender_prof.display_name if sender_prof else (sender_user.username if sender_user else "User"),
+            "sender_avatar": sender_prof.avatar_url if sender_prof else None,
+            "reference_id": str(n.reference_id),
+            "is_read": n.is_read,
+            "created_at": n.created_at.isoformat() if n.created_at else datetime.utcnow().isoformat()
+        })
+    return result
+
+@app.post("/api/v1/notifications/mark-all-read")
+def mark_all_notifications_read(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    db.query(models.Notification).filter(
+        models.Notification.user_id == user.id,
+        models.Notification.is_read == False
+    ).update({"is_read": True})
+    db.commit()
+    return {"status": "ok"}
+
+@app.get("/api/v1/notifications/unread-count")
+def get_unread_notification_count(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    count = db.query(models.Notification).filter(
+        models.Notification.user_id == user.id,
+        models.Notification.is_read == False
+    ).count()
+    return {"count": count}
+
+# Helper to create notification
+def create_notification(db: Session, user_id: uuid.UUID, notif_type: str, sender_id: uuid.UUID, reference_id: uuid.UUID):
+    if user_id == sender_id:
+        return  # Don't notify yourself
+    try:
+        notif = models.Notification(
+            user_id=user_id,
+            type=notif_type,
+            sender_id=sender_id,
+            reference_id=reference_id,
+            is_read=False
+        )
+        db.add(notif)
+        db.commit()
+    except Exception as e:
+        print(f"Error creating notification: {e}")
+        db.rollback()
+
+# ----------------- STORY MANAGEMENT -----------------
+
+@app.delete("/api/v1/stories/{story_id}")
+def delete_story(story_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    story = db.query(models.Story).filter(models.Story.id == story_id).first()
+    if not story:
+        raise HTTPException(status_code=404, detail="Story not found")
+    if story.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Not your story")
+    db.delete(story)
+    db.commit()
+    return {"status": "deleted"}
+
+# ----------------- COMMUNITY MEMBERS -----------------
+
+@app.get("/api/v1/communities/{community_id}/members")
+def get_community_members(community_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    get_current_user(token, db)
+    members = db.query(models.CommunityMember).filter(
+        models.CommunityMember.community_id == community_id
+    ).all()
+    result = []
+    for m in members:
+        prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == m.user_id).first()
+        user = db.query(models.User).filter(models.User.id == m.user_id).first()
+        result.append({
+            "user_id": str(m.user_id),
+            "role": m.role,
+            "name": prof.display_name if prof else (user.username if user else "Member"),
+            "username": user.username if user else "",
+            "avatar_url": prof.avatar_url if prof else None,
+            "joined_at": m.joined_at.isoformat() if m.joined_at else ""
+        })
+    return result
+
+# ----------------- READ RECEIPTS -----------------
+
+@app.post("/api/v1/messages/mark-read")
+def mark_messages_read(other_user_id: str, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    try:
+        other_uuid = uuid.UUID(other_user_id)
+        conv = db.query(models.Conversation).filter(
+            ((models.Conversation.user1_id == user.id) & (models.Conversation.user2_id == other_uuid)) |
+            ((models.Conversation.user1_id == other_uuid) & (models.Conversation.user2_id == user.id))
+        ).first()
+        if conv:
+            db.query(models.PrivateMessage).filter(
+                models.PrivateMessage.conversation_id == conv.id,
+                models.PrivateMessage.sender_id == other_uuid,
+                models.PrivateMessage.is_read == False
+            ).update({"is_read": True})
+            db.commit()
+    except Exception as e:
+        print(f"Mark read error: {e}")
+    return {"status": "ok"}
+
+# ----------------- MESSAGE REACTIONS -----------------
+
+@app.post("/api/v1/messages/{message_id}/react")
+async def react_to_message(message_id: uuid.UUID, emoji: str, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    msg = db.query(models.PrivateMessage).filter(models.PrivateMessage.id == message_id).first()
+    if not msg:
+        raise HTTPException(status_code=404, detail="Message not found")
+        
+    import json
+    try:
+        reactions_list = json.loads(msg.reactions or "[]")
+    except Exception:
+        reactions_list = []
+        
+    found = False
+    for r in reactions_list:
+        if r.get("user_id") == str(user.id):
+            if r.get("emoji") == emoji:
+                reactions_list.remove(r)
+            else:
+                r["emoji"] = emoji
+            found = True
+            break
+            
+    if not found:
+        reactions_list.append({
+            "user_id": str(user.id),
+            "emoji": emoji
+        })
+        
+    msg.reactions = json.dumps(reactions_list)
+    db.commit()
+    db.refresh(msg)
+    
+    # Broadcast to other user if online
+    conv = db.query(models.Conversation).filter(models.Conversation.id == msg.conversation_id).first()
+    if conv:
+        other_uuid = conv.user2_id if conv.user1_id == user.id else conv.user1_id
+        if other_uuid in ws_active_registry:
+            payload = {
+                "reaction_event": True,
+                "message_id": str(msg.id),
+                "conversation_id": str(msg.conversation_id),
+                "sender_id": str(user.id),
+                "reactions": msg.reactions
+            }
+            try:
+                await ws_active_registry[other_uuid].send_text(json.dumps(payload))
+            except Exception as e:
+                print(f"WS reaction send failed: {e}")
+                
+    return {"status": "ok", "reactions": msg.reactions}
+
+# ----------------- AVATAR UPLOAD (Base64) -----------------
+
+@app.post("/api/v1/upload/avatar")
+def upload_avatar(token: str, data: dict, db: Session = Depends(get_db)):
+    """Accept {avatar_url: 'https://...'} and update profile avatar_url"""
+    user = get_current_user(token, db)
+    avatar_url = data.get("avatar_url", "")
+    if not avatar_url:
+        raise HTTPException(status_code=400, detail="No avatar_url provided")
+    prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if prof:
+        prof.avatar_url = avatar_url
+        db.commit()
+    return {"avatar_url": avatar_url, "status": "updated"}
 
 # ----------------- 6. MATCHMAKING MODULE -----------------
 @app.get("/api/v1/match/find")

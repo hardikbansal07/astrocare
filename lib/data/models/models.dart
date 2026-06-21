@@ -173,6 +173,7 @@ class MessageModel {
   final DateTime timestamp;
   final bool isRead;
   final String? mediaUrl;
+  final String reactions;
 
   const MessageModel({
     required this.id,
@@ -185,6 +186,7 @@ class MessageModel {
     required this.timestamp,
     this.isRead = false,
     this.mediaUrl,
+    this.reactions = '[]',
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
@@ -198,9 +200,10 @@ class MessageModel {
           (e) => e.name == json['type'],
           orElse: () => MessageType.text,
         ),
-        timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
-        isRead: json['isRead'] ?? false,
-        mediaUrl: json['mediaUrl'],
+        timestamp: DateTime.tryParse(json['timestamp'] ?? json['created_at'] ?? '') ?? DateTime.now(),
+        isRead: json['isRead'] == true || json['is_read'] == true,
+        mediaUrl: json['mediaUrl'] ?? json['media_url'],
+        reactions: json['reactions']?.toString() ?? '[]',
       );
 }
 
@@ -699,6 +702,47 @@ class StoryModel {
         'created_at': createdAt.toIso8601String(),
         'creator': creator.toJson(),
       };
+}
+
+class PostModel {
+  final String id;
+  final String userId;
+  final String? communityId;
+  final String? content;
+  final String postType;
+  final int likesCount;
+  final int commentsCount;
+  final int sharesCount;
+  final DateTime createdAt;
+  final List<String> mediaUrls;
+
+  const PostModel({
+    required this.id,
+    required this.userId,
+    this.communityId,
+    this.content,
+    required this.postType,
+    required this.likesCount,
+    required this.commentsCount,
+    required this.sharesCount,
+    required this.createdAt,
+    required this.mediaUrls,
+  });
+
+  factory PostModel.fromJson(Map<String, dynamic> json) => PostModel(
+        id: json['id']?.toString() ?? '',
+        userId: json['user_id']?.toString() ?? json['userId']?.toString() ?? '',
+        communityId: json['community_id']?.toString() ?? json['communityId']?.toString(),
+        content: json['content']?.toString(),
+        postType: json['post_type']?.toString() ?? json['postType']?.toString() ?? 'text',
+        likesCount: json['likes_count'] as int? ?? json['likesCount'] as int? ?? 0,
+        commentsCount: json['comments_count'] as int? ?? json['commentsCount'] as int? ?? 0,
+        sharesCount: json['shares_count'] as int? ?? json['sharesCount'] as int? ?? 0,
+        createdAt: DateTime.tryParse(json['created_at'] ?? json['createdAt'] ?? '') ?? DateTime.now(),
+        mediaUrls: json['media_urls'] != null
+            ? List<String>.from(json['media_urls'])
+            : [],
+      );
 }
 
 

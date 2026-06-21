@@ -166,6 +166,7 @@ class PrivateMessage(Base):
     content = Column(Text, nullable=False)
     message_type = Column(String(20), default="text") # 'text', 'image'
     is_read = Column(Boolean, default=False)
+    reactions = Column(String, default="[]")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class CommunityChannel(Base):

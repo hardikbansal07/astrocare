@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/models/models.dart';
@@ -47,6 +48,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isOwnProfileState = false;
   bool _loadingOwnProfile = false;
   bool _showCompatibility = false;
+  List<PostModel> _posts = [];
+  bool _loadingPosts = false;
 
   // ── Fixed mock interests / post colours ───────────────────
   static const List<String> _interests = [
@@ -146,6 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         _isOwnProfileState = checkIsOwn;
         _isFollowing = _user.isFollowing;
         _initializedFromArgs = true;
+        _onUserLoaded();
 
         if (!_isOwnProfileState && _user.id.isNotEmpty) {
           if (_showCompatibility) {
@@ -169,6 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           _isOwnProfileState = checkIsOwn;
           _isFollowing = _user.isFollowing;
           _initializedFromArgs = true;
+          _onUserLoaded();
         } else if (api.isAuthenticated) {
           _loadingOwnProfile = true;
           api.fetchUserProfile().then((user) {
@@ -192,6 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 _isOwnProfileState = checkIsOwn;
                 _isFollowing = _user.isFollowing;
                 _initializedFromArgs = true;
+                _onUserLoaded();
 
                 if (!_isOwnProfileState && _user.id.isNotEmpty) {
                   if (_showCompatibility) {
@@ -215,6 +221,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           _isOwnProfileState = checkIsOwn;
           _isFollowing = _user.isFollowing;
           _initializedFromArgs = true;
+          _onUserLoaded();
 
           if (!_isOwnProfileState && _user.id.isNotEmpty) {
             if (_showCompatibility) {
@@ -235,6 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         setState(() {
           _user = freshUser;
           _isFollowing = freshUser.isFollowing;
+          _onUserLoaded();
         });
       }
     });
@@ -256,6 +264,154 @@ class _ProfileScreenState extends State<ProfileScreen>
         setState(() => _loadingBreakdown = false);
       }
     }
+  }
+
+  void _loadPosts() {
+    if (_user.id.isEmpty) return;
+    setState(() => _loadingPosts = true);
+    ApiService().fetchUserPosts(_user.id).then((list) {
+      if (mounted) {
+        setState(() {
+          _posts = list;
+          _loadingPosts = false;
+        });
+      }
+    }).catchError((e) {
+      if (mounted) {
+        setState(() => _loadingPosts = false);
+      }
+    });
+  }
+
+  void _onUserLoaded() {
+    _loadPosts();
+  }
+
+  void _showPostDetailsDialog(PostModel post) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141416),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.8,
+          maxChildSize: 0.95,
+          minChildSize: 0.5,
+          builder: (context, scrollController) {
+            return SingleChildScrollView(
+              controller: scrollController,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 15),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[700],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _user.name.isNotEmpty ? _user.name[0].toUpperCase() : 'U',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _user.name,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            _user.handle,
+                            style: GoogleFonts.outfit(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (post.mediaUrls.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.network(
+                        post.mediaUrls.first,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  if (post.content != null && post.content!.isNotEmpty)
+                    Text(
+                      post.content!,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 15,
+                        height: 1.4,
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  const Divider(color: Color(0xFF2E2E36)),
+                  Row(
+                    children: [
+                      const Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${post.likesCount} likes',
+                        style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
+                      ),
+                      const SizedBox(width: 20),
+                      const Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 18),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${post.commentsCount} comments',
+                        style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -578,6 +734,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     )),
         ),
+        // Camera upload button (only own profile)
+        if (_isOwnProfileState)
+          Positioned(
+            bottom: 2,
+            right: 2,
+            child: GestureDetector(
+              onTap: _pickAndUploadAvatar,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
+                  ),
+                  border: Border.all(color: const Color(0xFF080808), width: 2),
+                ),
+                child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
+              ),
+            ),
+          ),
         // Verified badge on ring
         if (_user.isVerified)
           Positioned(
@@ -596,6 +773,72 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
       ],
     );
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    final picker = ImagePicker();
+    // Show source selection
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: const Color(0xFF141414),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 20),
+              Text('Change Profile Photo', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.15), shape: BoxShape.circle), child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF7C3AED))),
+                title: Text('Camera', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.15), shape: BoxShape.circle), child: const Icon(Icons.photo_library_rounded, color: Color(0xFFB91C1C))),
+                title: Text('Gallery', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+    try {
+      final file = await picker.pickImage(source: source, imageQuality: 80, maxWidth: 800);
+      if (file == null) return;
+      // Convert to base64 data URL
+      final bytes = await file.readAsBytes();
+      final ext = file.path.split('.').last.toLowerCase();
+      final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+      final base64Str = base64Encode(bytes);
+      final dataUrl = 'data:$mime;base64,$base64Str';
+      // Upload
+      final ok = await ApiService().updateAvatarUrl(dataUrl);
+      if (ok && mounted) {
+        setState(() {
+          _user = UserModel(
+            id: _user.id, name: _user.name, handle: _user.handle,
+            avatarUrl: dataUrl, bio: _user.bio, quote: _user.quote,
+            location: _user.location, interests: _user.interests, tags: _user.tags,
+            followers: _user.followers, following: _user.following, posts: _user.posts,
+            gender: _user.gender, nakshatra: _user.nakshatra, pada: _user.pada,
+            isOnline: _user.isOnline, isVerified: _user.isVerified,
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Profile photo updated! 📸', style: GoogleFonts.outfit()),
+          backgroundColor: const Color(0xFF059669),
+        ));
+      }
+    } catch (e) {
+      debugPrint('Avatar pick error: $e');
+    }
   }
 
   Widget _buildOnlineIndicator() {
@@ -1503,88 +1746,96 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ),
         const SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 3,
-              crossAxisSpacing: 3,
-              childAspectRatio: 1,
+        if (_loadingPosts)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
+              ),
             ),
-            itemCount: _postGradients.length,
-            itemBuilder: (context, i) => _buildPostCard(i),
+          )
+        else if (_posts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+            child: Center(
+              child: Text(
+                'No posts yet',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 3,
+                crossAxisSpacing: 3,
+                childAspectRatio: 1,
+              ),
+              itemCount: _posts.length,
+              itemBuilder: (context, i) => _buildRealPostCard(_posts[i], i),
+            ),
           ),
-        ),
       ],
     );
   }
 
-  Widget _buildPostCard(int index) {
-    final grad = _postGradients[index];
-    const icons = [
-      Icons.image_outlined,
-      Icons.text_fields_rounded,
-      Icons.image_outlined,
-      Icons.videocam_outlined,
-      Icons.image_outlined,
-      Icons.format_quote_rounded,
-      Icons.image_outlined,
-      Icons.videocam_outlined,
-      Icons.image_outlined,
-    ];
-
+  Widget _buildRealPostCard(PostModel post, int index) {
+    final grad = _postGradients[index % _postGradients.length];
+    
     return GestureDetector(
-      onTap: () => _showSnackBar('Opening post ${index + 1}…'),
+      onTap: () => _showPostDetailsDialog(post),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: grad,
-          ),
           borderRadius: BorderRadius.circular(4),
         ),
-        child: Stack(
-          children: [
-            // Decorative circle
-            Positioned(
-              top: -10,
-              right: -10,
-              child: Container(
-                width: 50,
-                height: 50,
+        clipBehavior: Clip.antiAlias,
+        child: post.mediaUrls.isNotEmpty
+            ? Image.network(
+                post.mediaUrls.first,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: grad,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.broken_image_outlined, color: Colors.white70),
+                  ),
+                ),
+              )
+            : Container(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(15),
+                  gradient: LinearGradient(
+                    colors: grad,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                padding: const EdgeInsets.all(8),
+                alignment: Alignment.center,
+                child: Text(
+                  post.content ?? '',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            // Post type icon
-            Center(
-              child: Icon(
-                icons[index % icons.length],
-                color: Colors.white.withAlpha(120),
-                size: 22,
-              ),
-            ),
-            // Post number
-            Positioned(
-              bottom: 6,
-              left: 6,
-              child: Text(
-                '${index + 1}',
-                style: GoogleFonts.outfit(
-                  color: Colors.white.withAlpha(100),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
