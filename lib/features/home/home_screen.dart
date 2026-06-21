@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
@@ -844,7 +846,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _showAddStoryDialog() {
     final textController = TextEditingController();
-    String? selectedImagePath;
+    Uint8List? selectedImageBytes;
+    String? base64Str;
+
+    Future<void> pickImage(ImageSource source, StateSetter setDialogState) async {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(source: source, imageQuality: 70, maxWidth: 800);
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final ext = file.path.split('.').last.toLowerCase();
+        final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+        final encoded = base64Encode(bytes);
+        setDialogState(() {
+          selectedImageBytes = bytes;
+          base64Str = '[IMAGE] data:$mime;base64,$encoded';
+        });
+      }
+    }
 
     showDialog(
       context: context,
@@ -861,7 +879,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (selectedImagePath != null)
+                    if (selectedImageBytes != null)
                       Container(
                         height: 150,
                         width: double.infinity,
@@ -870,38 +888,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: Colors.white24),
                         ),
-                        // In web, we can't use FileImage easily, but we'll mock the UI and pretend it's selected.
-                        // We will just show an icon to indicate selection since it's a mock.
-                        child: const Center(
-                          child: Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 48),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.memory(selectedImageBytes!, fit: BoxFit.cover),
                         ),
                       ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         ElevatedButton.icon(
-                          onPressed: () {
-                            setDialogState(() {
-                              selectedImagePath = 'gallery_mock_path';
-                            });
-                          },
+                          onPressed: () => pickImage(ImageSource.gallery, setDialogState),
                           icon: const Icon(Icons.photo_library, color: Colors.white, size: 18),
                           label: const Text('Gallery', style: TextStyle(color: Colors.white)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E1E1E),
-                          ),
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
                         ),
                         ElevatedButton.icon(
-                          onPressed: () {
-                            setDialogState(() {
-                              selectedImagePath = 'camera_mock_path';
-                            });
-                          },
+                          onPressed: () => pickImage(ImageSource.camera, setDialogState),
                           icon: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
                           label: const Text('Camera', style: TextStyle(color: Colors.white)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E1E1E),
-                          ),
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
                         ),
                       ],
                     ),
@@ -936,12 +941,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   onPressed: () async {
                     final content = textController.text.trim();
-                    if (content.isNotEmpty || selectedImagePath != null) {
+                    if (content.isNotEmpty || base64Str != null) {
                       Navigator.pop(context);
-                      // Use a random image URL for mock since we can't upload file bytes to this mock backend.
                       final story = await ApiService().uploadStory(
                         content.isEmpty ? "My new story! 📸" : content,
-                        mediaUrl: selectedImagePath != null ? 'https://picsum.photos/seed/user_story_${DateTime.now().millisecondsSinceEpoch}/400/800' : '',
+                        mediaUrl: base64Str ?? '',
                       );
                       if (story != null) {
                         _loadStories();

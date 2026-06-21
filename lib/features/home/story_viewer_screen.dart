@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -218,19 +219,25 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
         children: [
           // ── Background ──────────────────────────────────────────────
           if (story.mediaUrl != null && story.mediaUrl!.isNotEmpty)
-            Image.network(
-              story.mediaUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: gradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-              ),
-            )
+            story.mediaUrl!.startsWith('[IMAGE] ')
+                ? Image.memory(
+                    base64Decode(story.mediaUrl!.split('base64,')[1]),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(decoration: BoxDecoration(gradient: LinearGradient(colors: gradient))),
+                  )
+                : Image.network(
+                    story.mediaUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: gradient,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                    ),
+                  )
           else
             Container(
               decoration: BoxDecoration(
