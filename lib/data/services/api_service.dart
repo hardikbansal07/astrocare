@@ -554,6 +554,19 @@ class ApiService extends ChangeNotifier {
     return null;
   }
 
+  // --- Fetch User Profile by ID ---
+  Future<UserModel?> fetchUserProfileById(String userId) async {
+    try {
+      final response = await _dio.get('/profiles/id/$userId');
+      if (response.statusCode == 200) {
+        return _parseUserResponse(response.data);
+      }
+    } catch (e) {
+      debugPrint('Fetch profile by ID failed: $e');
+    }
+    return null;
+  }
+
   // --- Fetch Reels API ---
   Future<List<ReelModel>> fetchReels() async {
     try {

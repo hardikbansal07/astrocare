@@ -74,7 +74,22 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
       if (args != null) {
         _caller = args['caller'] as UserModel?;
         _callType = args['callType'] as String? ?? 'voice';
+        _fetchFullCallerProfile();
       }
+    }
+  }
+
+  Future<void> _fetchFullCallerProfile() async {
+    if (_caller == null) return;
+    try {
+      final fullProfile = await ApiService().fetchUserProfileById(_caller!.id);
+      if (fullProfile != null && mounted) {
+        setState(() {
+          _caller = fullProfile;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching caller profile: $e');
     }
   }
 

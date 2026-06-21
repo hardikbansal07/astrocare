@@ -400,11 +400,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     // Request permissions for microphone/camera
     await [Permission.microphone, Permission.camera].request();
 
-    // Initialize renderers for video call
+    // Initialize renderers
     if (_callType == 'video') {
       await _localRenderer.initialize();
-      await _remoteRenderer.initialize();
     }
+    await _remoteRenderer.initialize();
 
     _webrtcService = WebRTCService(
       channelId: _callChannelId, 
@@ -420,9 +420,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           _localRenderer.srcObject = _webrtcService!.localStream;
         }
         
-        // Attach remote stream
+        // Attach remote stream (for both voice and video calls to route and output audio)
         final otherId = _otherUser?.id ?? '';
-        if (_callType == 'video' && otherId.isNotEmpty) {
+        if (otherId.isNotEmpty) {
           final remoteStream = _webrtcService!.getRemoteStream(otherId);
           if (remoteStream != null && _remoteRenderer.srcObject == null) {
             _remoteRenderer.srcObject = remoteStream;
@@ -716,6 +716,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
+                if (_callState == 'connected' && _callType == 'voice')
+                  SizedBox(
+                    width: 1,
+                    height: 1,
+                    child: Opacity(
+                      opacity: 0.01,
+                      child: RTCVideoView(_remoteRenderer),
+                    ),
+                  ),
                 const SizedBox(height: 32),
                 // Name
                 Text(

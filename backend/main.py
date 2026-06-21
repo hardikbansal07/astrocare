@@ -348,6 +348,33 @@ def get_user_profile(username: str, token: Optional[str] = None, db: Session = D
     setattr(profile, 'is_following', is_following)
     return profile
 
+@app.get("/api/v1/profiles/id/{user_id}", response_model=schemas.UserProfileResponse)
+def get_user_profile_by_id(user_id: uuid.UUID, token: Optional[str] = None, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User account not found")
+    
+    profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="User profile not configured")
+    
+    is_following = False
+    if token:
+        try:
+            current_user = get_current_user(token, db)
+            follow_record = db.query(models.Follower).filter(
+                models.Follower.follower_id == current_user.id,
+                models.Follower.following_id == user.id
+            ).first()
+            is_following = follow_record is not None
+        except Exception:
+            pass
+
+    setattr(profile, 'username', user.username)
+    setattr(profile, 'is_online', user.id in ws_active_registry)
+    setattr(profile, 'is_following', is_following)
+    return profile
+
 @app.get("/api/v1/profiles/search/query", response_model=List[schemas.UserProfileResponse])
 def search_profiles(query: str, token: str, db: Session = Depends(get_db)):
     current_user = get_current_user(token, db)

@@ -42,6 +42,13 @@ class WebRTCService extends ChangeNotifier {
           'height': '480',
         } : false,
       });
+      
+      try {
+        await Helper.setSpeakerphoneOn(true);
+      } catch (e) {
+        debugPrint("Error setting speakerphone: $e");
+      }
+
       notifyListeners();
     } catch (e) {
       debugPrint("Error getting user media: $e");
