@@ -229,8 +229,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _loadChatRooms(silent: true);
         }
 
-        // 2. If the chat screen for this user is not open, show a SnackBar notification
-        if (WebSocketService().activeChatUserId != senderId) {
+        // 2. Only show SnackBar notification if the message was NOT sent by me
+        // AND the chat screen for this user is not open
+        final currentUserId = ApiService().currentUser?.id;
+        if (senderId != null && senderId != currentUserId && WebSocketService().activeChatUserId != senderId) {
           HapticFeedback.vibrate();
           AstroCareApp.messengerKey.currentState?.hideCurrentSnackBar();
           AstroCareApp.messengerKey.currentState?.showSnackBar(
