@@ -274,7 +274,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => CommunityChatScreen(channelName: ch['name']),
+                          builder: (_) => CommunityChatScreen(
+                            channelId: ch['id'].toString(),
+                            channelName: ch['name'],
+                            communityId: id,
+                          ),
                         ),
                       );
                     }

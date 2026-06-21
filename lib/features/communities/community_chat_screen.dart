@@ -23,86 +23,53 @@ class _ChatMessage {
     required this.time,
   });
 
-  bool get isMe => senderId == 'me';
+  bool get isMe => senderId == (ApiService().currentUser?.id ?? '__me__');
+
+  static _ChatMessage fromModel(MessageModel m) {
+    final h = m.timestamp.hour.toString().padLeft(2, '0');
+    final min = m.timestamp.minute.toString().padLeft(2, '0');
+    return _ChatMessage(
+      id: m.id,
+      senderId: m.senderId,
+      senderName: m.senderName,
+      content: m.content,
+      time: '$h:$min',
+    );
+  }
 }
-
-// ─── Seed data ─────────────────────────────────────────────────────────────────
-final List<_ChatMessage> _seedMessages = [
-  const _ChatMessage(
-    id: '1',
-    senderId: '00000000-0000-0000-0000-000000000001',
-    senderName: 'Priya',
-    content: 'Hey! I saw we matched at 94.5% 🔥',
-    time: '3:00 pm',
-  ),
-  const _ChatMessage(
-    id: '2',
-    senderId: 'me',
-    senderName: 'Me',
-    content: 'Yes! I was surprised too. We have so much in common!',
-    time: '3:02 pm',
-  ),
-  const _ChatMessage(
-    id: '3',
-    senderId: '00000000-0000-0000-0000-000000000001',
-    senderName: 'Priya',
-    content: 'I checked your portfolio, your design work is incredible! ✨',
-    time: '3:05 pm',
-  ),
-  const _ChatMessage(
-    id: '4',
-    senderId: 'me',
-    senderName: 'Me',
-    content: 'Thank you so much! I love your photography too',
-    time: '3:08 pm',
-  ),
-  const _ChatMessage(
-    id: '5',
-    senderId: '00000000-0000-0000-0000-000000000001',
-    senderName: 'Priya',
-    content: 'Would love to collaborate sometime! Maybe a design + photo project?',
-    time: '3:10 pm',
-  ),
-  const _ChatMessage(
-    id: '6',
-    senderId: 'me',
-    senderName: 'Me',
-    content: "That sounds amazing! I'm in 🎨",
-    time: '3:11 pm',
-  ),
-  const _ChatMessage(
-    id: '7',
-    senderId: '00000000-0000-0000-0000-000000000001',
-    senderName: 'Priya',
-    content: 'Perfect! Are you free this weekend?',
-    time: '3:12 pm',
-  ),
-];
-
-// ─── Common interests for the banner ──────────────────────────────────────────
-const List<String> _commonInterests = ['Design', 'Photography', 'Travel'];
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  CommunityChatScreen
 // ══════════════════════════════════════════════════════════════════════════════
 class CommunityChatScreen extends StatefulWidget {
+  final String channelId;
   final String channelName;
-  const CommunityChatScreen({super.key, required this.channelName});
+  final String communityId;
+
+  const CommunityChatScreen({
+    super.key,
+    required this.channelId,
+    required this.channelName,
+    required this.communityId,
+  });
 
   @override
   State<CommunityChatScreen> createState() => _CommunityChatScreenState();
 }
 
-class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerProviderStateMixin {
+class _CommunityChatScreenState extends State<CommunityChatScreen>
+    with TickerProviderStateMixin {
+  // messages are in chronological order (oldest first)
   final List<_ChatMessage> _messages = [];
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
 
-  UserModel? _otherUser;
   StreamSubscription? _wsSubscription;
 
   bool _isSendActive = false;
+  bool _isLoading = true;
+  bool _isSending = false;
 
   // Send-button pulse animation
   late final AnimationController _sendPulse = AnimationController(
@@ -123,20 +90,84 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
       }
     });
 
-    // Add a welcome message
-    _messages.add(
-      _ChatMessage(
-        id: 'system',
-        senderId: 'system',
-        senderName: 'System',
-        content: 'Welcome to the #${widget.channelName} channel!',
-        time: '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}',
-      ),
-    );
+    _loadMessages();
+    _subscribeWS();
+  }
+
+  // ── Load history from server ────────────────────────────────────────────────
+  Future<void> _loadMessages() async {
+    setState(() => _isLoading = true);
+    try {
+      final msgs = await ApiService().fetchCommunityMessages(widget.channelId);
+      if (mounted) {
+        setState(() {
+          _messages.clear();
+          _messages.addAll(msgs.map(_ChatMessage.fromModel));
+          _isLoading = false;
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // ── WebSocket subscription for real-time incoming msgs ────────────────────
+  void _subscribeWS() {
+    _wsSubscription = WebSocketService().rawStream.listen((parsed) {
+      if (!mounted) return;
+
+      final event = parsed['community_msg_event'];
+      if (event == 'received') {
+        final msgData = parsed['message'] as Map<String, dynamic>?;
+        if (msgData == null) return;
+
+        // Only handle messages for this channel
+        final incomingChannelId = msgData['channel_id']?.toString() ?? '';
+        if (incomingChannelId != widget.channelId) return;
+
+        final myId = ApiService().currentUser?.id ?? '';
+        final senderId = msgData['sender_id']?.toString() ?? '';
+
+        // Skip if it's from me (already added optimistically)
+        if (senderId == myId) return;
+
+        final createdAt = DateTime.tryParse(
+                msgData['created_at']?.toString() ?? '') ??
+            DateTime.now();
+        final h = createdAt.hour.toString().padLeft(2, '0');
+        final min = createdAt.minute.toString().padLeft(2, '0');
+
+        final newMsg = _ChatMessage(
+          id: msgData['id']?.toString() ?? DateTime.now().toIso8601String(),
+          senderId: senderId,
+          senderName: msgData['sender_name']?.toString() ?? 'Member',
+          content: msgData['content']?.toString() ?? '',
+          time: '$h:$min',
+        );
+
+        HapticFeedback.lightImpact();
+        setState(() => _messages.add(newMsg));
+        _scrollToBottom();
+      }
+    });
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
   void dispose() {
+    _wsSubscription?.cancel();
     _controller.dispose();
     _focusNode.dispose();
     _scrollController.dispose();
@@ -144,43 +175,46 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
     super.dispose();
   }
 
-
-
   // ── Send ────────────────────────────────────────────────────────────────────
-  void _sendMessage() {
+  Future<void> _sendMessage() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isSending) return;
 
     HapticFeedback.lightImpact();
-
-    // Pulse the send button
     _sendPulse.reverse().then((_) => _sendPulse.forward());
 
-    setState(() {
-      _messages.insert(0, _ChatMessage(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        senderId: 'me',
-        senderName: 'Me',
-        content: text,
-        time: '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}',
-      ));
-      _controller.clear();
-    });
+    setState(() => _isSending = true);
 
-    // Mock someone else replying
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          _messages.insert(0, _ChatMessage(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            senderId: 'other',
-            senderName: 'Community Member',
-            content: 'That sounds great!',
-            time: '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}',
-          ));
-        });
-      }
-    });
+    // Optimistic local append
+    final myUser = ApiService().currentUser;
+    final now = DateTime.now();
+    final h = now.hour.toString().padLeft(2, '0');
+    final min = now.minute.toString().padLeft(2, '0');
+    final tempMsg = _ChatMessage(
+      id: 'temp_${now.millisecondsSinceEpoch}',
+      senderId: myUser?.id ?? 'me',
+      senderName: myUser?.name ?? 'Me',
+      content: text,
+      time: '$h:$min',
+    );
+    _controller.clear();
+    setState(() => _messages.add(tempMsg));
+    _scrollToBottom();
+
+    // Send to server
+    final saved = await ApiService().sendCommunityMessage(widget.channelId, text);
+    if (mounted) {
+      setState(() {
+        _isSending = false;
+        if (saved != null) {
+          // Replace temp with real id
+          final idx = _messages.indexWhere((m) => m.id == tempMsg.id);
+          if (idx >= 0) {
+            _messages[idx] = _ChatMessage.fromModel(saved);
+          }
+        }
+      });
+    }
   }
 
   // ── SnackBar ────────────────────────────────────────────────────────────────
@@ -201,21 +235,16 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
   }
 
   // ── Sender grouping helpers ─────────────────────────────────────────────────
-  // The ListView is reversed: index 0 = last message (bottom visual).
-  // realIndex = _messages.length - 1 - reversedIndex
+  // ListView is NOT reversed: index 0 = oldest (top), last index = newest (bottom)
 
-  bool _isFirstInGroup(int reversedIndex) {
-    final count = _messages.length;
-    final realIndex = count - 1 - reversedIndex;
-    if (realIndex == count - 1) return true;
-    return _messages[realIndex].senderId != _messages[realIndex + 1].senderId;
+  bool _isFirstInGroup(int index) {
+    if (index == 0) return true;
+    return _messages[index].senderId != _messages[index - 1].senderId;
   }
 
-  bool _isLastInGroup(int reversedIndex) {
-    final count = _messages.length;
-    final realIndex = count - 1 - reversedIndex;
-    if (realIndex == 0) return true;
-    return _messages[realIndex].senderId != _messages[realIndex - 1].senderId;
+  bool _isLastInGroup(int index) {
+    if (index == _messages.length - 1) return true;
+    return _messages[index].senderId != _messages[index + 1].senderId;
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -230,34 +259,60 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              reverse: true,
-              padding: const EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 12,
-                bottom: 8,
-              ),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[_messages.length - 1 - index];
-                final firstInGroup = _isFirstInGroup(index);
-                final lastInGroup = _isLastInGroup(index);
-                final topPad = firstInGroup ? 12.0 : 2.0;
-
-                return Padding(
-                  padding: EdgeInsets.only(top: topPad),
-                  child: msg.isMe
-                      ? _MyBubble(msg: msg, isLastInGroup: lastInGroup)
-                      : _TheirBubble(
-                          msg: msg,
-                          isFirstInGroup: firstInGroup,
-                          isLastInGroup: lastInGroup,
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.accentPurple,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : _messages.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.chat_bubble_outline,
+                                size: 48,
+                                color: AppColors.textMuted.withOpacity(0.4)),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No messages yet.\nBe the first to say hi! 👋',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
-                );
-              },
-            ),
+                      )
+                    : ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          top: 12,
+                          bottom: 8,
+                        ),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          final msg = _messages[index];
+                          final firstInGroup = _isFirstInGroup(index);
+                          final lastInGroup = _isLastInGroup(index);
+                          final topPad = firstInGroup ? 12.0 : 2.0;
+
+                          return Padding(
+                            padding: EdgeInsets.only(top: topPad),
+                            child: msg.isMe
+                                ? _MyBubble(msg: msg, isLastInGroup: lastInGroup)
+                                : _TheirBubble(
+                                    msg: msg,
+                                    isFirstInGroup: firstInGroup,
+                                    isLastInGroup: lastInGroup,
+                                  ),
+                          );
+                        },
+                      ),
           ),
           _buildInputBar(),
         ],
@@ -321,6 +376,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
                   ),
                 ),
                 const SizedBox(width: 4),
+
+                // Refresh button
+                _IconBtn(
+                  icon: Icons.refresh_rounded,
+                  size: 22,
+                  onTap: _loadMessages,
+                ),
               ],
             ),
           ),
@@ -395,14 +457,14 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
           ScaleTransition(
             scale: _sendPulse,
             child: GestureDetector(
-              onTap: _isSendActive ? _sendMessage : null,
+              onTap: (_isSendActive && !_isSending) ? _sendMessage : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeInOut,
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  gradient: _isSendActive
+                  gradient: (_isSendActive && !_isSending)
                       ? const LinearGradient(
                           colors: [
                             AppColors.accentPurple,
@@ -420,7 +482,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
                           end: Alignment.bottomRight,
                         ),
                   shape: BoxShape.circle,
-                  boxShadow: _isSendActive
+                  boxShadow: (_isSendActive && !_isSending)
                       ? [
                           BoxShadow(
                             color: AppColors.accentPurple.withOpacity(0.45),
@@ -430,13 +492,21 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> with TickerPr
                         ]
                       : [],
                 ),
-                child: Icon(
-                  Icons.arrow_upward_rounded,
-                  color: _isSendActive
-                      ? AppColors.textPrimary
-                      : AppColors.textMuted,
-                  size: 20,
-                ),
+                child: _isSending
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Icon(
+                        Icons.arrow_upward_rounded,
+                        color: _isSendActive
+                            ? AppColors.textPrimary
+                            : AppColors.textMuted,
+                        size: 20,
+                      ),
               ),
             ),
           ),
@@ -609,37 +679,6 @@ class _TheirBubble extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-
-
-// ── Interest chip ──────────────────────────────────────────────────────────────
-class _InterestChip extends StatelessWidget {
-  const _InterestChip({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accentPurple.withOpacity(0.16),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.accentPurple.withOpacity(0.38),
-          width: 0.8,
-        ),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.outfit(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: AppColors.accentPurpleLight,
-        ),
       ),
     );
   }

@@ -462,17 +462,64 @@ class ApiService extends ChangeNotifier {
   Future<bool> createCommunityChannel(String communityId, String name, String type) async {
     try {
       final response = await _dio.post(
-        '${ApiConstants.communityChannels}/$communityId/channels',
+        '${ApiConstants.communities}/$communityId/channels',
         data: {
           'name': name,
           'channel_type': type,
         },
       );
-      return response.statusCode == 200 || response.statusCode == 201;
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
     } catch (e) {
       debugPrint('Create channel failed: $e');
     }
     return false;
+  }
+
+  Future<List<MessageModel>> fetchCommunityMessages(String channelId) async {
+    try {
+      final response = await _dio.get('/communities/channels/$channelId/messages');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) {
+          return MessageModel(
+            id: item['id']?.toString() ?? '',
+            senderId: item['sender_id']?.toString() ?? '',
+            senderName: item['sender_name']?.toString() ?? '',
+            content: item['content']?.toString() ?? '',
+            type: MessageType.text,
+            timestamp: DateTime.tryParse(item['created_at'] ?? '') ?? DateTime.now(),
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch community messages failed: $e');
+    }
+    return [];
+  }
+
+  Future<MessageModel?> sendCommunityMessage(String channelId, String content) async {
+    try {
+      final response = await _dio.post(
+        '/communities/channels/$channelId/messages',
+        data: {'content': content},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final item = response.data;
+        return MessageModel(
+          id: item['id']?.toString() ?? '',
+          senderId: item['sender_id']?.toString() ?? '',
+          senderName: item['sender_name']?.toString() ?? '',
+          content: item['content']?.toString() ?? '',
+          type: MessageType.text,
+          timestamp: DateTime.tryParse(item['created_at'] ?? '') ?? DateTime.now(),
+        );
+      }
+    } catch (e) {
+      debugPrint('Send community message failed: $e');
+    }
+    return null;
   }
 
   Future<bool> deleteCommunityChannel(String channelId) async {

@@ -221,5 +221,21 @@ class StoryResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class CommunityMessageCreate(BaseModel):
+    content: str
+
+class CommunityMessageResponse(BaseModel):
+    id: uuid.UUID
+    community_id: uuid.UUID
+    channel_id: Optional[uuid.UUID] = None
+    sender_id: uuid.UUID
+    sender_name: str
+    content: str
+    message_type: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
 
 

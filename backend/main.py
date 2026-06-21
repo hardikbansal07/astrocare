@@ -1383,3 +1383,113 @@ async def voice_websocket_endpoint(websocket: WebSocket, channel_id: str, token:
             "type": "user_left",
             "user_id": user_id
         })
+
+@app.get("/api/v1/communities/channels/{channel_id}/messages", response_model=List[schemas.CommunityMessageResponse])
+def get_channel_messages(channel_id: uuid.UUID, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    
+    # Verify member of parent community
+    channel = db.query(models.CommunityChannel).filter(models.CommunityChannel.id == channel_id).first()
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+        
+    member = db.query(models.CommunityMember).filter(
+        models.CommunityMember.community_id == channel.community_id,
+        models.CommunityMember.user_id == user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=403, detail="Not a member of this community")
+        
+    # Fetch messages
+    msgs = db.query(models.CommunityMessage).filter(
+        models.CommunityMessage.channel_id == channel_id
+    ).order_by(models.CommunityMessage.created_at.asc()).limit(100).all()
+    
+    # Populate sender name dynamically
+    res = []
+    for m in msgs:
+        prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == m.sender_id).first()
+        sender_name = prof.display_name if prof else "Member"
+        
+        # Map to schema
+        res.append(schemas.CommunityMessageResponse(
+            id=m.id,
+            community_id=m.community_id,
+            channel_id=m.channel_id,
+            sender_id=m.sender_id,
+            sender_name=sender_name,
+            content=m.content,
+            message_type=m.message_type,
+            created_at=m.created_at
+        ))
+    return res
+
+@app.post("/api/v1/communities/channels/{channel_id}/messages", response_model=schemas.CommunityMessageResponse)
+async def send_channel_message(channel_id: uuid.UUID, data: schemas.CommunityMessageCreate, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    
+    channel = db.query(models.CommunityChannel).filter(models.CommunityChannel.id == channel_id).first()
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+        
+    member = db.query(models.CommunityMember).filter(
+        models.CommunityMember.community_id == channel.community_id,
+        models.CommunityMember.user_id == user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=403, detail="Not a member of this community")
+        
+    new_msg = models.CommunityMessage(
+        community_id=channel.community_id,
+        channel_id=channel_id,
+        sender_id=user.id,
+        content=data.content,
+        message_type="text"
+    )
+    db.add(new_msg)
+    db.commit()
+    db.refresh(new_msg)
+    
+    prof = db.query(models.UserProfile).filter(models.UserProfile.user_id == user.id).first()
+    sender_name = prof.display_name if prof else "Member"
+    
+    response_data = schemas.CommunityMessageResponse(
+        id=new_msg.id,
+        community_id=new_msg.community_id,
+        channel_id=new_msg.channel_id,
+        sender_id=new_msg.sender_id,
+        sender_name=sender_name,
+        content=new_msg.content,
+        message_type=new_msg.message_type,
+        created_at=new_msg.created_at
+    )
+    
+    # WebSocket Broadcast logic
+    members = db.query(models.CommunityMember.user_id).filter(
+        models.CommunityMember.community_id == channel.community_id
+    ).all()
+    
+    member_ids = {str(m[0]) for m in members}
+    
+    event_packet = {
+        "community_msg_event": "received",
+        "message": {
+            "id": str(new_msg.id),
+            "community_id": str(new_msg.community_id),
+            "channel_id": str(new_msg.channel_id),
+            "sender_id": str(new_msg.sender_id),
+            "sender_name": sender_name,
+            "content": new_msg.content,
+            "message_type": new_msg.message_type,
+            "created_at": new_msg.created_at.isoformat() if new_msg.created_at else datetime.utcnow().isoformat()
+        }
+    }
+    
+    for online_user_id, client_ws in list(ws_active_registry.items()):
+        if str(online_user_id) in member_ids and str(online_user_id) != str(user.id):
+            try:
+                await client_ws.send_text(json.dumps(event_packet))
+            except Exception as e:
+                print(f"Error broadcasting community message to {online_user_id}: {e}")
+                
+    return response_data
