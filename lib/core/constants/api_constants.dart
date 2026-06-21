@@ -5,7 +5,7 @@ class ApiConstants {
   ApiConstants._();
 
   // Toggle this to true to use the deployed production server
-  static const bool useProduction = false;
+  static const bool useProduction = true;
   // Replace this with your actual Render URL domain once deployed
   static const String productionDomain = 'astrocare-backend.onrender.com';
 
