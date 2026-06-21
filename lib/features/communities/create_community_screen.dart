@@ -14,6 +14,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   final TextEditingController _descController = TextEditingController();
   bool _isLoading = false;
 
+  bool _isPrivate = false;
+
   TextStyle _outfit(double size, FontWeight weight, Color color) =>
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
 
@@ -80,6 +82,37 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Privacy Settings', style: _outfit(14, FontWeight.w500, const Color(0xFF9CA3AF))),
+                    const SizedBox(height: 4),
+                    Text(
+                      _isPrivate 
+                          ? 'Private (Joinable via invite link only)' 
+                          : 'Public (Anyone can find and join)',
+                      style: _outfit(12, FontWeight.w400, Colors.white54),
+                    ),
+                  ],
+                ),
+                Switch(
+                  value: _isPrivate,
+                  onChanged: (val) {
+                    setState(() {
+                      _isPrivate = val;
+                    });
+                  },
+                  activeColor: const Color(0xFFB91C1C),
+                  activeTrackColor: const Color(0xFFB91C1C).withOpacity(0.3),
+                  inactiveThumbColor: Colors.grey,
+                  inactiveTrackColor: const Color(0xFF141414),
+                ),
+              ],
+            ),
             const SizedBox(height: 40),
             SizedBox(
               width: double.infinity,
@@ -96,6 +129,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   final success = await ApiService().createCommunity(
                     _nameController.text.trim(),
                     _descController.text.trim(),
+                    isPrivate: _isPrivate,
                   );
                   setState(() => _isLoading = false);
                   

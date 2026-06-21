@@ -373,7 +373,7 @@ class ApiService extends ChangeNotifier {
     return [];
   }
 
-  Future<bool> createCommunity(String name, String desc) async {
+  Future<bool> createCommunity(String name, String desc, {bool isPrivate = false}) async {
     try {
       final slug = name.toLowerCase().replaceAll(' ', '-').replaceAll(RegExp(r'[^a-z0-9\-]'), '');
       final response = await _dio.post(
@@ -383,6 +383,7 @@ class ApiService extends ChangeNotifier {
           'slug': slug,
           'description': desc,
           'rules': '',
+          'is_private': isPrivate,
         },
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -392,6 +393,29 @@ class ApiService extends ChangeNotifier {
       debugPrint('Create community failed: $e');
     }
     return false;
+  }
+
+  Future<CommunityModel?> joinPrivateCommunity(String codeOrLink) async {
+    try {
+      String code = codeOrLink.trim();
+      if (code.contains('code=')) {
+        try {
+          final uri = Uri.parse(code);
+          code = uri.queryParameters['code'] ?? code;
+        } catch (_) {}
+      }
+      
+      final response = await _dio.post(
+        '/communities/join-private',
+        queryParameters: {'invite_code': code},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return CommunityModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Join private community failed: $e');
+    }
+    return null;
   }
 
   Future<bool> deleteCommunity(String communityId) async {

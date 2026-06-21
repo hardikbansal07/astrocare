@@ -72,6 +72,8 @@ class Community(Base):
     owner_id = Column(Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     rules = Column(Text, default="")
     member_count = Column(Integer, default=1)
+    is_private = Column(Boolean, default=False)
+    invite_code = Column(String(50), unique=True, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

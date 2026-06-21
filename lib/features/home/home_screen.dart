@@ -190,6 +190,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
 
+      if (parsed['community_event'] == 'created') {
+        final newCommData = parsed['community'];
+        if (newCommData != null) {
+          final isPrivate = newCommData['is_private'] ?? false;
+          if (!isPrivate) {
+            final newComm = _Community(
+              id: newCommData['id'],
+              name: newCommData['name'],
+              icon: Icons.groups,
+              images: [
+                'https://picsum.photos/seed/${newCommData['name']}1/100',
+                'https://picsum.photos/seed/${newCommData['name']}2/100',
+                'https://picsum.photos/seed/${newCommData['name']}3/100',
+              ],
+              ownerId: newCommData['owner_id'] ?? '',
+            );
+            
+            if (!_communities.any((c) => c.id == newComm.id)) {
+              setState(() {
+                _communities.add(newComm);
+              });
+            }
+          }
+        }
+        return;
+      }
+
       final callEvent = parsed['call_event'];
       final senderId = parsed['sender_id']?.toString();
       final senderName = parsed['sender_name']?.toString() ?? 'Someone';
@@ -1275,20 +1302,143 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // SECTION 5 – COMMUNITIES
   // ──────────────────────────────────────────────────────────────────────────
 
+  Future<void> _showJoinPrivateCommunityDialog() async {
+    final inviteController = TextEditingController();
+    bool isDialogLoading = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF1E1E1E),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Join Private Community',
+            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter the 8-character invite code or the share link:',
+                style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: inviteController,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'e.g. abc123xyz',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: const Color(0xFF141414),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isDialogLoading ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: isDialogLoading
+                  ? null
+                  : () async {
+                      final input = inviteController.text.trim();
+                      if (input.isEmpty) return;
+
+                      setDialogState(() {
+                        isDialogLoading = true;
+                      });
+
+                      final comm = await ApiService().joinPrivateCommunity(input);
+
+                      setDialogState(() {
+                        isDialogLoading = false;
+                      });
+
+                      if (comm != null) {
+                        Navigator.pop(ctx); // Close dialog
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(
+                            content: Text('Joined ${comm.name} successfully!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                        // Navigate directly to community detail
+                        Navigator.push(
+                          this.context,
+                          MaterialPageRoute(
+                            builder: (_) => CommunityDetailScreen(
+                              communityData: {
+                                'id': comm.id,
+                                'name': comm.name,
+                                'ownerId': comm.ownerId,
+                              },
+                            ),
+                          ),
+                        ).then((_) => _loadCommunities());
+                      } else {
+                        setDialogState(() {});
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(
+                            content: Text('Invalid invite code or link.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+              child: isDialogLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Join', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCommunitiesSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Communities', style: _outfit(24, FontWeight.w800, Colors.white)),
-              const SizedBox(height: 2),
-              Text(
-                'Popular chat rooms',
-                style: _outfit(14, FontWeight.w400, const Color(0xFF9CA3AF)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Communities', style: _outfit(24, FontWeight.w800, Colors.white)),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Popular chat rooms',
+                    style: _outfit(14, FontWeight.w400, const Color(0xFF9CA3AF)),
+                  ),
+                ],
+              ),
+              TextButton.icon(
+                onPressed: _showJoinPrivateCommunityDialog,
+                icon: const Icon(Icons.link, color: Color(0xFF7C3AED), size: 20),
+                label: Text(
+                  'Join Private',
+                  style: _outfit(14, FontWeight.w600, const Color(0xFF7C3AED)),
+                ),
               ),
             ],
           ),

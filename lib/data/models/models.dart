@@ -251,6 +251,8 @@ class CommunityModel {
   final bool isJoined;
   final String color;
   final String ownerId;
+  final bool isPrivate;
+  final String? inviteCode;
 
   const CommunityModel({
     required this.id,
@@ -263,19 +265,23 @@ class CommunityModel {
     this.isJoined = false,
     this.color = '0xFF1E1E1E',
     this.ownerId = '',
+    this.isPrivate = false,
+    this.inviteCode,
   });
 
   factory CommunityModel.fromJson(Map<String, dynamic> json) => CommunityModel(
         id: json['id'] ?? '',
         name: json['name'] ?? '',
         description: json['description'] ?? '',
-        iconUrl: json['iconUrl'],
-        category: json['category'] ?? '',
-        memberCount: json['memberCount'] ?? 0,
+        iconUrl: json['iconUrl'] ?? json['avatar_url'],
+        category: json['category'] ?? 'Group',
+        memberCount: json['memberCount'] ?? json['member_count'] ?? 0,
         postCount: json['postCount'] ?? 0,
-        isJoined: json['isJoined'] ?? false,
+        isJoined: json['isJoined'] ?? json['is_joined'] ?? false,
         color: json['color'] ?? '0xFF1E1E1E',
         ownerId: json['ownerId'] ?? json['owner_id'] ?? '',
+        isPrivate: json['is_private'] ?? false,
+        inviteCode: json['invite_code'],
       );
 }
 

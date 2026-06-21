@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'voice_room_screen.dart';
 import 'community_chat_screen.dart';
 import '../../data/services/api_service.dart';
+import '../../data/models/models.dart';
 
 class CommunityDetailScreen extends StatefulWidget {
   final Map<String, dynamic>? communityData;
@@ -18,11 +20,35 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
 
   List<Map<String, dynamic>> _channels = [];
+  CommunityModel? _community;
+  bool _isLoadingComm = true;
 
   @override
   void initState() {
     super.initState();
+    _loadCommunityDetails();
     _loadChannels();
+  }
+
+  Future<void> _loadCommunityDetails() async {
+    final id = widget.communityData?['id'] ?? '';
+    if (id.isEmpty) return;
+    
+    final list = await ApiService().fetchCommunities();
+    // Use firstWhere or find element
+    CommunityModel? match;
+    for (var c in list) {
+      if (c.id == id) {
+        match = c;
+        break;
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _community = match;
+        _isLoadingComm = false;
+      });
+    }
   }
 
   Future<void> _loadChannels() async {
@@ -124,6 +150,21 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          if (_community != null && _community!.inviteCode != null)
+            IconButton(
+              icon: const Icon(Icons.share_rounded, color: Colors.white),
+              tooltip: 'Copy Invite Link',
+              onPressed: () {
+                final link = 'https://astrocare.app/join-community?code=${_community!.inviteCode}';
+                Clipboard.setData(ClipboardData(text: link));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Invite link copied: $link'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
+            ),
           if (isOwner)
             IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.red),

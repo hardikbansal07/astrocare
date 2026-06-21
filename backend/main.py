@@ -6,6 +6,7 @@ import urllib.error
 import ssl
 from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -20,6 +21,26 @@ import matching
 
 # Create database tables automatically
 Base.metadata.create_all(bind=engine)
+
+def run_database_migrations():
+    db = next(get_db())
+    try:
+        db.execute(text("SELECT is_private FROM communities LIMIT 1"))
+    except Exception:
+        print("Migration: Adding is_private and invite_code columns to communities table")
+        db.rollback()
+        try:
+            db.execute(text("ALTER TABLE communities ADD COLUMN is_private BOOLEAN DEFAULT FALSE"))
+            db.execute(text("ALTER TABLE communities ADD COLUMN invite_code VARCHAR(50)"))
+            db.commit()
+            print("Migration completed successfully")
+        except Exception as err:
+            print(f"Migration failed: {err}")
+            db.rollback()
+    finally:
+        db.close()
+
+run_database_migrations()
 
 app = FastAPI(title="AstroCare Production Backend Gateway", version="1.0.0")
 
@@ -538,36 +559,7 @@ def get_discover_feed(db: Session = Depends(get_db)):
     # Returns all posts sorted by creation date
     return db.query(models.Post).order_by(models.Post.created_at.desc()).limit(30).all()
 
-# ----------------- 5. COMMUNITIES MODULE -----------------
-@app.post("/api/v1/communities", response_model=schemas.CommunityResponse)
-def create_community(comm_data: schemas.CommunityCreate, token: str, db: Session = Depends(get_db)):
-    user = get_current_user(token, db)
-    
-    # Check duplicate
-    if db.query(models.Community).filter(models.Community.slug == comm_data.slug).first():
-        raise HTTPException(status_code=400, detail="Slug already exists")
 
-    new_comm = models.Community(
-        name=comm_data.name,
-        slug=comm_data.slug,
-        description=comm_data.description,
-        rules=comm_data.rules,
-        owner_id=user.id
-    )
-    db.add(new_comm)
-    db.commit()
-    db.refresh(new_comm)
-
-    # Join owner as Community Admin
-    member = models.CommunityMember(community_id=new_comm.id, user_id=user.id, role="owner")
-    db.add(member)
-    db.commit()
-
-    return new_comm
-
-@app.get("/api/v1/communities", response_model=List[schemas.CommunityResponse])
-def get_all_communities(db: Session = Depends(get_db)):
-    return db.query(models.Community).order_by(models.Community.member_count.desc()).all()
 
 @app.post("/api/v1/communities/{slug}/join")
 def join_community(slug: str, token: str, db: Session = Depends(get_db)):
@@ -1140,26 +1132,48 @@ def get_birth_details_astrology(data: schemas.BirthDetailsRequest):
 # ----------------- 7. COMMUNITIES & CHANNELS MODULE -----------------
 @app.get("/api/v1/communities", response_model=List[schemas.CommunityResponse])
 def get_communities(token: str, db: Session = Depends(get_db)):
-    get_current_user(token, db)
-    return db.query(models.Community).all()
+    user = get_current_user(token, db)
+    joined_comm_ids = {m.community_id for m in db.query(models.CommunityMember).filter(models.CommunityMember.user_id == user.id).all()}
+    
+    # Query communities that are public OR where the user is already a member
+    communities = db.query(models.Community).filter(
+        (models.Community.is_private == False) | 
+        (models.Community.id.in_(joined_comm_ids))
+    ).all()
+    
+    for c in communities:
+        setattr(c, 'is_joined', c.id in joined_comm_ids)
+        
+    return communities
 
 @app.post("/api/v1/communities", response_model=schemas.CommunityResponse)
-def create_community(data: schemas.CommunityCreate, token: str, db: Session = Depends(get_db)):
+async def create_community(data: schemas.CommunityCreate, token: str, db: Session = Depends(get_db)):
     user = get_current_user(token, db)
     
     if db.query(models.Community).filter(models.Community.slug == data.slug).first():
         raise HTTPException(status_code=400, detail="Community slug already exists")
         
+    import random
+    import string
+    random_code = ''.join(random.choices(string.ascii_lowercase + string.digits, k=8))
+    
     community = models.Community(
         name=data.name,
         slug=data.slug,
         description=data.description,
         rules=data.rules,
-        owner_id=user.id
+        owner_id=user.id,
+        is_private=data.is_private,
+        invite_code=random_code
     )
     db.add(community)
     db.commit()
     db.refresh(community)
+    
+    # Auto join owner
+    member = models.CommunityMember(community_id=community.id, user_id=user.id, role="owner")
+    db.add(member)
+    db.commit()
     
     # Auto-create General Text Chat and Lounge Voice Chat
     general = models.CommunityChannel(community_id=community.id, name="General Chat", channel_type="text")
@@ -1167,7 +1181,58 @@ def create_community(data: schemas.CommunityCreate, token: str, db: Session = De
     db.add_all([general, lounge])
     db.commit()
     
+    # Broadcast to all connected clients that a new public community was created
+    if not community.is_private:
+        event_packet = {
+            "community_event": "created",
+            "community": {
+                "id": str(community.id),
+                "name": community.name,
+                "slug": community.slug,
+                "description": community.description,
+                "owner_id": str(community.owner_id),
+                "rules": community.rules,
+                "member_count": community.member_count,
+                "is_private": community.is_private,
+                "invite_code": community.invite_code,
+                "created_at": community.created_at.isoformat() if community.created_at else datetime.utcnow().isoformat()
+            }
+        }
+        
+        # Broadcast to all online users
+        for online_user_id, client_ws in list(ws_active_registry.items()):
+            try:
+                await client_ws.send_text(json.dumps(event_packet))
+            except Exception as e:
+                print(f"Error broadcasting community creation to {online_user_id}: {e}")
+                
+    setattr(community, 'is_joined', True)
     return community
+
+@app.post("/api/v1/communities/join-private", response_model=schemas.CommunityResponse)
+def join_private_community(invite_code: str, token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    # Search for community with this invite code
+    comm = db.query(models.Community).filter(models.Community.invite_code == invite_code).first()
+    if not comm:
+        raise HTTPException(status_code=404, detail="Invalid invite code or community not found")
+        
+    # Check if already a member
+    existing = db.query(models.CommunityMember).filter(
+        models.CommunityMember.community_id == comm.id,
+        models.CommunityMember.user_id == user.id
+    ).first()
+    
+    if not existing:
+        # Join the community
+        new_member = models.CommunityMember(community_id=comm.id, user_id=user.id, role="member")
+        db.add(new_member)
+        comm.member_count += 1
+        db.commit()
+        db.refresh(comm)
+        
+    setattr(comm, 'is_joined', True)
+    return comm
 
 @app.delete("/api/v1/communities/{community_id}")
 def delete_community(community_id: uuid.UUID, token: str, db: Session = Depends(get_db)):

@@ -104,6 +104,7 @@ class CommunityCreate(BaseModel):
     slug: str
     description: Optional[str] = ""
     rules: Optional[str] = ""
+    is_private: Optional[bool] = False
 
 class CommunityResponse(BaseModel):
     id: uuid.UUID
@@ -116,6 +117,9 @@ class CommunityResponse(BaseModel):
     rules: str
     member_count: int
     created_at: datetime
+    is_private: bool = False
+    invite_code: Optional[str] = None
+    is_joined: bool = False
 
     class Config:
         from_attributes = True
