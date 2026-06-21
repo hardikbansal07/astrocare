@@ -196,23 +196,30 @@ def seed_database():
             from datetime import timedelta
             expires = datetime.utcnow() + timedelta(days=7)
             story_contents = {
-                "priya": "Designing the new UI layout today! 🎨✨",
-                "zara": "Painting your own sky. Let your dreams fly! ☁️🌸",
-                "rohan": "Acoustic vibes on a Saturday afternoon 🎸🎶",
-                "ananya": "Healthy mind starts with a healthy morning routine! 🧘‍♀️🥗",
-                "arjun": "Compiling code and drinking coffee... ☕💻",
-                "dev": "Hustling hard this weekend for the new launch! 🚀📈"
+                "priya": [
+                    ("Designing the new UI layout today! 🎨✨", "https://picsum.photos/seed/story_priya_1/400/800"),
+                    ("Taking a quick coffee break! ☕", "https://picsum.photos/seed/story_priya_2/400/800"),
+                ],
+                "zara": [
+                    ("Painting your own sky. Let your dreams fly! ☁️🌸", "https://picsum.photos/seed/story_zara_1/400/800"),
+                    ("Look at this beautiful sunset...", "https://picsum.photos/seed/story_zara_2/400/800"),
+                ],
+                "rohan": [("Acoustic vibes on a Saturday afternoon 🎸🎶", "https://picsum.photos/seed/story_rohan/400/800")],
+                "ananya": [("Healthy mind starts with a healthy morning routine! 🧘‍♀️🥗", "https://picsum.photos/seed/story_ananya/400/800")],
+                "arjun": [("Compiling code and drinking coffee... ☕💻", "https://picsum.photos/seed/story_arjun/400/800")],
+                "dev": [("Hustling hard this weekend for the new launch! 🚀📈", "https://picsum.photos/seed/story_dev/400/800")]
             }
-            for username, story_content in story_contents.items():
+            for username, stories_list in story_contents.items():
                 u = db.query(models.User).filter(models.User.username == username).first()
                 if u:
-                    story = models.Story(
-                        user_id=u.id,
-                        content=story_content,
-                        media_url=f"https://picsum.photos/seed/story_{username}/400/800",
-                        expires_at=expires
-                    )
-                    db.add(story)
+                    for idx, (content, media_url) in enumerate(stories_list):
+                        story = models.Story(
+                            user_id=u.id,
+                            content=content,
+                            media_url=media_url,
+                            expires_at=expires
+                        )
+                        db.add(story)
             db.commit()
 
         # Seed posts for existing mock users if posts table is empty
