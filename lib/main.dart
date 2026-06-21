@@ -8,6 +8,7 @@ import 'features/auth/profile_setup_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/discover/discover_screen.dart';
 import 'features/chat/chat_screen.dart';
+import 'features/chat/incoming_call_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/communities/communities_screen.dart';
 import 'features/communities/create_community_screen.dart';
@@ -60,6 +61,7 @@ class AstroCareApp extends StatelessWidget {
         '/home': (context) => const HomeScreen(),
         '/discover': (context) => const DiscoverScreen(),
         '/chat': (context) => const ChatScreen(),
+        '/incoming-call': (context) => const IncomingCallScreen(),
         '/profile': (context) => const ProfileScreen(),
         '/communities': (context) => const CommunitiesScreen(),
         '/create_community': (context) => const CreateCommunityScreen(),

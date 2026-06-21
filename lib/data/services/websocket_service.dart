@@ -69,6 +69,7 @@ class WebSocketService {
         onDone: () {
           debugPrint('WebSocket Connection Closed');
           _isConnected = false;
+          _reconnect(userId);
         },
       );
     } catch (e) {

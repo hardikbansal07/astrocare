@@ -111,11 +111,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   String _callType = 'voice'; // 'voice', 'video'
   String _callChannelId = '';
   WebRTCService? _webrtcService;
+  Timer? _callTimeoutTimer;
   
   RTCVideoRenderer _localRenderer = RTCVideoRenderer();
   RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
 
-  bool _showBanner = false;
   bool _isSendActive = false;
 
   // Send-button pulse animation
@@ -144,11 +144,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     if (_otherUser == null) {
       final args = ModalRoute.of(context)?.settings.arguments;
       String? startCall;
+      String? joinCall;
       if (args is UserModel) {
         _otherUser = args;
       } else if (args is Map<String, dynamic>) {
         _otherUser = args['user'] as UserModel;
         startCall = args['startCall'] as String?;
+        joinCall = args['joinCall'] as String?;
       } else {
         // Fallback user: Priya Sharma
         _otherUser = const UserModel(
@@ -171,6 +173,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (startCall != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _initiateCall(startCall!);
+        });
+      } else if (joinCall != null) {
+        final currentUserId = ApiService().currentUser?.id ?? '0';
+        final otherId = _otherUser?.id ?? '';
+        final idList = [currentUserId, otherId]..sort();
+        _callChannelId = 'call_${idList[0]}_${idList[1]}';
+        _callType = joinCall;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _joinWebRTCSession();
         });
       }
     }
@@ -196,7 +207,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _wsSubscription?.cancel();
     _wsSubscription = WebSocketService().messagesStream.listen((msg) {
       final otherIdStr = _otherUser?.id ?? '1';
-      final isBetweenUs = msg.senderId == currentUserId || msg.senderId == otherIdStr;
+      final isBetweenUs = msg.senderId.toLowerCase().trim() == currentUserId.toLowerCase().trim() ||
+                          msg.senderId.toLowerCase().trim() == otherIdStr.toLowerCase().trim();
       if (isBetweenUs) {
         if (mounted) {
           setState(() {
@@ -319,6 +331,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     };
     
     WebSocketService().sendRaw(payload);
+
+    // 30 seconds timeout
+    _callTimeoutTimer?.cancel();
+    _callTimeoutTimer = Timer(const Duration(seconds: 30), () {
+      if (_callState == 'ringing_out') {
+        _hangupCall();
+        _showSnack('No answer.');
+      }
+    });
   }
 
   void _acceptCall() {
@@ -414,6 +435,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   }
 
   void _cleanupCallState() {
+    _callTimeoutTimer?.cancel();
     _webrtcService?.removeListener(() {});
     _webrtcService?.dispose();
     _webrtcService = null;
@@ -449,6 +471,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _callTimeoutTimer?.cancel();
     _wsSubscription?.cancel();
     _rawSubscription?.cancel();
     _controller.dispose();
@@ -475,6 +498,14 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _sendPulse.reverse().then((_) => _sendPulse.forward());
 
     final otherId = _otherUser!.id;
+    
+    if (!WebSocketService().isConnected) {
+      _showSnack('Not connected. Reconnecting to chat server... Please try again.');
+      final currentUserId = ApiService().currentUser?.id ?? '0';
+      WebSocketService().connect(currentUserId);
+      return;
+    }
+
     WebSocketService().sendMessage(otherId, text);
     
     setState(() {
@@ -540,16 +571,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     top: 12,
                     bottom: 8,
                   ),
-                  // Extra slot at top for the dismissible banner
-                  itemCount: _messages.length + (_showBanner ? 1 : 0),
+                  itemCount: _messages.length,
                   itemBuilder: (context, index) {
-                    // Banner occupies the highest index = top of the reversed list
-                    if (_showBanner && index == _messages.length) {
-                      return _MatchBanner(
-                        onDismiss: () => setState(() => _showBanner = false),
-                      );
-                    }
-
                     final msg = _messages[_messages.length - 1 - index];
                     final firstInGroup = _isFirstInGroup(index);
                     final lastInGroup = _isLastInGroup(index);
@@ -1185,238 +1208,7 @@ class _TheirBubble extends StatelessWidget {
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-//  Match-score banner
-// ══════════════════════════════════════════════════════════════════════════════
-class _MatchBanner extends StatefulWidget {
-  const _MatchBanner({required this.onDismiss});
-  final VoidCallback onDismiss;
 
-  @override
-  State<_MatchBanner> createState() => _MatchBannerState();
-}
-
-class _MatchBannerState extends State<_MatchBanner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 450),
-    value: 1.0,
-  );
-  late final Animation<double> _fade =
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: Offset.zero,
-    end: const Offset(0, -0.5),
-  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
-
-  void _dismiss() {
-    _ctrl.reverse().then((_) => widget.onDismiss());
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: SlideTransition(
-        position: _slide,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 18),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1A0D3D), Color(0xFF0B1F12)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border.all(
-                color: AppColors.accentPurple.withOpacity(0.32),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accentPurple.withOpacity(0.18),
-                  blurRadius: 22,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Stack(
-                children: [
-                  // Decorative glow orb
-                  Positioned(
-                    top: -28,
-                    left: -28,
-                    child: Container(
-                      width: 90,
-                      height: 90,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.accentPurple.withOpacity(0.10),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -20,
-                    right: -20,
-                    child: Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.onlineGreen.withOpacity(0.07),
-                      ),
-                    ),
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Content
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Label row
-                              Row(
-                                children: [
-                                  const Text(
-                                    '🌟',
-                                    style: TextStyle(fontSize: 13),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  ShaderMask(
-                                    shaderCallback: (b) =>
-                                        AppColors.followGradient
-                                            .createShader(b),
-                                    child: Text(
-                                      'Compatibility Score',
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 6),
-
-                              // Score number
-                              ShaderMask(
-                                shaderCallback: (b) =>
-                                    const LinearGradient(
-                                  colors: [
-                                    AppColors.accentPurple,
-                                    AppColors.onlineGreen,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ).createShader(b),
-                                child: Text(
-                                  '94.5%',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                    letterSpacing: -1.2,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 7),
-
-                              // Perfect match badge
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.onlineGreen,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.onlineGreen
-                                              .withOpacity(0.65),
-                                          blurRadius: 6,
-                                          spreadRadius: 1,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Perfect Match',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.onlineGreen,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              // Interest chips
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: _commonInterests
-                                    .map((t) => _InterestChip(label: t))
-                                    .toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        // Dismiss button
-                        GestureDetector(
-                          onTap: _dismiss,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.divider,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              color: AppColors.textSecondary,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ── Interest chip ──────────────────────────────────────────────────────────────
 class _InterestChip extends StatelessWidget {

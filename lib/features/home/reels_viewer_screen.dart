@@ -321,7 +321,6 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
       arguments: {
         'user': widget.reel.creator,
         'isOwnProfile': widget.reel.creator.id == ApiService().currentUser?.id,
-        'compatibilityScore': 94.5,
       },
     ).then((_) {
       if (widget.isPlaying && mounted) {

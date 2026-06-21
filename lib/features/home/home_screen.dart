@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
@@ -80,7 +81,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ── State ──────────────────────────────────────────────────────────────────
   int _selectedTabIndex = 0;
   int _selectedNavIndex = 0;
@@ -152,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadCommunities();
     _loadChatRooms();
     _loadReels();
@@ -199,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
               id: senderId,
               name: senderName,
               handle: '@' + senderName.toLowerCase().replaceAll(' ', ''),
-              bio: 'Astrological Compatibility Match',
+              bio: 'AstroCare User',
               quote: '',
               location: '',
               interests: [],
@@ -209,7 +211,13 @@ class _HomeScreenState extends State<HomeScreen> {
               posts: 0,
             );
             
-            AstroCareApp.navigatorKey.currentState?.pushNamed('/chat', arguments: callerModel);
+            AstroCareApp.navigatorKey.currentState?.pushNamed(
+              '/incoming-call',
+              arguments: {
+                'caller': callerModel,
+                'callType': parsed['call_type'] ?? 'voice',
+              },
+            );
           }
         }
       } else if (parsed['call_event'] == null && parsed['content'] != null) {
@@ -218,11 +226,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // 1. If currently in the Chat list tab, reload conversations
         if (_selectedNavIndex == 2) {
-          _loadChatRooms();
+          _loadChatRooms(silent: true);
         }
 
         // 2. If the chat screen for this user is not open, show a SnackBar notification
         if (WebSocketService().activeChatUserId != senderId) {
+          HapticFeedback.vibrate();
           AstroCareApp.messengerKey.currentState?.hideCurrentSnackBar();
           AstroCareApp.messengerKey.currentState?.showSnackBar(
             SnackBar(
@@ -251,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       id: senderId,
                       name: senderName,
                       handle: '@' + senderName.toLowerCase().replaceAll(' ', ''),
-                      bio: 'Astrological Compatibility Match',
+                      bio: 'AstroCare User',
                       quote: '',
                       location: '',
                       interests: [],
@@ -273,13 +282,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _globalCallSubscription?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadChatRooms() async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final currentUserId = ApiService().currentUser?.id ?? '0';
+      if (currentUserId != '0') {
+        WebSocketService().connect(currentUserId);
+      }
+      _loadChatRooms(silent: true);
+      _loadStories();
+    }
+  }
+
+  Future<void> _loadChatRooms({bool silent = false}) async {
     if (!mounted) return;
-    setState(() => _isLoadingChats = true);
+    if (!silent) {
+      setState(() => _isLoadingChats = true);
+    }
     try {
       final rooms = await ApiService().fetchChatRooms();
       final matches = await ApiService().fetchMatches();
@@ -1211,20 +1235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         match.user.name,
                         style: _outfit(16, FontWeight.w700, Colors.white),
                       ),
-                      const SizedBox(width: 8),
-                      // Score Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7C3AED).withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.3), width: 0.8),
-                        ),
-                        child: Text(
-                          '${match.compatibilityScore.toStringAsFixed(1)}%',
-                          style: _outfit(10, FontWeight.w700, const Color(0xFFC084FC)),
-                        ),
-                      ),
+
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -1434,6 +1445,8 @@ class _HomeScreenState extends State<HomeScreen> {
       {'icon': Icons.person_rounded,       'label': 'Profile'},
     ];
 
+    final totalUnread = _chatRooms.fold<int>(0, (sum, room) => sum + room.unreadCount);
+
     return Container(
       height: 76,
       decoration: const BoxDecoration(
@@ -1482,13 +1495,44 @@ class _HomeScreenState extends State<HomeScreen> {
                               colors: [Color(0x287C3AED), Color(0x28F59E0B)],
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
-                            )
+                              )
                           : null,
                     ),
-                    child: Icon(
-                      navItems[i]['icon'] as IconData,
-                      color: selected ? Colors.white : const Color(0xFF4B5563),
-                      size: 24,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          navItems[i]['icon'] as IconData,
+                          color: selected ? Colors.white : const Color(0xFF4B5563),
+                          size: 24,
+                        ),
+                        if (i == 2 && totalUnread > 0)
+                          Positioned(
+                            right: -5,
+                            top: -5,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFB91C1C),
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 15,
+                                minHeight: 15,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  totalUnread > 9 ? '9+' : totalUnread.toString(),
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 3),

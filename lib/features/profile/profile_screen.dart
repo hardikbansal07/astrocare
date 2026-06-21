@@ -46,6 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _initializedFromArgs = false;
   bool _isOwnProfileState = false;
   bool _loadingOwnProfile = false;
+  bool _showCompatibility = false;
 
   // ── Fixed mock interests / post colours ───────────────────
   static const List<String> _interests = [
@@ -134,6 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (args != null) {
         _user = args['user'] as UserModel;
         _score = (args['compatibilityScore'] as num?)?.toDouble() ?? 94.5;
+        _showCompatibility = args.containsKey('compatibilityScore') && args['compatibilityScore'] != null;
         _matchType = args['matchType'] as String? ?? 'life_partner';
         checkIsOwn = args['isOwnProfile'] as bool? ?? false;
 
@@ -146,7 +148,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         _initializedFromArgs = true;
 
         if (!_isOwnProfileState && _user.id.isNotEmpty) {
-          _loadCompatibilityBreakdown();
+          if (_showCompatibility) {
+            _loadCompatibilityBreakdown();
+          }
           _loadFreshOtherProfile();
         }
       } else {
@@ -178,6 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 } else {
                   _user = widget.user ?? MockData.users[0];
                   _score = widget.compatibilityScore ?? 94.5;
+                  _showCompatibility = widget.compatibilityScore != null;
                   checkIsOwn = widget.isOwnProfile;
                 }
                 _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
@@ -189,7 +194,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 _initializedFromArgs = true;
 
                 if (!_isOwnProfileState && _user.id.isNotEmpty) {
-                  _loadCompatibilityBreakdown();
+                  if (_showCompatibility) {
+                    _loadCompatibilityBreakdown();
+                  }
                   _loadFreshOtherProfile();
                 }
               });
@@ -198,6 +205,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         } else {
           _user = widget.user ?? MockData.users[0];
           _score = widget.compatibilityScore ?? 94.5;
+          _showCompatibility = widget.compatibilityScore != null;
           _matchType = 'life_partner';
 
           _scoreAnim = Tween<double>(begin: 0, end: _score).animate(
@@ -209,7 +217,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           _initializedFromArgs = true;
 
           if (!_isOwnProfileState && _user.id.isNotEmpty) {
-            _loadCompatibilityBreakdown();
+            if (_showCompatibility) {
+              _loadCompatibilityBreakdown();
+            }
             _loadFreshOtherProfile();
           }
         }
@@ -320,8 +330,8 @@ class _ProfileScreenState extends State<ProfileScreen>
               _buildStatsRow(),
               const SizedBox(height: 20),
 
-              // Compatibility score (only when viewing others)
-              if (!_isOwnProfileState) ...[
+              // Compatibility score (only when viewing others from Discover)
+              if (!_isOwnProfileState && _showCompatibility) ...[
                 _buildCompatibilityCard(),
                 const SizedBox(height: 20),
                 _buildCompatibilityBreakdown(),

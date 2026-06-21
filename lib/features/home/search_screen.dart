@@ -347,7 +347,6 @@ class _SearchScreenState extends State<SearchScreen> {
                 '/profile',
                 arguments: {
                   'user': user,
-                  'compatibilityScore': 94.5,
                   'isOwnProfile': false,
                 },
               );
