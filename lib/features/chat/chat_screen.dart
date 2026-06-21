@@ -582,8 +582,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   }
 
   // ── Send ────────────────────────────────────────────────────────────────────
-  void _sendMessage() {
-    final text = _controller.text.trim();
+  void _sendMessage([String? content]) {
+    final text = content ?? _controller.text.trim();
     if (text.isEmpty || _otherUser == null) return;
 
     HapticFeedback.lightImpact();

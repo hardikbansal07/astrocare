@@ -844,6 +844,161 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ).then((_) => _loadStories());
   }
 
+  Widget _buildPostFeedSection() {
+    // Generate some mock posts for the Instagram style feed
+    final mockPosts = [
+      {
+        'id': 'p1',
+        'user': {'name': 'Priya Sharma', 'handle': '@priya', 'avatar': 'https://picsum.photos/seed/user1/100'},
+        'image': 'https://picsum.photos/seed/post1/600/600',
+        'caption': 'Loving the new UI design! 🎨✨ What do you guys think?',
+        'likes': 124,
+        'comments': 12,
+        'time': '2 hours ago',
+        'isLiked': true,
+      },
+      {
+        'id': 'p2',
+        'user': {'name': 'Arjun Mehta', 'handle': '@arjun', 'avatar': 'https://picsum.photos/seed/user2/100'},
+        'image': 'https://picsum.photos/seed/post2/600/600',
+        'caption': 'Late night coding session... coffee is my only friend right now. ☕💻',
+        'likes': 89,
+        'comments': 5,
+        'time': '5 hours ago',
+        'isLiked': false,
+      },
+      {
+        'id': 'p3',
+        'user': {'name': 'Zara Khan', 'handle': '@zara', 'avatar': 'https://picsum.photos/seed/user3/100'},
+        'image': 'https://picsum.photos/seed/post3/600/600',
+        'caption': 'Exploring the city streets today. So much inspiration everywhere! 🏙️📸',
+        'likes': 256,
+        'comments': 34,
+        'time': '1 day ago',
+        'isLiked': true,
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text('Your Feed', style: _outfit(17, FontWeight.w700, Colors.white)),
+        ),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: mockPosts.length,
+          itemBuilder: (context, index) {
+            final post = mockPosts[index];
+            return _buildPostItem(post);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPostItem(Map<String, dynamic> post) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Post Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundImage: NetworkImage(post['user']['avatar']),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(post['user']['name'], style: _outfit(14, FontWeight.bold, Colors.white)),
+                      Text(post['time'], style: _outfit(11, FontWeight.normal, Colors.white54)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.more_vert, color: Colors.white, size: 20),
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+          
+          // Post Image
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxHeight: 400),
+            child: Image.network(
+              post['image'],
+              fit: BoxFit.cover,
+            ),
+          ),
+          
+          // Post Actions
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(
+                    post['isLiked'] ? Icons.favorite : Icons.favorite_border,
+                    color: post['isLiked'] ? const Color(0xFFB91C1C) : Colors.white,
+                    size: 26,
+                  ),
+                  onPressed: () {},
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                  onPressed: () {},
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send_outlined, color: Colors.white, size: 24),
+                  onPressed: () {},
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.bookmark_border, color: Colors.white, size: 26),
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+          
+          // Likes & Caption
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${post['likes']} likes', style: _outfit(13, FontWeight.bold, Colors.white)),
+                const SizedBox(height: 4),
+                RichText(
+                  text: TextSpan(
+                    style: _outfit(13, FontWeight.normal, Colors.white),
+                    children: [
+                      TextSpan(text: '${post['user']['handle']} ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      TextSpan(text: post['caption']),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('View all ${post['comments']} comments', style: _outfit(13, FontWeight.normal, Colors.white54)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showAddStoryDialog() {
     final textController = TextEditingController();
     Uint8List? selectedImageBytes;
