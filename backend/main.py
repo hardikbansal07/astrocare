@@ -347,8 +347,10 @@ def register(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
 @app.post("/api/v1/auth/login", response_model=schemas.TokenResponse)
 def login(login_data: schemas.UserLogin, db: Session = Depends(get_db)):
     user = db.query(models.User).filter(models.User.email == login_data.email).first()
-    if not user or not auth.verify_password(login_data.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect email or password")
+    if not user:
+        raise HTTPException(status_code=404, detail="Email not registered. Please register.")
+    if not auth.verify_password(login_data.password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect password. Please try again.")
     
     token = auth.create_access_token(user.id)
     return {"token": token, "user": user}

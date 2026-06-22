@@ -53,20 +53,34 @@ class _LoginScreenState extends State<LoginScreen>
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _isLoading = true);
     
-    final success = await ApiService().login(
+    final errorMessage = await ApiService().login(
       _emailController.text.trim(),
       _passwordController.text.trim(),
     );
 
     if (mounted) {
       setState(() => _isLoading = false);
-      if (success) {
+      if (errorMessage == null) {
         Navigator.pushReplacementNamed(context, '/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Login failed. Check your email or password.'),
-            backgroundColor: Colors.redAccent,
+          SnackBar(
+            content: Text(
+              errorMessage,
+              style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            action: errorMessage.toLowerCase().contains('register')
+                ? SnackBarAction(
+                    label: 'Register',
+                    textColor: Colors.white,
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/register');
+                    },
+                  )
+                : null,
           ),
         );
       }

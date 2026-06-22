@@ -59,7 +59,7 @@ class ApiService extends ChangeNotifier {
 
   // ----------------- Auth -----------------
 
-  Future<bool> login(String email, String password) async {
+  Future<String?> login(String email, String password) async {
     try {
       final response = await _dio.post(
         ApiConstants.login,
@@ -85,12 +85,22 @@ class ApiService extends ChangeNotifier {
         await fetchUserProfile();
 
         notifyListeners();
-        return true;
+        return null;
       }
+    } on DioException catch (e) {
+      debugPrint('Login failed: $e');
+      if (e.response != null && e.response!.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          return data['detail'].toString();
+        }
+      }
+      return 'Login failed. Please check your network connection.';
     } catch (e) {
       debugPrint('Login failed: $e');
+      return 'An unexpected error occurred. Please try again.';
     }
-    return false;
+    return 'Login failed. Please try again.';
   }
 
   Future<bool> register(String email, String password) async {

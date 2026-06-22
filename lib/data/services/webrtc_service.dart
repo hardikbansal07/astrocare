@@ -20,6 +20,9 @@ class WebRTCService extends ChangeNotifier {
   // Remote audio tracks/streams (stored in lowercase)
   final Map<String, MediaStream> _remoteStreams = {};
 
+  // Maps user_id -> list of queued ICE candidates (stored in lowercase)
+  final Map<String, List<RTCIceCandidate>> _queuedIceCandidates = {};
+
   final List<String> activeUsers = [];
   final Set<String> speakingUsers = {};
   bool isMuted = false;
@@ -123,6 +126,20 @@ class WebRTCService extends ChangeNotifier {
     });
   }
 
+  Future<void> _processQueuedIceCandidates(String remoteUserId, RTCPeerConnection pc) async {
+    final candidates = _queuedIceCandidates.remove(remoteUserId.toLowerCase());
+    if (candidates != null) {
+      for (final candidate in candidates) {
+        try {
+          await pc.addCandidate(candidate);
+          debugPrint("Processed queued ICE candidate for $remoteUserId");
+        } catch (e) {
+          debugPrint("Error adding queued ICE candidate: $e");
+        }
+      }
+    }
+  }
+
   void _handleSignalingMessage(Map<String, dynamic> data) async {
     final type = data['type'];
     final sender = (data['sender'] as String?)?.toLowerCase();
@@ -154,6 +171,7 @@ class WebRTCService extends ChangeNotifier {
           _peerConnections[leftUser]?.close();
           _peerConnections.remove(leftUser);
           _remoteStreams.remove(leftUser);
+          _queuedIceCandidates.remove(leftUser);
           notifyListeners();
         }
         break;
@@ -163,6 +181,7 @@ class WebRTCService extends ChangeNotifier {
           await _createPeerConnection(sender, isInitiator: false);
           final pc = _peerConnections[sender]!;
           await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
+          await _processQueuedIceCandidates(sender, pc);
           final answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           _sendSignalingMessage({
@@ -178,6 +197,7 @@ class WebRTCService extends ChangeNotifier {
           final pc = _peerConnections[sender];
           if (pc != null) {
             await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
+            await _processQueuedIceCandidates(sender, pc);
           }
         }
         break;
@@ -185,17 +205,24 @@ class WebRTCService extends ChangeNotifier {
       case 'ice_candidate':
         if (sender != null) {
           final pc = _peerConnections[sender];
+          final candidate = RTCIceCandidate(
+            data['candidate'],
+            data['sdpMid'],
+            data['sdpMLineIndex'],
+          );
           if (pc != null) {
-            final candidate = RTCIceCandidate(
-              data['candidate'],
-              data['sdpMid'],
-              data['sdpMLineIndex'],
-            );
-            try {
-              await pc.addCandidate(candidate);
-            } catch (e) {
-              debugPrint("Error adding ICE candidate: $e");
+            final remoteDesc = await pc.getRemoteDescription();
+            if (remoteDesc != null) {
+              try {
+                await pc.addCandidate(candidate);
+              } catch (e) {
+                debugPrint("Error adding ICE candidate: $e");
+              }
+            } else {
+              _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
             }
+          } else {
+            _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
           }
         }
         break;
@@ -205,6 +232,7 @@ class WebRTCService extends ChangeNotifier {
   Future<void> _createPeerConnection(String remoteUserId, {required bool isInitiator}) async {
     final normalizedId = remoteUserId.toLowerCase();
     final configuration = {
+      'sdpSemantics': 'unified-plan',
       'iceServers': [
         {'urls': 'stun:stun.l.google.com:19302'},
       ]
@@ -281,6 +309,7 @@ class WebRTCService extends ChangeNotifier {
     }
     _peerConnections.clear();
     _remoteStreams.clear();
+    _queuedIceCandidates.clear();
     _channel?.sink.close();
   }
 
