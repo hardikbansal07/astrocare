@@ -118,8 +118,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   WebRTCService? _webrtcService;
   Timer? _callTimeoutTimer;
   
-  RTCVideoRenderer _localRenderer = RTCVideoRenderer();
-  RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
+  final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
+  final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   VoidCallback? _webrtcListener;
 
   bool _isSendActive = false;

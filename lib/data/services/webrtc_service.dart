@@ -235,13 +235,14 @@ class WebRTCService extends ChangeNotifier {
 
     // Listen for ICE candidates
     pc.onIceCandidate = (candidate) {
-      if (candidate == null) return;
+      final dynamic candidateDyn = candidate;
+      if (candidateDyn == null || candidateDyn.candidate == null) return;
       _sendSignalingMessage({
         'type': 'ice_candidate',
         'target': normalizedId,
-        'candidate': candidate.candidate,
-        'sdpMid': candidate.sdpMid,
-        'sdpMLineIndex': candidate.sdpMLineIndex,
+        'candidate': candidateDyn.candidate,
+        'sdpMid': candidateDyn.sdpMid,
+        'sdpMLineIndex': candidateDyn.sdpMLineIndex,
       });
     };
 

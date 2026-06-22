@@ -176,7 +176,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     child: RTCVideoView(entry.value),
                   ),
                 );
-              }).toList(),
+              }),
               Column(
                 children: [
                   const SizedBox(height: 30),
