@@ -502,21 +502,23 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     );
 
     _webrtcListener = () {
-      if (mounted) {
-        setState(() {});
+      if (!mounted) return;
+      setState(() {});
         
-        // Attach local stream
-        if (_callType == 'video' && _webrtcService!.localStream != null && _localRenderer.srcObject == null) {
-          _localRenderer.srcObject = _webrtcService!.localStream;
-        }
-        
-        // Attach remote stream (for both voice and video calls to route and output audio)
+      // Attach local stream to renderer
+      if (_webrtcService!.localStream != null && _localRenderer.srcObject == null) {
+        _localRenderer.srcObject = _webrtcService!.localStream;
+      }
+      
+      // Attach remote stream — try exact UUID match first, then first available stream
+      // (The WebRTC service keys streams by the remote peer's userId token)
+      if (_remoteRenderer.srcObject == null) {
         final otherId = _otherUser?.id ?? '';
-        if (otherId.isNotEmpty) {
-          final remoteStream = _webrtcService!.getRemoteStream(otherId);
-          if (remoteStream != null && _remoteRenderer.srcObject == null) {
-            _remoteRenderer.srcObject = remoteStream;
-          }
+        final remoteStream = otherId.isNotEmpty
+            ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
+            : _webrtcService!.firstRemoteStream;
+        if (remoteStream != null) {
+          _remoteRenderer.srcObject = remoteStream;
         }
       }
     };
