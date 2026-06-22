@@ -120,6 +120,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   
   RTCVideoRenderer _localRenderer = RTCVideoRenderer();
   RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
+  VoidCallback? _webrtcListener;
 
   bool _isSendActive = false;
   bool _otherIsTyping = false;
@@ -138,6 +139,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _localRenderer.initialize();
+    _remoteRenderer.initialize();
     _controller.addListener(() {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _isSendActive) {
@@ -493,18 +496,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     // Request permissions for microphone/camera
     await [Permission.microphone, Permission.camera].request();
 
-    // Initialize renderers
-    if (_callType == 'video') {
-      await _localRenderer.initialize();
-    }
-    await _remoteRenderer.initialize();
-
     _webrtcService = WebRTCService(
       channelId: _callChannelId, 
       enableVideo: _callType == 'video'
     );
 
-    _webrtcService!.addListener(() {
+    _webrtcListener = () {
       if (mounted) {
         setState(() {});
         
@@ -522,27 +519,30 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           }
         }
       }
-    });
+    };
+    
+    _webrtcService!.addListener(_webrtcListener!);
 
-    await _webrtcService!.connect();
+    try {
+      await _webrtcService!.connect();
+    } catch (e) {
+      _showSnack('Failed to access camera/microphone: $e');
+      _hangupCall();
+    }
   }
 
   void _cleanupCallState() {
     _callTimeoutTimer?.cancel();
-    _webrtcService?.removeListener(() {});
+    
+    if (_webrtcService != null && _webrtcListener != null) {
+      _webrtcService!.removeListener(_webrtcListener!);
+      _webrtcListener = null;
+    }
     _webrtcService?.dispose();
     _webrtcService = null;
 
     _localRenderer.srcObject = null;
     _remoteRenderer.srcObject = null;
-    
-    try {
-      _localRenderer.dispose();
-      _remoteRenderer.dispose();
-    } catch (_) {}
-    
-    _localRenderer = RTCVideoRenderer();
-    _remoteRenderer = RTCVideoRenderer();
 
     setState(() {
       _callState = 'idle';
@@ -572,6 +572,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     _focusNode.dispose();
     _scrollController.dispose();
     _sendPulse.dispose();
+    if (_webrtcService != null && _webrtcListener != null) {
+      _webrtcService!.removeListener(_webrtcListener!);
+      _webrtcListener = null;
+    }
     _webrtcService?.dispose();
     WebSocketService().activeChatUserId = null;
     try {

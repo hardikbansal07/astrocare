@@ -14,10 +14,10 @@ class WebRTCService extends ChangeNotifier {
   WebSocketChannel? _channel;
   MediaStream? _localStream;
   
-  // Maps user_id to RTCPeerConnection
+  // Maps user_id to RTCPeerConnection (stored in lowercase)
   final Map<String, RTCPeerConnection> _peerConnections = {};
   
-  // Remote audio tracks/streams
+  // Remote audio tracks/streams (stored in lowercase)
   final Map<String, MediaStream> _remoteStreams = {};
 
   final List<String> activeUsers = [];
@@ -26,10 +26,10 @@ class WebRTCService extends ChangeNotifier {
   Timer? _audioLevelTimer;
 
   MediaStream? get localStream => _localStream;
-  MediaStream? getRemoteStream(String remoteUserId) => _remoteStreams[remoteUserId];
+  MediaStream? getRemoteStream(String remoteUserId) => _remoteStreams[remoteUserId.toLowerCase()];
 
   WebRTCService({required this.channelId, this.enableVideo = false}) 
-      : userId = ApiService().currentUser?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
+      : userId = (ApiService().currentUser?.id ?? DateTime.now().millisecondsSinceEpoch.toString()).toLowerCase();
 
   Future<void> connect() async {
     // 1. Get Local Stream (Microphone + Camera if enabled)
@@ -52,13 +52,13 @@ class WebRTCService extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint("Error getting user media: $e");
-      return;
+      rethrow; // Rethrow so caller knows we failed to get mic/camera
     }
 
     // 2. Connect to WebSocket Signaling
-    // ApiConstants.baseUrl is something like "http://127.0.0.1:5000/api/v1"
-    // The backend route is @app.websocket("/api/v1/voice/{channel_id}")
-    final wsBase = ApiConstants.baseUrl.replaceFirst('http', 'ws');
+    final wsBase = ApiConstants.baseUrl.startsWith('https')
+        ? ApiConstants.baseUrl.replaceFirst('https', 'wss')
+        : ApiConstants.baseUrl.replaceFirst('http', 'ws');
     final wsUrl = '$wsBase/voice/$channelId?token=$userId';
     _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
 
@@ -125,12 +125,12 @@ class WebRTCService extends ChangeNotifier {
 
   void _handleSignalingMessage(Map<String, dynamic> data) async {
     final type = data['type'];
-    final sender = data['sender'];
+    final sender = (data['sender'] as String?)?.toLowerCase();
 
     switch (type) {
       case 'room_users':
         // I just joined, server gave me a list of existing users. I need to send offers to all of them.
-        final users = List<String>.from(data['users'] ?? []);
+        final users = List<String>.from(data['users'] ?? []).map((u) => u.toLowerCase()).toList();
         activeUsers.addAll(users);
         notifyListeners();
         for (final u in users) {
@@ -140,57 +140,70 @@ class WebRTCService extends ChangeNotifier {
 
       case 'user_joined':
         // Someone else joined. They will send me an offer. Just add them to UI.
-        final newUser = data['user_id'];
-        if (!activeUsers.contains(newUser)) {
+        final newUser = (data['user_id'] as String?)?.toLowerCase();
+        if (newUser != null && !activeUsers.contains(newUser)) {
           activeUsers.add(newUser);
           notifyListeners();
         }
         break;
 
       case 'user_left':
-        final leftUser = data['user_id'];
-        activeUsers.remove(leftUser);
-        _peerConnections[leftUser]?.close();
-        _peerConnections.remove(leftUser);
-        _remoteStreams.remove(leftUser);
-        notifyListeners();
+        final leftUser = (data['user_id'] as String?)?.toLowerCase();
+        if (leftUser != null) {
+          activeUsers.remove(leftUser);
+          _peerConnections[leftUser]?.close();
+          _peerConnections.remove(leftUser);
+          _remoteStreams.remove(leftUser);
+          notifyListeners();
+        }
         break;
 
       case 'offer':
-        await _createPeerConnection(sender, isInitiator: false);
-        final pc = _peerConnections[sender]!;
-        await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
-        final answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        _sendSignalingMessage({
-          'type': 'answer',
-          'target': sender,
-          'sdp': answer.sdp,
-        });
+        if (sender != null) {
+          await _createPeerConnection(sender, isInitiator: false);
+          final pc = _peerConnections[sender]!;
+          await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
+          final answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          _sendSignalingMessage({
+            'type': 'answer',
+            'target': sender,
+            'sdp': answer.sdp,
+          });
+        }
         break;
 
       case 'answer':
-        final pc = _peerConnections[sender];
-        if (pc != null) {
-          await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
+        if (sender != null) {
+          final pc = _peerConnections[sender];
+          if (pc != null) {
+            await pc.setRemoteDescription(RTCSessionDescription(data['sdp'], type));
+          }
         }
         break;
 
       case 'ice_candidate':
-        final pc = _peerConnections[sender];
-        if (pc != null) {
-          final candidate = RTCIceCandidate(
-            data['candidate'],
-            data['sdpMid'],
-            data['sdpMLineIndex'],
-          );
-          await pc.addCandidate(candidate);
+        if (sender != null) {
+          final pc = _peerConnections[sender];
+          if (pc != null) {
+            final candidate = RTCIceCandidate(
+              data['candidate'],
+              data['sdpMid'],
+              data['sdpMLineIndex'],
+            );
+            try {
+              await pc.addCandidate(candidate);
+            } catch (e) {
+              debugPrint("Error adding ICE candidate: $e");
+            }
+          }
         }
         break;
     }
   }
 
   Future<void> _createPeerConnection(String remoteUserId, {required bool isInitiator}) async {
+    final normalizedId = remoteUserId.toLowerCase();
     final configuration = {
       'iceServers': [
         {'urls': 'stun:stun.l.google.com:19302'},
@@ -198,7 +211,7 @@ class WebRTCService extends ChangeNotifier {
     };
 
     final pc = await createPeerConnection(configuration);
-    _peerConnections[remoteUserId] = pc;
+    _peerConnections[normalizedId] = pc;
 
     // Add local stream to connection
     if (_localStream != null) {
@@ -207,18 +220,25 @@ class WebRTCService extends ChangeNotifier {
       }
     }
 
-    // Listen for remote tracks
+    // Listen for remote tracks (both legacy onAddStream and modern onTrack)
     pc.onAddStream = (stream) {
-      _remoteStreams[remoteUserId] = stream;
-      // In Flutter WebRTC, audio streams play automatically when added.
+      _remoteStreams[normalizedId] = stream;
       notifyListeners();
+    };
+
+    pc.onTrack = (event) {
+      if (event.streams.isNotEmpty) {
+        _remoteStreams[normalizedId] = event.streams[0];
+        notifyListeners();
+      }
     };
 
     // Listen for ICE candidates
     pc.onIceCandidate = (candidate) {
+      if (candidate == null) return;
       _sendSignalingMessage({
         'type': 'ice_candidate',
-        'target': remoteUserId,
+        'target': normalizedId,
         'candidate': candidate.candidate,
         'sdpMid': candidate.sdpMid,
         'sdpMLineIndex': candidate.sdpMLineIndex,
@@ -230,7 +250,7 @@ class WebRTCService extends ChangeNotifier {
       await pc.setLocalDescription(offer);
       _sendSignalingMessage({
         'type': 'offer',
-        'target': remoteUserId,
+        'target': normalizedId,
         'sdp': offer.sdp,
       });
     }
@@ -259,6 +279,7 @@ class WebRTCService extends ChangeNotifier {
       pc.close();
     }
     _peerConnections.clear();
+    _remoteStreams.clear();
     _channel?.sink.close();
   }
 
