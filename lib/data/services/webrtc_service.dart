@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -42,20 +42,13 @@ class WebRTCService extends ChangeNotifier {
 
   // Verified free TURN servers (no registration needed)
   static List<Map<String, dynamic>> get _iceServers => [
-        // Google STUN (works on same network / simple NAT)
+        // Google STUN — same network / simple NAT pe kaam karta hai
         {'urls': 'stun:stun.l.google.com:19302'},
         {'urls': 'stun:stun1.l.google.com:19302'},
+        {'urls': 'stun:stun2.l.google.com:19302'},
+        {'urls': 'stun:stun3.l.google.com:19302'},
         {'urls': 'stun:stun.cloudflare.com:3478'},
-        // freeturn.net - community free TURN, no registration
-        {
-          'urls': [
-            'turn:freeturn.net:3478',
-            'turn:freeturn.net:5349',
-          ],
-          'username': 'free',
-          'credential': 'free',
-        },
-        // openrelay - public test TURN (rate-limited but works for testing)
+        // openrelay TURN — different networks / mobile data pe
         {
           'urls': [
             'turn:openrelay.metered.ca:80',
@@ -66,6 +59,7 @@ class WebRTCService extends ChangeNotifier {
           'credential': 'openrelayproject',
         },
       ];
+
 
   Future<void> connect() async {
     connectionStatus = 'Getting microphone...';
