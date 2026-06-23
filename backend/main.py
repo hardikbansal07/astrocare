@@ -1614,6 +1614,8 @@ class VoiceRoomManager:
 
     async def connect(self, websocket: WebSocket, channel_id: str, user_id: str):
         await websocket.accept()
+        # Normalize user_id to lowercase to match client-side normalization
+        user_id = user_id.lower()
         if channel_id not in self.active_connections:
             self.active_connections[channel_id] = {}
         self.active_connections[channel_id][user_id] = websocket
@@ -1663,7 +1665,7 @@ voice_manager = VoiceRoomManager()
 async def voice_websocket_endpoint(websocket: WebSocket, channel_id: str, token: str):
     # In a real app, validate token properly. For now, use a mock or extract user_id
     # We will assume token is the user ID for WebRTC testing purposes
-    user_id = token
+    user_id = token.lower()  # Normalize to lowercase
     await voice_manager.connect(websocket, channel_id, user_id)
     try:
         while True:
@@ -1671,13 +1673,12 @@ async def voice_websocket_endpoint(websocket: WebSocket, channel_id: str, token:
             message = json.loads(data)
             
             # WebRTC Signaling Messages: offer, answer, ice_candidate
-            msg_type = message.get("type")
             target = message.get("target")
             
             if target:
-                # Forward SDP or ICE to specific target
+                # Forward SDP or ICE to specific target (normalize target too)
                 message["sender"] = user_id
-                await voice_manager.send_personal_message(message, channel_id, target)
+                await voice_manager.send_personal_message(message, channel_id, target.lower())
             else:
                 # Broadcast (e.g. mute status)
                 message["sender"] = user_id
