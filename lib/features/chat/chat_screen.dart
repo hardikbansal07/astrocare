@@ -947,11 +947,15 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       ? 'Calling...'
                       : _callState == 'ringing_in'
                           ? 'Incoming ${_callType} call...'
-                          : 'Connected (${_callType})',
+                          : _webrtcService?.connectionStatus ?? 'Connected',
                   style: GoogleFonts.outfit(
                     fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.white54,
+                    fontWeight: FontWeight.w500,
+                    color: _webrtcService?.connectionStatus == 'Connected ✓'
+                        ? const Color(0xFF10B981)
+                        : _webrtcService?.connectionStatus == 'Connection failed'
+                            ? Colors.redAccent
+                            : Colors.white54,
                   ),
                 ),
                 const Spacer(),
