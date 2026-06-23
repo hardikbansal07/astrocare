@@ -17,6 +17,7 @@ class WebRTCService extends ChangeNotifier {
   final Map<String, RTCPeerConnection> _peerConnections = {};
   final Map<String, MediaStream> _remoteStreams = {};
   final Map<String, List<RTCIceCandidate>> _queuedIceCandidates = {};
+  final Map<String, bool> _remoteDescriptionSet = {};
 
   final List<String> activeUsers = [];
   final Set<String> speakingUsers = {};
@@ -178,7 +179,11 @@ class WebRTCService extends ChangeNotifier {
         debugPrint('WebRTC: Existing users in room: $users');
         for (final u in users) { if (!activeUsers.contains(u)) activeUsers.add(u); }
         notifyListeners();
-        for (final u in users) { await _createPeerConnection(u, isInitiator: true); }
+        for (final u in users) {
+          final isInitiator = userId.compareTo(u) > 0;
+          debugPrint('WebRTC: room_users - setting up peer connection with $u (isInitiator: $isInitiator)');
+          await _createPeerConnection(u, isInitiator: isInitiator);
+        }
         break;
 
       case 'user_joined':
@@ -186,10 +191,10 @@ class WebRTCService extends ChangeNotifier {
         if (newUser != null && !activeUsers.contains(newUser)) {
           activeUsers.add(newUser);
           notifyListeners();
-          // Tiebreaker: larger userId sends offer to avoid double-offer race
-          if (!_peerConnections.containsKey(newUser) && userId.compareTo(newUser) > 0) {
-            debugPrint('WebRTC: Tiebreaker - I send offer to $newUser');
-            await _createPeerConnection(newUser, isInitiator: true);
+          if (!_peerConnections.containsKey(newUser)) {
+            final isInitiator = userId.compareTo(newUser) > 0;
+            debugPrint('WebRTC: user_joined - setting up peer connection with $newUser (isInitiator: $isInitiator)');
+            await _createPeerConnection(newUser, isInitiator: isInitiator);
           }
         }
         break;
@@ -202,6 +207,7 @@ class WebRTCService extends ChangeNotifier {
           _peerConnections.remove(leftUser);
           _remoteStreams.remove(leftUser);
           _queuedIceCandidates.remove(leftUser);
+          _remoteDescriptionSet.remove(leftUser);
           connectionStatus = 'Other user left';
           notifyListeners();
         }
@@ -213,11 +219,13 @@ class WebRTCService extends ChangeNotifier {
           if (_peerConnections.containsKey(sender)) {
             await _peerConnections[sender]!.close();
             _peerConnections.remove(sender);
+            _remoteDescriptionSet.remove(sender);
           }
           if (!activeUsers.contains(sender)) activeUsers.add(sender);
           await _createPeerConnection(sender, isInitiator: false);
           final pc = _peerConnections[sender]!;
           await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'offer'));
+          _remoteDescriptionSet[sender] = true;
           await _processQueuedCandidates(sender, pc);
           final answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
@@ -232,6 +240,7 @@ class WebRTCService extends ChangeNotifier {
           final pc = _peerConnections[sender];
           if (pc != null) {
             await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'answer'));
+            _remoteDescriptionSet[sender] = true;
             await _processQueuedCandidates(sender, pc);
           }
         }
@@ -243,14 +252,15 @@ class WebRTCService extends ChangeNotifier {
           if (cStr == null || cStr.isEmpty) break;
           final candidate = RTCIceCandidate(cStr, data['sdpMid'] as String?, data['sdpMLineIndex'] as int?);
           final pc = _peerConnections[sender];
-          if (pc != null) {
-            final rd = await pc.getRemoteDescription();
-            if (rd != null) {
-              try { await pc.addCandidate(candidate); } catch (e) { debugPrint('ICE add error: $e'); }
-            } else {
-              _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
+          if (pc != null && _remoteDescriptionSet[sender] == true) {
+            try {
+              await pc.addCandidate(candidate);
+              debugPrint('WebRTC: Added ICE candidate from $sender successfully');
+            } catch (e) {
+              debugPrint('ICE add error from $sender: $e');
             }
           } else {
+            debugPrint('WebRTC: Queueing ICE candidate from $sender (remote desc not set yet)');
             _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
           }
         }
@@ -264,6 +274,8 @@ class WebRTCService extends ChangeNotifier {
       'sdpSemantics': 'unified-plan',
       'iceServers': _iceServers,
       'iceCandidatePoolSize': 10,
+      // Support all connection paths (host, STUN, TURN fallback)
+      'iceTransportPolicy': 'all',
     };
 
     debugPrint('WebRTC: Creating PC with $nId (initiator=$isInitiator)');
@@ -385,6 +397,7 @@ class WebRTCService extends ChangeNotifier {
     _peerConnections.clear();
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
+    _remoteDescriptionSet.clear();
     _channel?.sink.close();
   }
 
