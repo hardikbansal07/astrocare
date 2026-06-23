@@ -1605,6 +1605,84 @@ def delete_community_channel(channel_id: uuid.UUID, token: str, db: Session = De
     db.commit()
     return {"status": "success", "message": "Channel deleted"}
 
+# ----------------- VideoSDK Calling Endpoints -----------------
+
+@app.get("/api/v1/calls/token")
+def get_videosdk_token(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    api_key = settings.VIDEOSDK_API_KEY
+    secret_key = settings.VIDEOSDK_SECRET_KEY
+
+    # Use default dummy keys if not configured
+    if api_key == "your_videosdk_api_key_here" or secret_key == "your_videosdk_secret_key_here":
+        api_key = "dummy_key"
+        secret_key = "dummy_secret"
+
+    import time
+    import uuid
+    from jose import jwt
+
+    payload = {
+        "apikey": api_key,
+        "permissions": ["allow_join", "allow_mod"],
+        "iat": int(time.time()),
+        "exp": int(time.time() + 86400),
+        "jti": str(uuid.uuid4()),
+        "version": 2
+    }
+    videosdk_token = jwt.encode(payload, secret_key, algorithm="HS256")
+    return {"token": videosdk_token}
+
+@app.post("/api/v1/calls/create-room")
+def create_videosdk_room(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    api_key = settings.VIDEOSDK_API_KEY
+    secret_key = settings.VIDEOSDK_SECRET_KEY
+
+    # If dummy keys, return a mock roomId
+    if api_key == "your_videosdk_api_key_here" or secret_key == "your_videosdk_secret_key_here":
+        import uuid
+        return {"roomId": f"mock-{str(uuid.uuid4())[:8]}"}
+
+    # Generate token for API call
+    import time
+    import uuid
+    from jose import jwt
+    import urllib.request
+    import json
+
+    payload = {
+        "apikey": api_key,
+        "permissions": ["allow_join", "allow_mod"],
+        "iat": int(time.time()),
+        "exp": int(time.time() + 3600),
+        "jti": str(uuid.uuid4()),
+        "version": 2
+    }
+    api_token = jwt.encode(payload, secret_key, algorithm="HS256")
+
+    try:
+        req = urllib.request.Request(
+            "https://api.videosdk.live/v2/rooms",
+            headers={
+                "authorization": api_token,
+                "Content-Type": "application/json"
+            },
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            res_data = json.loads(response.read().decode())
+            return {"roomId": res_data.get("roomId")}
+    except Exception as e:
+        # Fallback to mock room ID in case of API failure or lack of internet
+        return {"roomId": f"mock-{str(uuid.uuid4())[:8]}", "warning": str(e)}
+
 # ----------------- WebRTC Voice Room Signaling -----------------
 
 class VoiceRoomManager:

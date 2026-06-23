@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
 
+    # VideoSDK Configuration
+    VIDEOSDK_API_KEY: str = "your_videosdk_api_key_here"
+    VIDEOSDK_SECRET_KEY: str = "your_videosdk_secret_key_here"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
