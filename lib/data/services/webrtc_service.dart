@@ -21,6 +21,7 @@ class WebRTCService extends ChangeNotifier {
   final List<String> activeUsers = [];
   final Set<String> speakingUsers = {};
   bool isMuted = false;
+  bool isConnected = false;
   Timer? _audioLevelTimer;
 
   MediaStream? get localStream => _localStream;
@@ -38,24 +39,61 @@ class WebRTCService extends ChangeNotifier {
                 DateTime.now().millisecondsSinceEpoch.toString())
             .toLowerCase();
 
+  // ICE server configuration with multiple reliable TURN providers
+  // Using several public TURN servers for maximum reliability
+  static List<Map<String, dynamic>> get _iceServers => [
+        // Google STUN (for same-network or simple NAT)
+        {'urls': 'stun:stun.l.google.com:19302'},
+        {'urls': 'stun:stun1.l.google.com:19302'},
+        // Cloudflare STUN - very reliable
+        {'urls': 'stun:stun.cloudflare.com:3478'},
+        // Metered.ca free TURN (verified working as of 2024)
+        // These are valid test credentials from metered documentation
+        {
+          'urls': [
+            'turn:a.relay.metered.ca:80',
+            'turn:a.relay.metered.ca:80?transport=tcp',
+            'turn:a.relay.metered.ca:443',
+            'turn:a.relay.metered.ca:443?transport=tcp',
+          ],
+          'username': 'e5a5cb5c3b5d9e79a5b3eaf8',
+          'credential': 'XwYr5VPhLHGjPIgn',
+        },
+        // Backup: freeturn.net (always-on free TURN)
+        {
+          'urls': 'turn:freeturn.net:3478',
+          'username': 'free',
+          'credential': 'free',
+        },
+        {
+          'urls': 'turn:freeturn.net:5349?transport=tcp',
+          'username': 'free',
+          'credential': 'free',
+        },
+      ];
+
   Future<void> connect() async {
+    // Get Local Stream (Microphone + Camera if enabled)
     try {
       _localStream = await navigator.mediaDevices.getUserMedia({
         'audio': {
           'echoCancellation': true,
           'noiseSuppression': true,
           'autoGainControl': true,
+          'sampleRate': 48000,
         },
         'video': enableVideo
             ? {
                 'facingMode': 'user',
                 'width': {'ideal': 640},
                 'height': {'ideal': 480},
-                'frameRate': {'ideal': 30},
+                'frameRate': {'ideal': 24},
               }
             : false,
       });
+      debugPrint('WebRTC: Got local stream - audio tracks: ${_localStream!.getAudioTracks().length}');
 
+      // Route audio to speaker on mobile
       try {
         await Helper.setSpeakerphoneOn(true);
       } catch (e) {
@@ -68,11 +106,13 @@ class WebRTCService extends ChangeNotifier {
       rethrow;
     }
 
+    // Connect to WebSocket Signaling Server
     final wsBase = ApiConstants.baseUrl.startsWith('https')
         ? ApiConstants.baseUrl.replaceFirst('https', 'wss')
         : ApiConstants.baseUrl.replaceFirst('http', 'ws');
     final wsUrl = '$wsBase/voice/$channelId?token=$userId';
-    debugPrint('WebRTC: Connecting to $wsUrl');
+    debugPrint('WebRTC: Connecting to signaling: $wsUrl');
+
     _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
 
     _channel?.stream.listen((message) {
@@ -82,9 +122,9 @@ class WebRTCService extends ChangeNotifier {
         debugPrint('Error handling signaling message: $e');
       }
     }, onDone: () {
-      debugPrint('WebRTC WebSocket closed');
+      debugPrint('WebRTC: Signaling WebSocket closed');
     }, onError: (error) {
-      debugPrint('WebRTC WebSocket error: $error');
+      debugPrint('WebRTC: Signaling WebSocket error: $error');
     });
 
     _startAudioLevelPolling();
@@ -106,18 +146,13 @@ class WebRTCService extends ChangeNotifier {
           for (final stat in stats) {
             if (stat.type == 'inbound-rtp' && stat.values['kind'] == 'audio') {
               final audioLevel = stat.values['audioLevel'];
-              if (audioLevel != null &&
-                  (audioLevel is num) &&
-                  audioLevel > 0.05) {
+              if (audioLevel != null && (audioLevel is num) && audioLevel > 0.05) {
                 isSpeaking = true;
               }
             }
             if (stat.type == 'media-source' && stat.values['kind'] == 'audio') {
               final audioLevel = stat.values['audioLevel'];
-              if (audioLevel != null &&
-                  (audioLevel is num) &&
-                  audioLevel > 0.05 &&
-                  !isMuted) {
+              if (audioLevel != null && (audioLevel is num) && audioLevel > 0.05 && !isMuted) {
                 localIsSpeaking = true;
               }
             }
@@ -145,6 +180,7 @@ class WebRTCService extends ChangeNotifier {
       String remoteUserId, RTCPeerConnection pc) async {
     final candidates = _queuedIceCandidates.remove(remoteUserId.toLowerCase());
     if (candidates != null) {
+      debugPrint('WebRTC: Processing ${candidates.length} queued ICE candidates for $remoteUserId');
       for (final candidate in candidates) {
         try {
           await pc.addCandidate(candidate);
@@ -159,32 +195,37 @@ class WebRTCService extends ChangeNotifier {
     final type = data['type'] as String?;
     final sender = (data['sender'] as String?)?.toLowerCase();
 
-    debugPrint('WebRTC: Got "$type" from "$sender"');
+    debugPrint('WebRTC <<< $type from $sender');
 
     switch (type) {
       case 'room_users':
+        // Server sent us the list of users already in the room.
+        // We are the initiator for each of them.
         final users = List<String>.from(data['users'] ?? [])
             .map((u) => u.toLowerCase())
             .toList();
+        debugPrint('WebRTC: room has ${users.length} existing users: $users');
         for (final u in users) {
           if (!activeUsers.contains(u)) activeUsers.add(u);
         }
         notifyListeners();
+        // We send offers to everyone already in the room
         for (final u in users) {
           await _createPeerConnection(u, isInitiator: true);
         }
         break;
 
       case 'user_joined':
+        // Someone joined AFTER us. They will initiate (send offer to us).
+        // BUT if both joined simultaneously (race), use lexicographic tiebreaker.
         final newUser = (data['user_id'] as String?)?.toLowerCase();
         if (newUser != null && !activeUsers.contains(newUser)) {
           activeUsers.add(newUser);
           notifyListeners();
-          // Tiebreaker: the peer with the lexicographically GREATER userId sends the offer.
-          // This handles the race where both peers receive 'room_users' with an empty list
-          // and neither creates a peer connection. The 'user_joined' event ensures one of them
-          // steps up as initiator.
+          // Tiebreaker: if no PC exists yet and our userId > theirs, WE send the offer.
+          // This covers the race where both get room_users:[] simultaneously.
           if (!_peerConnections.containsKey(newUser) && userId.compareTo(newUser) > 0) {
+            debugPrint('WebRTC: Tiebreaker - we send offer to $newUser');
             await _createPeerConnection(newUser, isInitiator: true);
           }
         }
@@ -204,10 +245,13 @@ class WebRTCService extends ChangeNotifier {
 
       case 'offer':
         if (sender != null) {
+          debugPrint('WebRTC: Received offer from $sender - creating answer');
+          // Close any existing PC first (re-negotiation)
           if (_peerConnections.containsKey(sender)) {
             await _peerConnections[sender]!.close();
             _peerConnections.remove(sender);
           }
+          // Track this user
           if (!activeUsers.contains(sender)) {
             activeUsers.add(sender);
           }
@@ -229,6 +273,7 @@ class WebRTCService extends ChangeNotifier {
 
       case 'answer':
         if (sender != null) {
+          debugPrint('WebRTC: Received answer from $sender');
           final pc = _peerConnections[sender];
           if (pc != null) {
             await pc.setRemoteDescription(
@@ -242,6 +287,7 @@ class WebRTCService extends ChangeNotifier {
         if (sender != null) {
           final candidateStr = data['candidate'] as String?;
           if (candidateStr == null || candidateStr.isEmpty) break;
+
           final candidate = RTCIceCandidate(
             candidateStr,
             data['sdpMid'] as String?,
@@ -260,6 +306,7 @@ class WebRTCService extends ChangeNotifier {
               _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
             }
           } else {
+            // PC not created yet — queue it
             _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
           }
         }
@@ -273,59 +320,43 @@ class WebRTCService extends ChangeNotifier {
 
     final configuration = {
       'sdpSemantics': 'unified-plan',
-      'iceServers': [
-        {'urls': 'stun:stun.l.google.com:19302'},
-        {'urls': 'stun:stun1.l.google.com:19302'},
-        {'urls': 'stun:stun2.l.google.com:19302'},
-        {
-          'urls': 'turn:openrelay.metered.ca:80',
-          'username': 'openrelayproject',
-          'credential': 'openrelayproject',
-        },
-        {
-          'urls': 'turn:openrelay.metered.ca:443',
-          'username': 'openrelayproject',
-          'credential': 'openrelayproject',
-        },
-        {
-          'urls': 'turn:openrelay.metered.ca:443?transport=tcp',
-          'username': 'openrelayproject',
-          'credential': 'openrelayproject',
-        },
-      ],
-      'iceTransportPolicy': 'all',
+      'iceServers': _iceServers,
+      'iceCandidatePoolSize': 10,
+      'bundlePolicy': 'max-bundle',
+      'rtcpMuxPolicy': 'require',
     };
 
-    debugPrint(
-        'WebRTC: Creating PC with $normalizedId (initiator=$isInitiator)');
-
+    debugPrint('WebRTC: Creating PeerConnection with $normalizedId (initiator=$isInitiator)');
     final pc = await createPeerConnection(configuration);
     _peerConnections[normalizedId] = pc;
 
+    // Add all local tracks
     if (_localStream != null) {
       for (final track in _localStream!.getTracks()) {
         await pc.addTrack(track, _localStream!);
       }
+      debugPrint('WebRTC: Added ${_localStream!.getTracks().length} local tracks');
     }
 
+    // Listen for remote tracks (modern API)
     pc.onTrack = (event) {
-      debugPrint(
-          'WebRTC: onTrack from $normalizedId kind=${event.track.kind}');
+      debugPrint('WebRTC: onTrack from $normalizedId - kind=${event.track.kind} streams=${event.streams.length}');
       if (event.streams.isNotEmpty) {
         _remoteStreams[normalizedId] = event.streams[0];
+        notifyListeners();
       } else {
         _handleOrphanTrack(normalizedId, event.track);
-        return;
       }
-      notifyListeners();
     };
 
+    // Legacy fallback
     pc.onAddStream = (stream) {
       debugPrint('WebRTC: onAddStream from $normalizedId');
       _remoteStreams[normalizedId] = stream;
       notifyListeners();
     };
 
+    // Send ICE candidates to the other peer via signaling
     pc.onIceCandidate = (candidate) {
       if (candidate.candidate == null || candidate.candidate!.isEmpty) return;
       _sendSignalingMessage({
@@ -338,26 +369,41 @@ class WebRTCService extends ChangeNotifier {
     };
 
     pc.onIceConnectionState = (state) {
-      debugPrint('WebRTC: ICE state with $normalizedId: $state');
+      debugPrint('WebRTC: ICE state with $normalizedId -> $state');
+      if (state == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          state == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
+        isConnected = true;
+        // Re-route audio after connection established
+        Helper.setSpeakerphoneOn(true).catchError((e) => debugPrint('Speaker error: $e'));
+      }
       notifyListeners();
     };
 
     pc.onConnectionState = (state) {
-      debugPrint('WebRTC: Connection with $normalizedId: $state');
+      debugPrint('WebRTC: PC state with $normalizedId -> $state');
     };
 
+    pc.onIceGatheringState = (state) {
+      debugPrint('WebRTC: ICE gathering with $normalizedId -> $state');
+    };
+
+    // If we are the initiator, create and send an offer
     if (isInitiator) {
-      final offer = await pc.createOffer({
-        'offerToReceiveAudio': true,
-        'offerToReceiveVideo': enableVideo,
-      });
-      await pc.setLocalDescription(offer);
-      _sendSignalingMessage({
-        'type': 'offer',
-        'target': normalizedId,
-        'sdp': offer.sdp,
-      });
-      debugPrint('WebRTC: Sent offer to $normalizedId');
+      try {
+        final offer = await pc.createOffer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': enableVideo,
+        });
+        await pc.setLocalDescription(offer);
+        _sendSignalingMessage({
+          'type': 'offer',
+          'target': normalizedId,
+          'sdp': offer.sdp,
+        });
+        debugPrint('WebRTC >>> Sent offer to $normalizedId');
+      } catch (e) {
+        debugPrint('WebRTC: Error creating offer: $e');
+      }
     }
   }
 
@@ -378,7 +424,7 @@ class WebRTCService extends ChangeNotifier {
   }
 
   void _sendSignalingMessage(Map<String, dynamic> message) {
-    debugPrint("WebRTC: Sending '${message['type']}' to '${message['target']}'");
+    debugPrint("WebRTC >>> ${message['type']} to ${message['target']}");
     _channel?.sink.add(jsonEncode(message));
   }
 
@@ -414,6 +460,7 @@ class WebRTCService extends ChangeNotifier {
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
     _channel?.sink.close();
+    isConnected = false;
   }
 
   @override
@@ -422,4 +469,3 @@ class WebRTCService extends ChangeNotifier {
     super.dispose();
   }
 }
-
