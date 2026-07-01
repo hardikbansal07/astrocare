@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     VIDEOSDK_API_KEY: str = "your_videosdk_api_key_here"
     VIDEOSDK_SECRET_KEY: str = "your_videosdk_secret_key_here"
 
+    # Metered.ca TURN Configuration
+    METERED_APP_NAME: str = "your_metered_app_name_here"
+    METERED_API_KEY: str = "your_metered_api_key_here"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

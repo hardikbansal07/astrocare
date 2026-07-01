@@ -1683,6 +1683,64 @@ def create_videosdk_room(token: str, db: Session = Depends(get_db)):
         # Fallback to mock room ID in case of API failure or lack of internet
         return {"roomId": f"mock-{str(uuid.uuid4())[:8]}", "warning": str(e)}
 
+# ----------------- Metered.ca ICE/TURN Server Endpoint -----------------
+
+@app.get("/api/v1/calls/ice-servers")
+def get_ice_servers(token: str, db: Session = Depends(get_db)):
+    user = get_current_user(token, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    app_name = getattr(settings, "METERED_APP_NAME", "your_metered_app_name_here")
+    api_key = getattr(settings, "METERED_API_KEY", "your_metered_api_key_here")
+
+    # If user has configured their own keys, fetch dynamically from their dashboard
+    if app_name != "your_metered_app_name_here" and api_key != "your_metered_api_key_here":
+        import urllib.request
+        import json
+        try:
+            url = f"https://{app_name}.metered.live/api/v1/turn/credentials?apiKey={api_key}"
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=5) as response:
+                return json.loads(response.read().decode())
+        except Exception as e:
+            print(f"Error fetching custom Metered ICE servers: {e}")
+
+    # Fallback/Default: generate credentials dynamically for staticauth.openrelay.metered.ca
+    # which is 100% free and requires zero signup or credit cards!
+    import hmac
+    import hashlib
+    import base64
+    import time
+
+    secret = "openrelayprojectsecret"
+    ttl = 86400  # valid for 24 hours
+    timestamp = int(time.time()) + ttl
+    turn_username = f"{timestamp}:{user.id}"
+
+    # HMAC-SHA1 signature of the username using openrelayprojectsecret
+    hmac_obj = hmac.new(
+        secret.encode('utf-8'),
+        turn_username.encode('utf-8'),
+        hashlib.sha1
+    )
+    turn_password = base64.b64encode(hmac_obj.digest()).decode('utf-8')
+
+    return [
+        {
+            "urls": [
+                "stun:staticauth.openrelay.metered.ca:80",
+                "stun:staticauth.openrelay.metered.ca:443",
+                "turn:staticauth.openrelay.metered.ca:80",
+                "turn:staticauth.openrelay.metered.ca:443",
+                "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
+                "turns:staticauth.openrelay.metered.ca:443?transport=tcp"
+            ],
+            "username": turn_username,
+            "credential": turn_password
+        }
+    ]
+
 # ----------------- WebRTC Voice Room Signaling -----------------
 
 class VoiceRoomManager:

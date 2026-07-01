@@ -39,30 +39,32 @@ class WebRTCService extends ChangeNotifier {
   WebRTCService({required this.channelId, this.enableVideo = false})
       : userId = (ApiService().currentUser?.id ??
                 DateTime.now().millisecondsSinceEpoch.toString())
-            .toLowerCase();
+            .toLowerCase();  List<dynamic> _customIceServers = [];
 
-  // Verified free TURN servers (no registration needed)
-  static List<Map<String, dynamic>> get _iceServers => [
-        // Google STUN — same network / simple NAT pe kaam karta hai
+  Future<void> connect() async {
+    connectionStatus = 'Configuring ICE...';
+    notifyListeners();
+
+    try {
+      final response = await ApiService().dio.get('/calls/ice-servers');
+      if (response.statusCode == 200 && response.data != null) {
+        _customIceServers = List<dynamic>.from(response.data);
+        debugPrint('WebRTC: Loaded custom ICE/TURN servers: $_customIceServers');
+      }
+    } catch (e) {
+      debugPrint('WebRTC: Error loading custom ICE/TURN servers: $e');
+    }
+
+    if (_customIceServers.isEmpty) {
+      _customIceServers = [
         {'urls': 'stun:stun.l.google.com:19302'},
         {'urls': 'stun:stun1.l.google.com:19302'},
         {'urls': 'stun:stun2.l.google.com:19302'},
         {'urls': 'stun:stun3.l.google.com:19302'},
         {'urls': 'stun:stun.cloudflare.com:3478'},
-        // openrelay TURN — different networks / mobile data pe
-        {
-          'urls': [
-            'turn:openrelay.metered.ca:80',
-            'turn:openrelay.metered.ca:443',
-            'turn:openrelay.metered.ca:443?transport=tcp',
-          ],
-          'username': 'openrelayproject',
-          'credential': 'openrelayproject',
-        },
       ];
+    }
 
-
-  Future<void> connect() async {
     connectionStatus = 'Getting microphone...';
     notifyListeners();
 
@@ -272,7 +274,7 @@ class WebRTCService extends ChangeNotifier {
     final nId = remoteUserId.toLowerCase();
     final config = {
       'sdpSemantics': 'unified-plan',
-      'iceServers': _iceServers,
+      'iceServers': _customIceServers,
       'iceCandidatePoolSize': 10,
       // Support all connection paths (host, STUN, TURN fallback)
       'iceTransportPolicy': 'all',
