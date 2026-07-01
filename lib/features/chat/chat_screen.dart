@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:videosdk/videosdk.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/websocket_service.dart';
-import '../../data/services/videosdk_service.dart';
+import '../../data/services/webrtc_service.dart';
 import '../../data/models/models.dart';
 
 // ─── Inline chat message model ────────────────────────────────────────────────
@@ -111,14 +111,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   StreamSubscription? _wsSubscription;
   StreamSubscription? _rawSubscription;
 
-  // --- VideoSDK Call States ---
+  // --- WebRTC Call States ---
   String _callState = 'idle'; // 'idle', 'ringing_out', 'ringing_in', 'connected'
   String _callType = 'voice'; // 'voice', 'video'
   String _callChannelId = '';
-  VideoSDKService? _webrtcService;
+  WebRTCService? _webrtcService;
   Timer? _callTimeoutTimer;
+  
+  final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
+  final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   VoidCallback? _webrtcListener;
-  VideoSDKService? get _videosdkService => _webrtcService;
 
   bool _isSendActive = false;
   bool _otherIsTyping = false;
@@ -137,6 +139,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _localRenderer.initialize();
+    _remoteRenderer.initialize();
     _controller.addListener(() {
       final hasText = _controller.text.trim().isNotEmpty;
       if (hasText != _isSendActive) {
@@ -398,54 +402,40 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     }
   }
 
-  void _initiateCall(String callType) async {
+  void _initiateCall(String callType) {
     if (_callState != 'idle') return;
     
     final currentUserId = ApiService().currentUser?.id ?? '0';
     final otherId = _otherUser?.id ?? '';
     if (otherId.isEmpty) return;
 
+    final idList = [currentUserId, otherId]..sort();
+    final channelId = 'call_${idList[0]}_${idList[1]}';
+
     setState(() {
       _callState = 'ringing_out';
       _callType = callType;
-      _callChannelId = 'loading';
+      _callChannelId = channelId;
     });
 
-    try {
-      final api = ApiService();
-      final roomResponse = await api.dio.post('/calls/create-room');
-      final roomId = roomResponse.data['roomId'] as String;
+    final payload = {
+      'receiver_id': otherId,
+      'call_event': 'invite',
+      'call_type': callType,
+      'channel_id': channelId,
+      'sender_name': ApiService().currentUser?.name ?? 'Someone',
+    };
+    
+    WebSocketService().sendRaw(payload);
 
-      if (!mounted) return;
-
-      setState(() {
-        _callChannelId = roomId;
-      });
-
-      final payload = {
-        'receiver_id': otherId,
-        'call_event': 'invite',
-        'call_type': callType,
-        'channel_id': roomId,
-        'sender_name': api.currentUser?.name ?? 'Someone',
-      };
-      
-      WebSocketService().sendRaw(payload);
-
-      // Start 30s ringing timeout
-      _callTimeoutTimer?.cancel();
-      _callTimeoutTimer = Timer(const Duration(seconds: 30), () {
-        if (_callState == 'ringing_out') {
-          _hangupCall();
-          _showSnack('No answer.');
-        }
-      });
-    } catch (e) {
-      if (mounted) {
-        _showSnack('Failed to create call room: $e');
-        _cleanupCallState();
+    // 30 seconds timeout
+    _callTimeoutTimer?.cancel();
+    _callTimeoutTimer = Timer(const Duration(seconds: 30), () {
+      if (_callState == 'ringing_out') {
+        _hangupCall();
+        _showSnack('No answer.');
       }
-    }
+    });
   }
 
   void _acceptCall() {
@@ -506,20 +496,37 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     // Request permissions for microphone/camera
     await [Permission.microphone, Permission.camera].request();
 
-    _webrtcService = VideoSDKService();
+    _webrtcService = WebRTCService(
+      channelId: _callChannelId, 
+      enableVideo: _callType == 'video'
+    );
 
     _webrtcListener = () {
       if (!mounted) return;
       setState(() {});
+        
+      // Attach local stream to renderer
+      if (_webrtcService!.localStream != null && _localRenderer.srcObject == null) {
+        _localRenderer.srcObject = _webrtcService!.localStream;
+      }
+      
+      // Attach remote stream — try exact UUID match first, then first available stream
+      // (The WebRTC service keys streams by the remote peer's userId token)
+      if (_remoteRenderer.srcObject == null) {
+        final otherId = _otherUser?.id ?? '';
+        final remoteStream = otherId.isNotEmpty
+            ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
+            : _webrtcService!.firstRemoteStream;
+        if (remoteStream != null) {
+          _remoteRenderer.srcObject = remoteStream;
+        }
+      }
     };
     
     _webrtcService!.addListener(_webrtcListener!);
 
     try {
-      await _webrtcService!.connect(
-        roomId: _callChannelId,
-        enableVideo: _callType == 'video',
-      );
+      await _webrtcService!.connect();
     } catch (e) {
       _showSnack('Failed to access camera/microphone: $e');
       _hangupCall();
@@ -535,6 +542,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     }
     _webrtcService?.dispose();
     _webrtcService = null;
+
+    _localRenderer.srcObject = null;
+    _remoteRenderer.srcObject = null;
 
     setState(() {
       _callState = 'idle';
@@ -570,6 +580,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     }
     _webrtcService?.dispose();
     WebSocketService().activeChatUserId = null;
+    try {
+      _localRenderer.dispose();
+      _remoteRenderer.dispose();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -808,11 +822,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     children: [
                       // Remote Stream (Full Screen)
                       Positioned.fill(
-                        child: (_videosdkService?.firstRemoteVideoStream ?? _videosdkService?.getRemoteVideoStream(_otherUser?.id ?? '')) != null
-                            ? RTCVideoView(
-                                (_videosdkService?.firstRemoteVideoStream ?? _videosdkService?.getRemoteVideoStream(_otherUser?.id ?? ''))!.renderer as RTCVideoRenderer,
-                                objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                              )
+                        child: _remoteRenderer.srcObject != null
+                            ? RTCVideoView(_remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
                             : Container(
                                 color: const Color(0xFF141414),
                                 child: const Center(
@@ -835,12 +846,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             color: Colors.black54,
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: _videosdkService?.localVideoStream != null
-                              ? RTCVideoView(
-                                  _videosdkService!.localVideoStream!.renderer as RTCVideoRenderer,
-                                  mirror: true,
-                                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                                )
+                          child: _localRenderer.srcObject != null
+                              ? RTCVideoView(_localRenderer, mirror: true, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
                               : const Center(
                                   child: Icon(Icons.videocam_off, color: Colors.white54, size: 24),
                                 ),
@@ -920,9 +927,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     height: 1,
                     child: Opacity(
                       opacity: 0.01,
-                      child: (_videosdkService?.firstRemoteVideoStream ?? _videosdkService?.getRemoteVideoStream(_otherUser?.id ?? '')) != null
-                          ? RTCVideoView((_videosdkService?.firstRemoteVideoStream ?? _videosdkService?.getRemoteVideoStream(_otherUser?.id ?? ''))!.renderer as RTCVideoRenderer)
-                          : const SizedBox(),
+                      child: RTCVideoView(_remoteRenderer),
                     ),
                   ),
                 const SizedBox(height: 32),
