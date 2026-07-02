@@ -22,11 +22,33 @@ class WebRTCService extends ChangeNotifier {
   final List<String> activeUsers = [];
   final Set<String> speakingUsers = {};
   bool isMuted = false;
+  bool isCameraEnabled = true;
+  bool isScreenSharing = false;
+  bool _isLeaving = false;
+  MediaStream? _screenStream;
+
   // Expose ICE state for UI feedback
   String connectionStatus = 'Connecting...';
   Timer? _audioLevelTimer;
 
   MediaStream? get localStream => _localStream;
+  MediaStream? get screenStream => _screenStream;
+
+  bool hasRemoteVideo(String remoteUserId) {
+    final stream = _remoteStreams[remoteUserId.toLowerCase()];
+    if (stream == null) return false;
+    return stream.getVideoTracks().isNotEmpty;
+  }
+
+  String? get activeScreenShareUser {
+    if (isScreenSharing) return userId;
+    for (final uid in activeUsers) {
+      if (hasRemoteVideo(uid)) {
+        return uid;
+      }
+    }
+    return null;
+  }
 
   MediaStream? get firstRemoteStream =>
       _remoteStreams.isNotEmpty ? _remoteStreams.values.first : null;
@@ -39,9 +61,11 @@ class WebRTCService extends ChangeNotifier {
   WebRTCService({required this.channelId, this.enableVideo = false})
       : userId = (ApiService().currentUser?.id ??
                 DateTime.now().millisecondsSinceEpoch.toString())
-            .toLowerCase();  List<dynamic> _customIceServers = [];
+            .toLowerCase();
+  List<dynamic> _customIceServers = [];
 
   Future<void> connect() async {
+    _isLeaving = false;
     connectionStatus = 'Configuring ICE...';
     notifyListeners();
 
@@ -104,6 +128,13 @@ class WebRTCService extends ChangeNotifier {
         ? ApiConstants.baseUrl.replaceFirst('https', 'wss')
         : ApiConstants.baseUrl.replaceFirst('http', 'ws');
     final wsUrl = '$wsBase/voice/$channelId?token=$userId';
+    _connectWebSocket(wsUrl);
+
+    _startAudioLevelPolling();
+  }
+
+  void _connectWebSocket(String wsUrl) {
+    if (_isLeaving) return;
     debugPrint('WebRTC: Connecting to $wsUrl');
     _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
 
@@ -114,16 +145,35 @@ class WebRTCService extends ChangeNotifier {
         debugPrint('Signaling error: $e');
       }
     }, onDone: () {
-      connectionStatus = 'Disconnected';
-      notifyListeners();
       debugPrint('WebRTC: WebSocket closed');
+      if (!_isLeaving) {
+        connectionStatus = 'Reconnecting...';
+        notifyListeners();
+        _reconnectSocket(wsUrl);
+      } else {
+        connectionStatus = 'Disconnected';
+        notifyListeners();
+      }
     }, onError: (error) {
-      connectionStatus = 'Server error';
-      notifyListeners();
       debugPrint('WebRTC: WebSocket error: $error');
+      if (!_isLeaving) {
+        connectionStatus = 'Reconnecting...';
+        notifyListeners();
+        _reconnectSocket(wsUrl);
+      } else {
+        connectionStatus = 'Server error';
+        notifyListeners();
+      }
     });
+  }
 
-    _startAudioLevelPolling();
+  void _reconnectSocket(String wsUrl) {
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!_isLeaving && (_channel == null || connectionStatus == 'Reconnecting...')) {
+        debugPrint('WebRTC: Attempting socket reconnect...');
+        _connectWebSocket(wsUrl);
+      }
+    });
   }
 
   void _startAudioLevelPolling() {
@@ -267,6 +317,24 @@ class WebRTCService extends ChangeNotifier {
           }
         }
         break;
+
+      case 'renegotiate_request':
+        if (sender != null) {
+          debugPrint('WebRTC: Got renegotiate_request from $sender');
+          final isInitiator = userId.compareTo(sender) > 0;
+          if (isInitiator) {
+            final pc = _peerConnections[sender];
+            if (pc != null) {
+              final offer = await pc.createOffer({
+                'offerToReceiveAudio': true,
+                'offerToReceiveVideo': true,
+              });
+              await pc.setLocalDescription(offer);
+              _sendSignal({'type': 'offer', 'target': sender, 'sdp': offer.sdp});
+            }
+          }
+        }
+        break;
     }
   }
 
@@ -325,6 +393,11 @@ class WebRTCService extends ChangeNotifier {
           break;
         case RTCIceConnectionState.RTCIceConnectionStateFailed:
           connectionStatus = 'Connection failed';
+          Future.delayed(const Duration(seconds: 2), () {
+            if (!_isLeaving && connectionStatus == 'Connection failed') {
+              restartIce(nId);
+            }
+          });
           break;
         case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
           connectionStatus = 'Disconnected';
@@ -370,6 +443,142 @@ class WebRTCService extends ChangeNotifier {
     _channel?.sink.add(jsonEncode(msg));
   }
 
+  Future<void> restartIce(String remoteUserId) async {
+    final nId = remoteUserId.toLowerCase();
+    final pc = _peerConnections[nId];
+    if (pc == null) return;
+    try {
+      debugPrint('WebRTC: Restarting ICE for $nId');
+      final isInitiator = userId.compareTo(nId) > 0;
+      if (isInitiator) {
+        final offer = await pc.createOffer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': true,
+          'iceRestart': true,
+        });
+        await pc.setLocalDescription(offer);
+        _sendSignal({'type': 'offer', 'target': nId, 'sdp': offer.sdp});
+      } else {
+        _sendSignal({'type': 'renegotiate_request', 'target': nId});
+      }
+    } catch (e) {
+      debugPrint('WebRTC: ICE restart error for $nId: $e');
+    }
+  }
+
+  Future<void> toggleScreenShare() async {
+    if (isScreenSharing) {
+      await _stopScreenShare();
+    } else {
+      await _startScreenShare();
+    }
+  }
+
+  Future<void> _startScreenShare() async {
+    try {
+      debugPrint('WebRTC: Accessing screen capture...');
+      _screenStream = await navigator.mediaDevices.getDisplayMedia({
+        'video': true,
+        'audio': false,
+      });
+
+      if (_screenStream == null || _screenStream!.getVideoTracks().isEmpty) {
+        return;
+      }
+
+      final screenTrack = _screenStream!.getVideoTracks().first;
+
+      screenTrack.onEnded = () {
+        _stopScreenShare();
+      };
+
+      for (final entry in _peerConnections.entries) {
+        final nId = entry.key;
+        final pc = entry.value;
+
+        final senders = await pc.getSenders();
+        RTCRtpSender? videoSender;
+        for (final sender in senders) {
+          if (sender.track?.kind == 'video') {
+            videoSender = sender;
+            break;
+          }
+        }
+
+        if (videoSender != null) {
+          await videoSender.replaceTrack(screenTrack);
+        } else {
+          await pc.addTrack(screenTrack, _screenStream!);
+          await _renegotiate(nId, pc);
+        }
+      }
+
+      isScreenSharing = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('WebRTC: Error starting screen share: $e');
+      _stopScreenShare();
+    }
+  }
+
+  Future<void> _stopScreenShare() async {
+    if (_screenStream != null) {
+      for (final track in _screenStream!.getTracks()) {
+        track.stop();
+      }
+      _screenStream = null;
+    }
+
+    final cameraTrack = (_localStream != null && _localStream!.getVideoTracks().isNotEmpty)
+        ? _localStream!.getVideoTracks().first
+        : null;
+
+    for (final entry in _peerConnections.entries) {
+      final nId = entry.key;
+      final pc = entry.value;
+
+      final senders = await pc.getSenders();
+      RTCRtpSender? videoSender;
+      for (final sender in senders) {
+        if (sender.track?.kind == 'video') {
+          videoSender = sender;
+          break;
+        }
+      }
+
+      if (videoSender != null) {
+        if (cameraTrack != null) {
+          cameraTrack.enabled = isCameraEnabled;
+          await videoSender.replaceTrack(cameraTrack);
+        } else {
+          await pc.removeTrack(videoSender);
+          await _renegotiate(nId, pc);
+        }
+      }
+    }
+
+    isScreenSharing = false;
+    notifyListeners();
+  }
+
+  Future<void> _renegotiate(String remoteUserId, RTCPeerConnection pc) async {
+    try {
+      final isInitiator = userId.compareTo(remoteUserId) > 0;
+      if (isInitiator) {
+        final offer = await pc.createOffer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': true,
+        });
+        await pc.setLocalDescription(offer);
+        _sendSignal({'type': 'offer', 'target': remoteUserId, 'sdp': offer.sdp});
+      } else {
+        _sendSignal({'type': 'renegotiate_request', 'target': remoteUserId});
+      }
+    } catch (e) {
+      debugPrint('WebRTC: Renegotiation error with $remoteUserId: $e');
+    }
+  }
+
   void toggleMute() {
     if (_localStream != null) {
       final tracks = _localStream!.getAudioTracks();
@@ -385,17 +594,28 @@ class WebRTCService extends ChangeNotifier {
     if (_localStream != null) {
       final tracks = _localStream!.getVideoTracks();
       if (tracks.isNotEmpty) {
-        tracks[0].enabled = !tracks[0].enabled;
+        isCameraEnabled = !isCameraEnabled;
+        tracks[0].enabled = isCameraEnabled;
         notifyListeners();
       }
     }
   }
 
   void leave() {
+    _isLeaving = true;
     _audioLevelTimer?.cancel();
+    
+    _screenStream?.getTracks().forEach((t) => t.stop());
+    _screenStream?.dispose();
+    _screenStream = null;
+
     _localStream?.getTracks().forEach((t) => t.stop());
     _localStream?.dispose();
-    for (final pc in _peerConnections.values) { pc.close(); }
+    _localStream = null;
+
+    for (final pc in _peerConnections.values) {
+      pc.close();
+    }
     _peerConnections.clear();
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
@@ -404,5 +624,8 @@ class WebRTCService extends ChangeNotifier {
   }
 
   @override
-  void dispose() { leave(); super.dispose(); }
+  void dispose() {
+    leave();
+    super.dispose();
+  }
 }

@@ -19,6 +19,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   bool _isDeafened = false;
   VoidCallback? _webrtcListener;
   final Map<String, RTCVideoRenderer> _remoteRenderers = {};
+  final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
 
   TextStyle _outfit(double size, FontWeight weight, Color color) =>
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
@@ -45,10 +46,20 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       return;
     }
 
+    await _localRenderer.initialize();
     _webRTC = WebRTCService(channelId: widget.roomName);
     
     _webrtcListener = () {
       if (mounted) {
+        // Update local screen sharing stream
+        if (_webRTC!.isScreenSharing) {
+          if (_webRTC!.screenStream != null && _localRenderer.srcObject != _webRTC!.screenStream) {
+            _localRenderer.srcObject = _webRTC!.screenStream;
+          }
+        } else {
+          _localRenderer.srcObject = null;
+        }
+
         _syncRemoteRenderers();
         setState(() {});
       }
@@ -129,6 +140,11 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     }
     _webRTC?.dispose();
     
+    _localRenderer.srcObject = null;
+    try {
+      _localRenderer.dispose();
+    } catch (_) {}
+
     for (final renderer in _remoteRenderers.values) {
       renderer.srcObject = null;
       try {
@@ -166,11 +182,12 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         ? const Center(child: CircularProgressIndicator()) 
         : Stack(
             children: [
-              // Invisible RTCVideoViews to play remote audio streams on mobile
+              // RTCVideoViews to play remote streams (audio, and video if they share screen)
               ..._remoteRenderers.entries.map((entry) {
+                final isSharing = _webRTC?.activeScreenShareUser == entry.key;
                 return SizedBox(
-                  width: 1,
-                  height: 1,
+                  width: isSharing ? 0.01 : 1,
+                  height: isSharing ? 0.01 : 1,
                   child: Opacity(
                     opacity: 0.01,
                     child: RTCVideoView(entry.value),
@@ -179,15 +196,18 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               }),
               Column(
                 children: [
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 20),
+                  if (_webRTC?.activeScreenShareUser != null) ...[
+                    _buildScreenShareViewport(_webRTC!.activeScreenShareUser!),
+                  ],
                   Expanded(
                     child: GridView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 20,
-                        mainAxisSpacing: 30,
-                        childAspectRatio: 0.8,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: _webRTC?.activeScreenShareUser != null ? 4 : 3,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: _webRTC?.activeScreenShareUser != null ? 0.95 : 0.8,
                       ),
                       itemCount: (_webRTC?.activeUsers.length ?? 0) + 1,
                       itemBuilder: (context, index) {
@@ -227,6 +247,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           onTap: () => _webRTC?.toggleMute(),
                         ),
                         _buildControlButton(
+                          icon: (_webRTC?.isScreenSharing ?? false) ? Icons.screen_share : Icons.stop_screen_share_outlined,
+                          label: (_webRTC?.isScreenSharing ?? false) ? 'Sharing' : 'Share Screen',
+                          isActive: (_webRTC?.isScreenSharing ?? false),
+                          onTap: () async {
+                            if (_webRTC != null) {
+                              await _webRTC!.toggleScreenShare();
+                              setState(() {});
+                            }
+                          },
+                        ),
+                        _buildControlButton(
                           icon: _isDeafened ? Icons.headset_off : Icons.headset,
                           label: _isDeafened ? 'Deafened' : 'Audio On',
                           isActive: !_isDeafened,
@@ -256,6 +287,60 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
             ],
           ),
+    );
+  }
+
+  Widget _buildScreenShareViewport(String screenShareUser) {
+    final isLocal = screenShareUser == _webRTC!.userId;
+    final renderer = isLocal ? _localRenderer : _remoteRenderers[screenShareUser];
+    
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      height: MediaQuery.of(context).size.height * 0.45,
+      decoration: BoxDecoration(
+        color: const Color(0xFF141414),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.3), width: 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          if (renderer != null && renderer.srcObject != null)
+            Positioned.fill(
+              child: RTCVideoView(
+                renderer,
+                objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+              ),
+            )
+          else
+            const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
+              ),
+            ),
+          Positioned(
+            bottom: 12,
+            left: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.6),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.screen_share, color: Color(0xFF10B981), size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    isLocal ? "You are sharing your screen" : "User ${screenShareUser.length > 4 ? screenShareUser.substring(0, 4) : screenShareUser} is sharing screen",
+                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

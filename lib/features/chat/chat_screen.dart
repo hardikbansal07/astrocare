@@ -505,21 +505,24 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (!mounted) return;
       setState(() {});
         
-      // Attach local stream to renderer
-      if (_webrtcService!.localStream != null && _localRenderer.srcObject == null) {
-        _localRenderer.srcObject = _webrtcService!.localStream;
+      // Attach local stream to renderer (dynamic camera vs screen sharing)
+      if (_webrtcService!.isScreenSharing) {
+        if (_webrtcService!.screenStream != null && _localRenderer.srcObject != _webrtcService!.screenStream) {
+          _localRenderer.srcObject = _webrtcService!.screenStream;
+        }
+      } else {
+        if (_webrtcService!.localStream != null && _localRenderer.srcObject != _webrtcService!.localStream) {
+          _localRenderer.srcObject = _webrtcService!.localStream;
+        }
       }
       
       // Attach remote stream — try exact UUID match first, then first available stream
-      // (The WebRTC service keys streams by the remote peer's userId token)
-      if (_remoteRenderer.srcObject == null) {
-        final otherId = _otherUser?.id ?? '';
-        final remoteStream = otherId.isNotEmpty
-            ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
-            : _webrtcService!.firstRemoteStream;
-        if (remoteStream != null) {
-          _remoteRenderer.srcObject = remoteStream;
-        }
+      final otherId = _otherUser?.id ?? '';
+      final remoteStream = otherId.isNotEmpty
+          ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
+          : _webrtcService!.firstRemoteStream;
+      if (remoteStream != null && remoteStream != _remoteRenderer.srcObject) {
+        _remoteRenderer.srcObject = remoteStream;
       }
     };
     
@@ -815,15 +818,20 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (_callState == 'connected' && _callType == 'video') ...[
-                // Video Call Screen
+              if (_callState == 'connected' && (_callType == 'video' || _webrtcService?.isScreenSharing == true || _webrtcService?.activeScreenShareUser != null)) ...[
+                // Video Call / Screen Share Screen
                 Expanded(
                   child: Stack(
                     children: [
-                      // Remote Stream (Full Screen)
+                      // Remote Stream (Full Screen / Contain if screen sharing)
                       Positioned.fill(
                         child: _remoteRenderer.srcObject != null
-                            ? RTCVideoView(_remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+                            ? RTCVideoView(
+                                _remoteRenderer,
+                                objectFit: (_webrtcService?.isScreenSharing == true || _webrtcService?.activeScreenShareUser != null)
+                                    ? RTCVideoViewObjectFit.RTCVideoViewObjectFitContain
+                                    : RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                              )
                             : Container(
                                 color: const Color(0xFF141414),
                                 child: const Center(
@@ -869,6 +877,19 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               onPressed: () {
                                 if (_webrtcService != null) {
                                   _webrtcService!.toggleMute();
+                                  setState(() {});
+                                }
+                              },
+                            ),
+                            const SizedBox(width: 32),
+                            // Screen share button
+                            _callRoundButton(
+                              icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
+                              color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : Colors.white24,
+                              iconColor: Colors.white,
+                              onPressed: () async {
+                                if (_webrtcService != null) {
+                                  await _webrtcService!.toggleScreenShare();
                                   setState(() {});
                                 }
                               },
@@ -991,6 +1012,19 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           onPressed: () {
                             if (_webrtcService != null) {
                               _webrtcService!.toggleMute();
+                              setState(() {});
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 32),
+                        // Screen share button
+                        _callRoundButton(
+                          icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
+                          color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : Colors.white24,
+                          iconColor: Colors.white,
+                          onPressed: () async {
+                            if (_webrtcService != null) {
+                              await _webrtcService!.toggleScreenShare();
                               setState(() {});
                             }
                           },
