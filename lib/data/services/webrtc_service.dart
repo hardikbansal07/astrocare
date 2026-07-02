@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -133,13 +134,7 @@ class WebRTCService extends ChangeNotifier {
     try {
       _localStream = await navigator.mediaDevices.getUserMedia({
         'audio': true,
-        'video': enableVideo
-            ? {
-                'facingMode': 'user',
-                'width': {'ideal': 640},
-                'height': {'ideal': 480},
-              }
-            : false,
+        'video': enableVideo,
       });
       debugPrint('WebRTC: Got local stream');
 
@@ -539,6 +534,9 @@ class WebRTCService extends ChangeNotifier {
   }
 
   Future<void> toggleScreenShare() async {
+    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      throw Exception('Screen sharing is only supported on Desktop Web browsers.');
+    }
     if (isScreenSharing) {
       await _stopScreenShare();
     } else {
