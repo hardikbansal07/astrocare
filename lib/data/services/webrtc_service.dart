@@ -87,11 +87,11 @@ class WebRTCService extends ChangeNotifier {
                 final urlStr = u.toString();
                 if (urlStr.startsWith('stun:')) {
                   sanitized.add({
-                    'urls': urlStr,
+                    'urls': [urlStr],
                   });
                 } else if (urlStr.startsWith('turn:') || urlStr.startsWith('turns:')) {
                   sanitized.add({
-                    'urls': urlStr,
+                    'urls': [urlStr],
                     'username': username,
                     'credential': credential,
                   });
@@ -99,10 +99,10 @@ class WebRTCService extends ChangeNotifier {
               }
             } else if (urls is String) {
               if (urls.startsWith('stun:')) {
-                sanitized.add({'urls': urls});
+                sanitized.add({'urls': [urls]});
               } else {
                 sanitized.add({
-                  'urls': urls,
+                  'urls': [urls],
                   'username': username,
                   'credential': credential,
                 });
