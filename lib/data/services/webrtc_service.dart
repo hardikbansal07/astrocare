@@ -405,8 +405,15 @@ class WebRTCService extends ChangeNotifier {
       'iceTransportPolicy': 'all',
     };
 
+    final constraints = {
+      'mandatory': {},
+      'optional': [
+        {'DtlsSrtpKeyAgreement': true},
+      ],
+    };
+
     debugPrint('WebRTC: Creating PC with $nId (initiator=$isInitiator)');
-    final pc = await createPeerConnection(config);
+    final pc = await createPeerConnection(config, constraints);
     _peerConnections[nId] = pc;
 
     if (_localStream != null) {
