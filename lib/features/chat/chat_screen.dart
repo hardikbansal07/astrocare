@@ -1078,120 +1078,110 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   // ── Custom AppBar ──────────────────────────────────────────────────────────
   PreferredSizeWidget _buildAppBar() {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(64),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          border: Border(
-            bottom: BorderSide(color: AppColors.divider, width: 0.8),
+    return AppBar(
+      backgroundColor: AppColors.background,
+      elevation: 0,
+      titleSpacing: 0,
+      leadingWidth: 46,
+      leading: _IconBtn(
+        icon: Icons.arrow_back_ios_new_rounded,
+        size: 20,
+        onTap: () => Navigator.maybePop(context),
+      ),
+      shape: const Border(
+        bottom: BorderSide(color: AppColors.divider, width: 0.8),
+      ),
+      title: Row(
+        children: [
+          _GradientAvatar(
+            initial: _otherUser?.name.isNotEmpty == true ? _otherUser!.name[0] : 'U',
+            size: 40,
           ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Back
-                _IconBtn(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 20,
-                  onTap: () => Navigator.maybePop(context),
+                Text(
+                  _otherUser?.name ?? 'User',
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0.1,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 2),
-
-                // Avatar
-                _GradientAvatar(initial: _otherUser?.name.isNotEmpty == true ? _otherUser!.name[0] : 'U', size: 40),
-                const SizedBox(width: 10),
-
-                // Name + status
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 2),
+                if (_otherIsTyping)
+                  Row(
                     children: [
                       Text(
-                        _otherUser?.name ?? 'User',
+                        'typing',
                         style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                          letterSpacing: 0.1,
+                          fontSize: 12,
+                          color: AppColors.accentPurple,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      if (_otherIsTyping)
-                        Row(
-                          children: [
-                            Text(
-                              'typing',
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                color: AppColors.accentPurple,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const _TypingDots(),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: (_otherUser?.isOnline ?? false)
-                                    ? AppColors.onlineGreen
-                                    : Colors.grey,
-                                shape: BoxShape.circle,
-                                boxShadow: (_otherUser?.isOnline ?? false)
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.onlineGreen.withOpacity(0.55),
-                                          blurRadius: 6,
-                                          spreadRadius: 1,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              (_otherUser?.isOnline ?? false) ? 'online' : 'offline',
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                color: (_otherUser?.isOnline ?? false)
-                                    ? AppColors.onlineGreen
-                                    : Colors.grey,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 4),
+                      const _TypingDots(),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: (_otherUser?.isOnline ?? false)
+                              ? AppColors.onlineGreen
+                              : Colors.grey,
+                          shape: BoxShape.circle,
+                          boxShadow: (_otherUser?.isOnline ?? false)
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.onlineGreen.withOpacity(0.55),
+                                    blurRadius: 6,
+                                    spreadRadius: 1,
+                                  ),
+                                ]
+                              : null,
                         ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        (_otherUser?.isOnline ?? false) ? 'online' : 'offline',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: (_otherUser?.isOnline ?? false)
+                              ? AppColors.onlineGreen
+                              : Colors.grey,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                     ],
                   ),
-                ),
-
-                // Phone
-                _IconBtn(
-                  icon: Icons.call_outlined,
-                  size: 22,
-                  onTap: () => _initiateCall('voice'),
-                ),
-                // Video
-                _IconBtn(
-                  icon: Icons.videocam_outlined,
-                  size: 24,
-                  onTap: () => _initiateCall('video'),
-                ),
-                const SizedBox(width: 4),
               ],
             ),
           ),
-        ),
+        ],
       ),
+      actions: [
+        _IconBtn(
+          icon: Icons.call_outlined,
+          size: 22,
+          onTap: () => _initiateCall('voice'),
+        ),
+        _IconBtn(
+          icon: Icons.videocam_outlined,
+          size: 24,
+          onTap: () => _initiateCall('video'),
+        ),
+        const SizedBox(width: 8),
+      ],
     );
   }
 

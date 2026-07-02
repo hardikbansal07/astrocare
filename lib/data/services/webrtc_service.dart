@@ -30,6 +30,7 @@ class WebRTCService extends ChangeNotifier {
   // Expose ICE state for UI feedback
   String connectionStatus = 'Connecting...';
   Timer? _audioLevelTimer;
+  Timer? _heartbeatTimer;
 
   MediaStream? get localStream => _localStream;
   MediaStream? get screenStream => _screenStream;
@@ -173,15 +174,21 @@ class WebRTCService extends ChangeNotifier {
     if (_isLeaving) return;
     debugPrint('WebRTC: Connecting to $wsUrl');
     _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+    _startHeartbeat(wsUrl);
 
     _channel?.stream.listen((message) {
       try {
-        _handleSignalingMessage(jsonDecode(message as String));
+        final data = jsonDecode(message as String);
+        if (data['type'] == 'ping') {
+          return; // Ignore heartbeat responses
+        }
+        _handleSignalingMessage(data);
       } catch (e) {
         debugPrint('Signaling error: $e');
       }
     }, onDone: () {
       debugPrint('WebRTC: WebSocket closed');
+      _heartbeatTimer?.cancel();
       if (!_isLeaving) {
         connectionStatus = 'Reconnecting...';
         notifyListeners();
@@ -192,6 +199,7 @@ class WebRTCService extends ChangeNotifier {
       }
     }, onError: (error) {
       debugPrint('WebRTC: WebSocket error: $error');
+      _heartbeatTimer?.cancel();
       if (!_isLeaving) {
         connectionStatus = 'Reconnecting...';
         notifyListeners();
@@ -203,7 +211,20 @@ class WebRTCService extends ChangeNotifier {
     });
   }
 
+  void _startHeartbeat(String wsUrl) {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (timer) {
+      if (!_isLeaving && _channel != null) {
+        try {
+          debugPrint('WebRTC: Sending heartbeat ping');
+          _channel!.sink.add(jsonEncode({'type': 'ping'}));
+        } catch (_) {}
+      }
+    });
+  }
+
   void _reconnectSocket(String wsUrl) {
+    _heartbeatTimer?.cancel();
     Future.delayed(const Duration(seconds: 3), () {
       if (!_isLeaving && (_channel == null || connectionStatus == 'Reconnecting...')) {
         debugPrint('WebRTC: Attempting socket reconnect...');
@@ -656,6 +677,7 @@ class WebRTCService extends ChangeNotifier {
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
     _remoteDescriptionSet.clear();
+    _heartbeatTimer?.cancel();
     _channel?.sink.close();
   }
 

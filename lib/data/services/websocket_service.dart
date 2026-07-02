@@ -12,6 +12,7 @@ class WebSocketService {
   WebSocketService._internal();
 
   WebSocketChannel? _channel;
+  Timer? _heartbeatTimer;
   final StreamController<MessageModel> _messageStreamController =
       StreamController<MessageModel>.broadcast();
   final StreamController<Map<String, dynamic>> _rawStreamController =
@@ -34,6 +35,7 @@ class WebSocketService {
     try {
       _channel = WebSocketChannel.connect(Uri.parse(wsUriStr));
       _isConnected = true;
+      _startHeartbeat();
 
       _channel!.stream.listen(
         (data) {
@@ -45,6 +47,10 @@ class WebSocketService {
 
             if (parsedData['call_event'] != null) {
               return; // Bypass MessageModel mapping for call signaling
+            }
+
+            if (parsedData['type'] == 'ping') {
+              return; // Ignore ping messages
             }
 
             final message = MessageModel(
@@ -79,8 +85,22 @@ class WebSocketService {
     }
   }
 
+  // Heartbeat to prevent Render from killing connection due to 55s inactivity
+  void _startHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (timer) {
+      if (_isConnected && _channel != null) {
+        try {
+          debugPrint('WebSocket: Sending heartbeat ping');
+          _channel!.sink.add(jsonEncode({'type': 'ping', 'receiver_id': 'ping'}));
+        } catch (_) {}
+      }
+    });
+  }
+
   // Reconnection logic
   void _reconnect(String userId) {
+    _heartbeatTimer?.cancel();
     Future.delayed(const Duration(seconds: 5), () {
       if (!_isConnected) {
         debugPrint('Attempting to reconnect WebSocket...');
@@ -117,6 +137,7 @@ class WebSocketService {
 
   // Disconnect WebSocket
   void disconnect() {
+    _heartbeatTimer?.cancel();
     _channel?.sink.close();
     _channel = null;
     _isConnected = false;

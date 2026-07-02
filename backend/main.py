@@ -814,6 +814,10 @@ async def websocket_gateway(websocket: WebSocket, user_id: uuid.UUID):
             payload = json.loads(data)
 
             # Expected payload format: {"receiver_id": "uuid", "content": "text"}
+            if payload.get("type") == "ping":
+                await websocket.send_text(json.dumps({"type": "ping", "status": "pong"}))
+                continue
+
             receiver_id_str = payload.get("receiver_id")
             if not receiver_id_str:
                 continue
@@ -1809,6 +1813,10 @@ async def voice_websocket_endpoint(websocket: WebSocket, channel_id: str, token:
             message = json.loads(data)
             
             # WebRTC Signaling Messages: offer, answer, ice_candidate
+            if message.get("type") == "ping":
+                await websocket.send_text(json.dumps({"type": "ping", "status": "pong"}))
+                continue
+
             target = message.get("target")
             
             if target:
