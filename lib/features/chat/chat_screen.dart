@@ -509,23 +509,20 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       if (!mounted) return;
       setState(() {});
         
-      // Attach local stream to renderer (dynamic camera vs screen sharing)
-      if (_webrtcService!.isScreenSharing) {
-        if (_webrtcService!.screenStream != null && _localRenderer.srcObject != _webrtcService!.screenStream) {
-          _localRenderer.srcObject = _webrtcService!.screenStream;
-        }
-      } else {
-        if (_webrtcService!.localStream != null && _localRenderer.srcObject != _webrtcService!.localStream) {
-          _localRenderer.srcObject = _webrtcService!.localStream;
-        }
+      // Force-reset local stream renderer to prevent native texture freezing
+      final currentLocalSource = _webrtcService!.isScreenSharing ? _webrtcService!.screenStream : _webrtcService!.localStream;
+      if (_localRenderer.srcObject != currentLocalSource) {
+        _localRenderer.srcObject = null;
+        _localRenderer.srcObject = currentLocalSource;
       }
       
-      // Attach remote stream — try exact UUID match first, then first available stream
+      // Force-reset remote stream renderer to prevent native texture freezing
       final otherId = _otherUser?.id ?? '';
       final remoteStream = otherId.isNotEmpty
           ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
           : _webrtcService!.firstRemoteStream;
-      if (remoteStream != null && remoteStream != _remoteRenderer.srcObject) {
+      if (_remoteRenderer.srcObject != remoteStream) {
+        _remoteRenderer.srcObject = null;
         _remoteRenderer.srcObject = remoteStream;
       }
     };
@@ -1016,6 +1013,19 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           onPressed: () {
                             if (_webrtcService != null) {
                               _webrtcService!.toggleMute();
+                              setState(() {});
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 32),
+                        // Speaker toggle button
+                        _callRoundButton(
+                          icon: _webrtcService?.isSpeakerphoneOn == true ? Icons.volume_up : Icons.volume_down,
+                          color: _webrtcService?.isSpeakerphoneOn == true ? const Color(0xFFF59E0B) : Colors.white24,
+                          iconColor: Colors.white,
+                          onPressed: () {
+                            if (_webrtcService != null) {
+                              _webrtcService!.toggleSpeakerphone();
                               setState(() {});
                             }
                           },

@@ -31,6 +31,7 @@ class WebRTCService extends ChangeNotifier {
   String connectionStatus = 'Connecting...';
   Timer? _audioLevelTimer;
   Timer? _heartbeatTimer;
+  bool isSpeakerphoneOn = false;
 
   MediaStream? get localStream => _localStream;
   MediaStream? get screenStream => _screenStream;
@@ -142,8 +143,9 @@ class WebRTCService extends ChangeNotifier {
       });
       debugPrint('WebRTC: Got local stream');
 
+      isSpeakerphoneOn = enableVideo;
       try {
-        await Helper.setSpeakerphoneOn(true);
+        await Helper.setSpeakerphoneOn(isSpeakerphoneOn);
       } catch (e) {
         debugPrint('Speaker error: $e');
       }
@@ -441,7 +443,13 @@ class WebRTCService extends ChangeNotifier {
 
     pc.onIceCandidate = (c) {
       if (c.candidate == null || c.candidate!.isEmpty) return;
-      _sendSignal({'type': 'ice_candidate', 'target': nId, 'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
+      final cand = c.candidate!;
+      // Filter out local IPv6 and MDNS .local candidates to avoid connection timeouts on same Wi-Fi
+      if (cand.contains('::') || cand.contains('.local')) {
+        debugPrint('WebRTC: Filtering out candidate: $cand');
+        return;
+      }
+      _sendSignal({'type': 'ice_candidate', 'target': nId, 'candidate': cand, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
     };
 
     pc.onIceConnectionState = (state) {
@@ -453,7 +461,7 @@ class WebRTCService extends ChangeNotifier {
         case RTCIceConnectionState.RTCIceConnectionStateConnected:
         case RTCIceConnectionState.RTCIceConnectionStateCompleted:
           connectionStatus = 'Connected ✓';
-          Helper.setSpeakerphoneOn(true).catchError((_) {});
+          Helper.setSpeakerphoneOn(isSpeakerphoneOn).catchError((_) {});
           break;
         case RTCIceConnectionState.RTCIceConnectionStateFailed:
           connectionStatus = 'Connection failed';
@@ -651,6 +659,16 @@ class WebRTCService extends ChangeNotifier {
         tracks[0].enabled = !isMuted;
         notifyListeners();
       }
+    }
+  }
+
+  void toggleSpeakerphone() async {
+    try {
+      isSpeakerphoneOn = !isSpeakerphoneOn;
+      await Helper.setSpeakerphoneOn(isSpeakerphoneOn);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error toggling speakerphone: $e');
     }
   }
 
