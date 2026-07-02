@@ -1038,8 +1038,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           iconColor: Colors.white,
                           onPressed: () async {
                             if (_webrtcService != null) {
-                              await _webrtcService!.toggleScreenShare();
-                              setState(() {});
+                              try {
+                                await _webrtcService!.toggleScreenShare();
+                                setState(() {});
+                              } catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed to share screen: ${e.toString().replaceAll('Exception: ', '')}'),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
                             }
                           },
                         ),

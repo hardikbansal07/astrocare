@@ -83,20 +83,19 @@ class WebRTCService extends ChangeNotifier {
             final username = server['username'];
             final credential = server['credential'];
             if (urls is List) {
-              final stunUrls = urls.where((url) => url.toString().startsWith('stun:')).toList();
-              final turnUrls = urls.where((url) => url.toString().startsWith('turn:') || url.toString().startsWith('turns:')).toList();
-              
-              if (stunUrls.isNotEmpty) {
-                sanitized.add({
-                  'urls': stunUrls,
-                });
-              }
-              if (turnUrls.isNotEmpty) {
-                sanitized.add({
-                  'urls': turnUrls,
-                  'username': username,
-                  'credential': credential,
-                });
+              for (final u in urls) {
+                final urlStr = u.toString();
+                if (urlStr.startsWith('stun:')) {
+                  sanitized.add({
+                    'urls': urlStr,
+                  });
+                } else if (urlStr.startsWith('turn:') || urlStr.startsWith('turns:')) {
+                  sanitized.add({
+                    'urls': urlStr,
+                    'username': username,
+                    'credential': credential,
+                  });
+                }
               }
             } else if (urls is String) {
               if (urls.startsWith('stun:')) {
@@ -394,6 +393,22 @@ class WebRTCService extends ChangeNotifier {
 
   Future<void> _createPeerConnection(String remoteUserId, {required bool isInitiator}) async {
     final nId = remoteUserId.toLowerCase();
+    
+    // Clean up any existing peer connection for this user first
+    if (_peerConnections.containsKey(nId)) {
+      debugPrint('WebRTC: Cleaning up existing PC for $nId before creating new one');
+      try {
+        await _peerConnections[nId]!.close();
+        await _peerConnections[nId]!.dispose();
+      } catch (e) {
+        debugPrint('Error cleaning up existing PC: $e');
+      }
+      _peerConnections.remove(nId);
+      _remoteStreams.remove(nId);
+      _remoteDescriptionSet.remove(nId);
+      _queuedIceCandidates.remove(nId);
+    }
+
     final config = {
       'sdpSemantics': 'unified-plan',
       'iceServers': _customIceServers,

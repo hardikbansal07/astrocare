@@ -252,8 +252,17 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                           isActive: (_webRTC?.isScreenSharing ?? false),
                           onTap: () async {
                             if (_webRTC != null) {
-                              await _webRTC!.toggleScreenShare();
-                              setState(() {});
+                              try {
+                                await _webRTC!.toggleScreenShare();
+                                setState(() {});
+                              } catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed to share screen: ${e.toString().replaceAll('Exception: ', '')}'),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
                             }
                           },
                         ),
