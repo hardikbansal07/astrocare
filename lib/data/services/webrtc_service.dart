@@ -131,11 +131,7 @@ class WebRTCService extends ChangeNotifier {
 
     try {
       _localStream = await navigator.mediaDevices.getUserMedia({
-        'audio': {
-          'echoCancellation': true,
-          'noiseSuppression': true,
-          'autoGainControl': true,
-        },
+        'audio': true,
         'video': enableVideo
             ? {
                 'facingMode': 'user',
@@ -278,120 +274,124 @@ class WebRTCService extends ChangeNotifier {
   }
 
   void _handleSignalingMessage(Map<String, dynamic> data) async {
-    final type = data['type'] as String?;
-    final sender = (data['sender'] as String?)?.toLowerCase();
-    debugPrint('WebRTC <<< $type from $sender');
+    try {
+      final type = data['type'] as String?;
+      final sender = (data['sender'] as String?)?.toLowerCase();
+      debugPrint('WebRTC <<< $type from $sender');
 
-    switch (type) {
-      case 'room_users':
-        final users = List<String>.from(data['users'] ?? []).map((u) => u.toLowerCase()).toList();
-        debugPrint('WebRTC: Existing users in room: $users');
-        for (final u in users) { if (!activeUsers.contains(u)) activeUsers.add(u); }
-        notifyListeners();
-        for (final u in users) {
-          final isInitiator = userId.compareTo(u) > 0;
-          debugPrint('WebRTC: room_users - setting up peer connection with $u (isInitiator: $isInitiator)');
-          await _createPeerConnection(u, isInitiator: isInitiator);
-        }
-        break;
-
-      case 'user_joined':
-        final newUser = (data['user_id'] as String?)?.toLowerCase();
-        if (newUser != null && !activeUsers.contains(newUser)) {
-          activeUsers.add(newUser);
+      switch (type) {
+        case 'room_users':
+          final users = List<String>.from(data['users'] ?? []).map((u) => u.toLowerCase()).toList();
+          debugPrint('WebRTC: Existing users in room: $users');
+          for (final u in users) { if (!activeUsers.contains(u)) activeUsers.add(u); }
           notifyListeners();
-          if (!_peerConnections.containsKey(newUser)) {
-            final isInitiator = userId.compareTo(newUser) > 0;
-            debugPrint('WebRTC: user_joined - setting up peer connection with $newUser (isInitiator: $isInitiator)');
-            await _createPeerConnection(newUser, isInitiator: isInitiator);
+          for (final u in users) {
+            final isInitiator = userId.compareTo(u) > 0;
+            debugPrint('WebRTC: room_users - setting up peer connection with $u (isInitiator: $isInitiator)');
+            await _createPeerConnection(u, isInitiator: isInitiator);
           }
-        }
-        break;
+          break;
 
-      case 'user_left':
-        final leftUser = (data['user_id'] as String?)?.toLowerCase();
-        if (leftUser != null) {
-          activeUsers.remove(leftUser);
-          await _peerConnections[leftUser]?.close();
-          _peerConnections.remove(leftUser);
-          _remoteStreams.remove(leftUser);
-          _queuedIceCandidates.remove(leftUser);
-          _remoteDescriptionSet.remove(leftUser);
-          connectionStatus = 'Other user left';
-          notifyListeners();
-        }
-        break;
-
-      case 'offer':
-        if (sender != null) {
-          debugPrint('WebRTC: Got offer from $sender');
-          if (_peerConnections.containsKey(sender)) {
-            await _peerConnections[sender]!.close();
-            _peerConnections.remove(sender);
-            _remoteDescriptionSet.remove(sender);
+        case 'user_joined':
+          final newUser = (data['user_id'] as String?)?.toLowerCase();
+          if (newUser != null && !activeUsers.contains(newUser)) {
+            activeUsers.add(newUser);
+            notifyListeners();
+            if (!_peerConnections.containsKey(newUser)) {
+              final isInitiator = userId.compareTo(newUser) > 0;
+              debugPrint('WebRTC: user_joined - setting up peer connection with $newUser (isInitiator: $isInitiator)');
+              await _createPeerConnection(newUser, isInitiator: isInitiator);
+            }
           }
-          if (!activeUsers.contains(sender)) activeUsers.add(sender);
-          await _createPeerConnection(sender, isInitiator: false);
-          final pc = _peerConnections[sender]!;
-          await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'offer'));
-          _remoteDescriptionSet[sender] = true;
-          await _processQueuedCandidates(sender, pc);
-          final answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          _sendSignal({'type': 'answer', 'target': sender, 'sdp': answer.sdp});
-          debugPrint('WebRTC: Sent answer to $sender');
-        }
-        break;
+          break;
 
-      case 'answer':
-        if (sender != null) {
-          debugPrint('WebRTC: Got answer from $sender');
-          final pc = _peerConnections[sender];
-          if (pc != null) {
-            await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'answer'));
+        case 'user_left':
+          final leftUser = (data['user_id'] as String?)?.toLowerCase();
+          if (leftUser != null) {
+            activeUsers.remove(leftUser);
+            await _peerConnections[leftUser]?.close();
+            _peerConnections.remove(leftUser);
+            _remoteStreams.remove(leftUser);
+            _queuedIceCandidates.remove(leftUser);
+            _remoteDescriptionSet.remove(leftUser);
+            connectionStatus = 'Other user left';
+            notifyListeners();
+          }
+          break;
+
+        case 'offer':
+          if (sender != null) {
+            debugPrint('WebRTC: Got offer from $sender');
+            if (_peerConnections.containsKey(sender)) {
+              await _peerConnections[sender]!.close();
+              _peerConnections.remove(sender);
+              _remoteDescriptionSet.remove(sender);
+            }
+            if (!activeUsers.contains(sender)) activeUsers.add(sender);
+            await _createPeerConnection(sender, isInitiator: false);
+            final pc = _peerConnections[sender]!;
+            await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'offer'));
             _remoteDescriptionSet[sender] = true;
             await _processQueuedCandidates(sender, pc);
+            final answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            _sendSignal({'type': 'answer', 'target': sender, 'sdp': answer.sdp});
+            debugPrint('WebRTC: Sent answer to $sender');
           }
-        }
-        break;
+          break;
 
-      case 'ice_candidate':
-        if (sender != null) {
-          final cStr = data['candidate'] as String?;
-          if (cStr == null || cStr.isEmpty) break;
-          final candidate = RTCIceCandidate(cStr, data['sdpMid'] as String?, data['sdpMLineIndex'] as int?);
-          final pc = _peerConnections[sender];
-          if (pc != null && _remoteDescriptionSet[sender] == true) {
-            try {
-              await pc.addCandidate(candidate);
-              debugPrint('WebRTC: Added ICE candidate from $sender successfully');
-            } catch (e) {
-              debugPrint('ICE add error from $sender: $e');
-            }
-          } else {
-            debugPrint('WebRTC: Queueing ICE candidate from $sender (remote desc not set yet)');
-            _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
-          }
-        }
-        break;
-
-      case 'renegotiate_request':
-        if (sender != null) {
-          debugPrint('WebRTC: Got renegotiate_request from $sender');
-          final isInitiator = userId.compareTo(sender) > 0;
-          if (isInitiator) {
+        case 'answer':
+          if (sender != null) {
+            debugPrint('WebRTC: Got answer from $sender');
             final pc = _peerConnections[sender];
             if (pc != null) {
-              final offer = await pc.createOffer({
-                'offerToReceiveAudio': true,
-                'offerToReceiveVideo': true,
-              });
-              await pc.setLocalDescription(offer);
-              _sendSignal({'type': 'offer', 'target': sender, 'sdp': offer.sdp});
+              await pc.setRemoteDescription(RTCSessionDescription(data['sdp'] as String?, 'answer'));
+              _remoteDescriptionSet[sender] = true;
+              await _processQueuedCandidates(sender, pc);
             }
           }
-        }
-        break;
+          break;
+
+        case 'ice_candidate':
+          if (sender != null) {
+            final cStr = data['candidate'] as String?;
+            if (cStr == null || cStr.isEmpty) break;
+            final candidate = RTCIceCandidate(cStr, data['sdpMid'] as String?, data['sdpMLineIndex'] as int?);
+            final pc = _peerConnections[sender];
+            if (pc != null && _remoteDescriptionSet[sender] == true) {
+              try {
+                await pc.addCandidate(candidate);
+                debugPrint('WebRTC: Added ICE candidate from $sender successfully');
+              } catch (e) {
+                debugPrint('ICE add error from $sender: $e');
+              }
+            } else {
+              debugPrint('WebRTC: Queueing ICE candidate from $sender (remote desc not set yet)');
+              _queuedIceCandidates.putIfAbsent(sender, () => []).add(candidate);
+            }
+          }
+          break;
+
+        case 'renegotiate_request':
+          if (sender != null) {
+            debugPrint('WebRTC: Got renegotiate_request from $sender');
+            final isInitiator = userId.compareTo(sender) > 0;
+            if (isInitiator) {
+              final pc = _peerConnections[sender];
+              if (pc != null) {
+                final offer = await pc.createOffer({
+                  'offerToReceiveAudio': true,
+                  'offerToReceiveVideo': true,
+                });
+                await pc.setLocalDescription(offer);
+                _sendSignal({'type': 'offer', 'target': sender, 'sdp': offer.sdp});
+              }
+            }
+          }
+          break;
+      }
+    } catch (e, stackTrace) {
+      debugPrint('WebRTC: Error handling signaling message: $e\n$stackTrace');
     }
   }
 
