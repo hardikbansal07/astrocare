@@ -493,8 +493,12 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       _callState = 'connected';
     });
 
-    // Request permissions for microphone/camera
-    await [Permission.microphone, Permission.camera].request();
+    // Request permissions for microphone/camera based on call type
+    if (_callType == 'video') {
+      await [Permission.microphone, Permission.camera].request();
+    } else {
+      await Permission.microphone.request();
+    }
 
     _webrtcService = WebRTCService(
       channelId: _callChannelId, 

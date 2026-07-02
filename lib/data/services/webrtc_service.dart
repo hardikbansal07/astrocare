@@ -72,8 +72,44 @@ class WebRTCService extends ChangeNotifier {
     try {
       final response = await ApiService().dio.get('/calls/ice-servers');
       if (response.statusCode == 200 && response.data != null) {
-        _customIceServers = List<dynamic>.from(response.data);
-        debugPrint('WebRTC: Loaded custom ICE/TURN servers: $_customIceServers');
+        final rawServers = List<dynamic>.from(response.data);
+        final List<Map<String, dynamic>> sanitized = [];
+        for (var server in rawServers) {
+          if (server is Map) {
+            final urls = server['urls'];
+            final username = server['username'];
+            final credential = server['credential'];
+            if (urls is List) {
+              final stunUrls = urls.where((url) => url.toString().startsWith('stun:')).toList();
+              final turnUrls = urls.where((url) => url.toString().startsWith('turn:') || url.toString().startsWith('turns:')).toList();
+              
+              if (stunUrls.isNotEmpty) {
+                sanitized.add({
+                  'urls': stunUrls,
+                });
+              }
+              if (turnUrls.isNotEmpty) {
+                sanitized.add({
+                  'urls': turnUrls,
+                  'username': username,
+                  'credential': credential,
+                });
+              }
+            } else if (urls is String) {
+              if (urls.startsWith('stun:')) {
+                sanitized.add({'urls': urls});
+              } else {
+                sanitized.add({
+                  'urls': urls,
+                  'username': username,
+                  'credential': credential,
+                });
+              }
+            }
+          }
+        }
+        _customIceServers = sanitized;
+        debugPrint('WebRTC: Loaded and sanitized custom ICE/TURN servers: $_customIceServers');
       }
     } catch (e) {
       debugPrint('WebRTC: Error loading custom ICE/TURN servers: $e');
