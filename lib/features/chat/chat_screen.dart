@@ -121,6 +121,9 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
   final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   VoidCallback? _webrtcListener;
+  bool _lastRemoteScreenSharing = false;
+  String? _lastRemoteVideoTrackId;
+  String? _lastLocalVideoTrackId;
 
   bool _isSendActive = false;
   bool _otherIsTyping = false;
@@ -511,7 +514,13 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         
       // Force-reset local stream renderer to prevent native texture freezing
       final currentLocalSource = _webrtcService!.isScreenSharing ? _webrtcService!.screenStream : _webrtcService!.localStream;
-      if (_localRenderer.srcObject != currentLocalSource) {
+      final localVideoTrack = (currentLocalSource != null && currentLocalSource.getVideoTracks().isNotEmpty) 
+          ? currentLocalSource.getVideoTracks().first 
+          : null;
+      final localVideoTrackId = localVideoTrack?.id;
+      
+      if (_localRenderer.srcObject != currentLocalSource || _lastLocalVideoTrackId != localVideoTrackId) {
+        _lastLocalVideoTrackId = localVideoTrackId;
         _localRenderer.srcObject = null;
         _localRenderer.srcObject = currentLocalSource;
       }
@@ -521,7 +530,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
       final remoteStream = otherId.isNotEmpty
           ? (_webrtcService!.getRemoteStream(otherId) ?? _webrtcService!.firstRemoteStream)
           : _webrtcService!.firstRemoteStream;
-      if (_remoteRenderer.srcObject != remoteStream) {
+          
+      final remoteVideoTrack = (remoteStream != null && remoteStream.getVideoTracks().isNotEmpty)
+          ? remoteStream.getVideoTracks().first
+          : null;
+      final remoteVideoTrackId = remoteVideoTrack?.id;
+      final isRemoteSharing = otherId.isNotEmpty && _webrtcService!.isRemoteScreenSharing(otherId);
+      
+      if (_remoteRenderer.srcObject != remoteStream || 
+          _lastRemoteVideoTrackId != remoteVideoTrackId || 
+          _lastRemoteScreenSharing != isRemoteSharing) {
+        _lastRemoteVideoTrackId = remoteVideoTrackId;
+        _lastRemoteScreenSharing = isRemoteSharing;
         _remoteRenderer.srcObject = null;
         _remoteRenderer.srcObject = remoteStream;
       }

@@ -19,6 +19,7 @@ class WebRTCService extends ChangeNotifier {
   final Map<String, MediaStream> _remoteStreams = {};
   final Map<String, List<RTCIceCandidate>> _queuedIceCandidates = {};
   final Map<String, bool> _remoteDescriptionSet = {};
+  final Map<String, bool> _remoteScreenSharing = {};
 
   final List<String> activeUsers = [];
   final Set<String> speakingUsers = {};
@@ -58,6 +59,9 @@ class WebRTCService extends ChangeNotifier {
 
   MediaStream? getRemoteStream(String remoteUserId) =>
       _remoteStreams[remoteUserId.toLowerCase()];
+
+  bool isRemoteScreenSharing(String remoteUserId) =>
+      _remoteScreenSharing[remoteUserId.toLowerCase()] ?? false;
 
   Map<String, MediaStream> get remoteStreams => Map.unmodifiable(_remoteStreams);
 
@@ -384,6 +388,12 @@ class WebRTCService extends ChangeNotifier {
               }
             }
           }
+        case 'screen_share':
+          if (sender != null) {
+            final sharing = data['sharing'] as bool? ?? false;
+            _remoteScreenSharing[sender] = sharing;
+            notifyListeners();
+          }
           break;
       }
     } catch (e, stackTrace) {
@@ -592,12 +602,14 @@ class WebRTCService extends ChangeNotifier {
 
         if (videoSender != null) {
           await videoSender.replaceTrack(screenTrack);
+          await _renegotiate(nId, pc);
         } else {
           await pc.addTrack(screenTrack, _screenStream!);
           await _renegotiate(nId, pc);
         }
       }
 
+      _sendSignal({'type': 'screen_share', 'sharing': true});
       isScreenSharing = true;
       notifyListeners();
     } catch (e) {
@@ -635,6 +647,7 @@ class WebRTCService extends ChangeNotifier {
         if (cameraTrack != null) {
           cameraTrack.enabled = isCameraEnabled;
           await videoSender.replaceTrack(cameraTrack);
+          await _renegotiate(nId, pc);
         } else {
           await pc.removeTrack(videoSender);
           await _renegotiate(nId, pc);
@@ -642,6 +655,7 @@ class WebRTCService extends ChangeNotifier {
       }
     }
 
+    _sendSignal({'type': 'screen_share', 'sharing': false});
     isScreenSharing = false;
     notifyListeners();
   }
