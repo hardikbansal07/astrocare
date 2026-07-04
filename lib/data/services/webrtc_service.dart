@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/api_constants.dart';
+import 'package:flutter_background/flutter_background.dart';
 import 'api_service.dart';
 
 class WebRTCService extends ChangeNotifier {
@@ -135,10 +136,32 @@ class WebRTCService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _localStream = await navigator.mediaDevices.getUserMedia({
-        'audio': true,
-        'video': enableVideo,
-      });
+      try {
+        _localStream = await navigator.mediaDevices.getUserMedia({
+          'audio': true,
+          'video': enableVideo
+              ? {
+                  'mandatory': {
+                    'minWidth': '480',
+                    'minHeight': '360',
+                    'minFrameRate': '15',
+                  },
+                  'facingMode': 'user',
+                  'optional': [],
+                }
+              : false,
+        });
+      } catch (e) {
+        debugPrint('WebRTC: Failed to get user media with constraints, trying fallback: $e');
+        if (enableVideo) {
+          _localStream = await navigator.mediaDevices.getUserMedia({
+            'audio': true,
+            'video': true,
+          });
+        } else {
+          rethrow;
+        }
+      }
       debugPrint('WebRTC: Got local stream');
 
       isSpeakerphoneOn = enableVideo;
@@ -388,6 +411,7 @@ class WebRTCService extends ChangeNotifier {
               }
             }
           }
+          break;
         case 'screen_share':
           if (sender != null) {
             final sharing = data['sharing'] as bool? ?? false;
@@ -559,8 +583,8 @@ class WebRTCService extends ChangeNotifier {
   }
 
   Future<void> toggleScreenShare() async {
-    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
-      throw Exception('Screen sharing is only supported on Desktop Web browsers.');
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      throw Exception('Screen sharing is only supported on Desktop Web or Android.');
     }
     if (isScreenSharing) {
       await _stopScreenShare();
@@ -572,6 +596,15 @@ class WebRTCService extends ChangeNotifier {
   Future<void> _startScreenShare() async {
     try {
       debugPrint('WebRTC: Accessing screen capture...');
+
+      // Android specific: Enable background execution before starting capture
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        final hasPermissions = await FlutterBackground.hasPermissions;
+        if (hasPermissions) {
+          await FlutterBackground.enableBackgroundExecution();
+        }
+      }
+
       _screenStream = await navigator.mediaDevices.getDisplayMedia({
         'video': true,
         'audio': false,
@@ -624,6 +657,13 @@ class WebRTCService extends ChangeNotifier {
         track.stop();
       }
       _screenStream = null;
+    }
+
+    // Android specific: Disable background execution after screen share stops
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      if (FlutterBackground.isBackgroundExecutionEnabled) {
+        await FlutterBackground.disableBackgroundExecution();
+      }
     }
 
     final cameraTrack = (_localStream != null && _localStream!.getVideoTracks().isNotEmpty)
