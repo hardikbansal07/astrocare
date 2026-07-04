@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_provider.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
 
@@ -525,6 +527,96 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   // ──────────────────────────────────────────────────────────
+  //  SETTINGS BOTTOM SHEET (Theme switcher)
+  // ──────────────────────────────────────────────────────────
+  void _showSettingsBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (context) {
+        return Consumer<ThemeProvider>(
+          builder: (context, themeProvider, _) {
+            return Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border.all(color: AppColors.border, width: 1),
+              ),
+              padding: const EdgeInsets.only(top: 8, bottom: 24, left: 20, right: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Drag handle
+                  Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Settings',
+                    style: GoogleFonts.outfit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border, width: 0.5),
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            themeProvider.isDarkMode 
+                                ? Icons.dark_mode_rounded 
+                                : Icons.light_mode_rounded,
+                            color: AppColors.accentPurple,
+                          ),
+                          title: Text(
+                            'Theme Mode',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          subtitle: Text(
+                            themeProvider.isDarkMode ? 'Dark Mode Active' : 'Light Mode Active',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: Switch.adaptive(
+                            value: themeProvider.isDarkMode,
+                            activeColor: AppColors.accentPurple,
+                            onChanged: (value) {
+                              themeProvider.toggleTheme(value);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
   //  ① SLIVER APP BAR
   // ──────────────────────────────────────────────────────────
   SliverAppBar _buildSliverAppBar() {
@@ -541,6 +633,11 @@ class _ProfileScreenState extends State<ProfileScreen>
         icon: Icons.arrow_back_ios_new_rounded,
       ),
       actions: [
+        if (_isOwnProfileState)
+          _buildAppBarIcon(
+            onTap: () => _showSettingsBottomSheet(context),
+            icon: Icons.settings_rounded,
+          ),
         _buildAppBarIcon(
           onTap: () => _showSnackBar('Share profile link copied! 🔗'),
           icon: Icons.ios_share_rounded,
@@ -1820,7 +1917,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
               color: const Color(0xFF141414),
             ),
-            child: const Icon(Icons.add, color: AppColors.textPrimary, size: 28),
+            child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
           ),
           const SizedBox(height: 6),
           Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),

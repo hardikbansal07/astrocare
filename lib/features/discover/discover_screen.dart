@@ -231,7 +231,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
           dropdownColor: const Color(0xFF1C1C1E),
           isExpanded: true,
-          icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
+          icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
             color: AppColors.textPrimary,
             fontSize: 14,
@@ -271,7 +271,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
           dropdownColor: const Color(0xFF1C1C1E),
           isExpanded: true,
-          icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
+          icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
             color: AppColors.textPrimary,
             fontSize: 14,
@@ -462,7 +462,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline_rounded, color: AppColors.accentRedLight, size: 20),
+                            Icon(Icons.error_outline_rounded, color: AppColors.accentRedLight, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -530,7 +530,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            const Icon(Icons.calendar_today_rounded, color: AppColors.textSecondary, size: 18),
+                            Icon(Icons.calendar_today_rounded, color: AppColors.textSecondary, size: 18),
                           ],
                         ),
                       ),
@@ -584,7 +584,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            const Icon(Icons.access_time_rounded, color: AppColors.textSecondary, size: 18),
+                            Icon(Icons.access_time_rounded, color: AppColors.textSecondary, size: 18),
                           ],
                         ),
                       ),
@@ -612,7 +612,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             color: AppColors.textSecondary.withOpacity(0.5),
                             fontSize: 14,
                           ),
-                          prefixIcon: const Icon(Icons.location_city_rounded, color: AppColors.textSecondary, size: 20),
+                          prefixIcon: Icon(Icons.location_city_rounded, color: AppColors.textSecondary, size: 20),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         ),
@@ -641,7 +641,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             color: AppColors.textSecondary.withOpacity(0.5),
                             fontSize: 14,
                           ),
-                          prefixIcon: const Icon(Icons.flag_rounded, color: AppColors.textSecondary, size: 20),
+                          prefixIcon: Icon(Icons.flag_rounded, color: AppColors.textSecondary, size: 20),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         ),

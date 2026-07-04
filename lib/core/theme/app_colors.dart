@@ -3,44 +3,45 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Backgrounds
-  static const Color background = Color(0xFF080808);
-  static const Color surface = Color(0xFF141414);
-  static const Color surfaceLight = Color(0xFF1E1E1E);
-  static const Color cardBg = Color(0xFF1A1A1A);
-  static const Color inputBg = Color(0xFF1C1C1E);
+  // We define dynamic values that can be changed by ThemeProvider.
+  // Active Colors (default is dark theme)
+  static Color background = const Color(0xFF080808);
+  static Color surface = const Color(0xFF141414);
+  static Color surfaceLight = const Color(0xFF1E1E1E);
+  static Color cardBg = const Color(0xFF1A1A1A);
+  static Color inputBg = const Color(0xFF1C1C1E);
 
   // Primary Accents
-  static const Color accentRed = Color(0xFFB91C1C);
-  static const Color accentRedLight = Color(0xFFEF4444);
-  static const Color accentAmber = Color(0xFFF59E0B);
-  static const Color accentPurple = Color(0xFF7C3AED);
-  static const Color accentPurpleLight = Color(0xFF8B5CF6);
+  static Color accentRed = const Color(0xFFB91C1C);
+  static Color accentRedLight = const Color(0xFFEF4444);
+  static Color accentAmber = const Color(0xFFF59E0B);
+  static Color accentPurple = const Color(0xFF7C3AED);
+  static Color accentPurpleLight = const Color(0xFF8B5CF6);
 
   // Text
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFF9CA3AF);
-  static const Color textMuted = Color(0xFF6B7280);
-  static const Color textHint = Color(0xFF4B5563);
+  static Color textPrimary = const Color(0xFFFFFFFF);
+  static Color textSecondary = const Color(0xFF9CA3AF);
+  static Color textMuted = const Color(0xFF6B7280);
+  static Color textHint = const Color(0xFF4B5563);
 
   // Status
-  static const Color onlineGreen = Color(0xFF22C55E);
-  static const Color offlineGray = Color(0xFF6B7280);
+  static Color onlineGreen = const Color(0xFF22C55E);
+  static Color offlineGray = const Color(0xFF6B7280);
 
   // Story ring colors
-  static const Color storyRingRed = Color(0xFFEF4444);
-  static const Color storyRingPurple = Color(0xFF8B5CF6);
-  static const Color storyRingAmber = Color(0xFFF59E0B);
-  static const Color storyRingBlue = Color(0xFF3B82F6);
+  static Color storyRingRed = const Color(0xFFEF4444);
+  static Color storyRingPurple = const Color(0xFF8B5CF6);
+  static Color storyRingAmber = const Color(0xFFF59E0B);
+  static Color storyRingBlue = const Color(0xFF3B82F6);
 
   // Gradients
-  static const LinearGradient followGradient = LinearGradient(
+  static LinearGradient followGradient = const LinearGradient(
     colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
 
-  static const LinearGradient redGradient = LinearGradient(
+  static LinearGradient redGradient = const LinearGradient(
     colors: [Color(0xFF991B1B), Color(0xFF1A0000)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -76,6 +77,78 @@ class AppColors {
   }
 
   // Dividers / borders
-  static const Color divider = Color(0xFF2A2A2A);
-  static const Color border = Color(0xFF2D2D2D);
+  static Color divider = const Color(0xFF2A2A2A);
+  static Color border = const Color(0xFF2D2D2D);
+
+  // Methods to swap active colors
+  static void setToDark() {
+    background = const Color(0xFF080808);
+    surface = const Color(0xFF141414);
+    surfaceLight = const Color(0xFF1E1E1E);
+    cardBg = const Color(0xFF1A1A1A);
+    inputBg = const Color(0xFF1C1C1E);
+
+    accentRed = const Color(0xFFB91C1C);
+    accentRedLight = const Color(0xFFEF4444);
+    accentAmber = const Color(0xFFF59E0B);
+    accentPurple = const Color(0xFF7C3AED);
+    accentPurpleLight = const Color(0xFF8B5CF6);
+
+    textPrimary = const Color(0xFFFFFFFF);
+    textSecondary = const Color(0xFF9CA3AF);
+    textMuted = const Color(0xFF6B7280);
+    textHint = const Color(0xFF4B5563);
+
+    divider = const Color(0xFF2A2A2A);
+    border = const Color(0xFF2D2D2D);
+
+    followGradient = const LinearGradient(
+      colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+    );
+
+    redGradient = const LinearGradient(
+      colors: [Color(0xFF991B1B), Color(0xFF1A0000)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    );
+  }
+
+  static void setToLight() {
+    // Instagram-like white light mode colors
+    background = const Color(0xFFFFFFFF); // Pure white background
+    surface = const Color(0xFFFAFAFA); // Off-white/very light grey surface (like Instagram's secondary background)
+    surfaceLight = const Color(0xFFF0F0F0); // Subtle contrast surface
+    cardBg = const Color(0xFFFFFFFF); // White cards
+    inputBg = const Color(0xFFEFEFEF); // Light grey input fields (like Instagram search/input field background)
+
+    // Vibrant accents, slightly adjusted for better visibility on white backgrounds
+    accentRed = const Color(0xFFE1306C); // Instagram pinkish-red accent
+    accentRedLight = const Color(0xFFFD1D1D); // Gradient red accent
+    accentAmber = const Color(0xFFF77737); // Warm amber
+    accentPurple = const Color(0xFF833AB4); // Purple accent
+    accentPurpleLight = const Color(0xFFC13584); // Instagram gradient highlight purple
+
+    // Text colors
+    textPrimary = const Color(0xFF262626); // Dark charcoal black (Instagram text primary)
+    textSecondary = const Color(0xFF737373); // Medium grey (Instagram secondary text)
+    textMuted = const Color(0xFF8E8E8E); // Light grey
+    textHint = const Color(0xFF9A9A9A); // Hint text
+
+    divider = const Color(0xFFDBDBDB); // Light grey dividers (Instagram standard divider)
+    border = const Color(0xFFDBDBDB); // Light borders
+
+    followGradient = const LinearGradient(
+      colors: [Color(0xFF833AB4), Color(0xFFF77737)], // Instagram gradient style
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+    );
+
+    redGradient = const LinearGradient(
+      colors: [Color(0xFFFFCCD5), Color(0xFFFFF0F3)], // Light reddish gradient instead of black
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    );
+  }
 }
