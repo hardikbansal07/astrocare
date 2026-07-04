@@ -16,8 +16,6 @@ import 'features/home/search_screen.dart';
 import 'features/home/reels_viewer_screen.dart';
 import 'data/models/models.dart';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_background/flutter_background.dart';
 import 'data/services/api_service.dart';
 
 void main() async {
@@ -34,16 +32,6 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    const androidConfig = FlutterBackgroundAndroidConfig(
-      notificationTitle: "AstroCare Screen Sharing",
-      notificationText: "AstroCare is sharing your screen in the background",
-      notificationImportance: AndroidNotificationImportance.normal,
-      notificationIcon: AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
-    );
-    await FlutterBackground.initialize(androidConfig: androidConfig);
-  }
 
   await ApiService().init();
   

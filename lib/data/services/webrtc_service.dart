@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/api_constants.dart';
-import 'package:flutter_background/flutter_background.dart';
 import 'api_service.dart';
 
 class WebRTCService extends ChangeNotifier {
@@ -91,26 +90,32 @@ class WebRTCService extends ChangeNotifier {
               for (final u in urls) {
                 final urlStr = u.toString();
                 if (urlStr.startsWith('stun:')) {
-                  sanitized.add({
-                    'urls': [urlStr],
-                  });
+                  sanitized.add({'urls': urlStr});
                 } else if (urlStr.startsWith('turn:') || urlStr.startsWith('turns:')) {
-                  sanitized.add({
-                    'urls': [urlStr],
-                    'username': username,
-                    'credential': credential,
-                  });
+                  if (username != null && credential != null) {
+                    sanitized.add({
+                      'urls': urlStr,
+                      'username': username.toString(),
+                      'credential': credential.toString(),
+                    });
+                  } else {
+                    sanitized.add({'urls': urlStr});
+                  }
                 }
               }
             } else if (urls is String) {
               if (urls.startsWith('stun:')) {
-                sanitized.add({'urls': [urls]});
+                sanitized.add({'urls': urls});
               } else {
-                sanitized.add({
-                  'urls': [urls],
-                  'username': username,
-                  'credential': credential,
-                });
+                if (username != null && credential != null) {
+                  sanitized.add({
+                    'urls': urls,
+                    'username': username.toString(),
+                    'credential': credential.toString(),
+                  });
+                } else {
+                  sanitized.add({'urls': urls});
+                }
               }
             }
           }
@@ -136,32 +141,10 @@ class WebRTCService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      try {
-        _localStream = await navigator.mediaDevices.getUserMedia({
-          'audio': true,
-          'video': enableVideo
-              ? {
-                  'mandatory': {
-                    'minWidth': '480',
-                    'minHeight': '360',
-                    'minFrameRate': '15',
-                  },
-                  'facingMode': 'user',
-                  'optional': [],
-                }
-              : false,
-        });
-      } catch (e) {
-        debugPrint('WebRTC: Failed to get user media with constraints, trying fallback: $e');
-        if (enableVideo) {
-          _localStream = await navigator.mediaDevices.getUserMedia({
-            'audio': true,
-            'video': true,
-          });
-        } else {
-          rethrow;
-        }
-      }
+      _localStream = await navigator.mediaDevices.getUserMedia({
+        'audio': true,
+        'video': enableVideo,
+      });
       debugPrint('WebRTC: Got local stream');
 
       isSpeakerphoneOn = enableVideo;
@@ -597,14 +580,6 @@ class WebRTCService extends ChangeNotifier {
     try {
       debugPrint('WebRTC: Accessing screen capture...');
 
-      // Android specific: Enable background execution before starting capture
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        final hasPermissions = await FlutterBackground.hasPermissions;
-        if (hasPermissions) {
-          await FlutterBackground.enableBackgroundExecution();
-        }
-      }
-
       _screenStream = await navigator.mediaDevices.getDisplayMedia({
         'video': true,
         'audio': false,
@@ -657,13 +632,6 @@ class WebRTCService extends ChangeNotifier {
         track.stop();
       }
       _screenStream = null;
-    }
-
-    // Android specific: Disable background execution after screen share stops
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      if (FlutterBackground.isBackgroundExecutionEnabled) {
-        await FlutterBackground.disableBackgroundExecution();
-      }
     }
 
     final cameraTrack = (_localStream != null && _localStream!.getVideoTracks().isNotEmpty)
