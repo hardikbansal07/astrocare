@@ -68,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen>
           SnackBar(
             content: Text(
               errorMessage,
-              style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w500),
+              style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.w500),
             ),
             backgroundColor: const Color(0xFFDC2626),
             behavior: SnackBarBehavior.floating,
@@ -146,12 +146,12 @@ class _LoginScreenState extends State<LoginScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Small header ─────────────────────────────────
                         _buildSmallHeader(),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: 40),
 
                         // ── Welcome heading ──────────────────────────────
                         Text(
@@ -159,35 +159,35 @@ class _LoginScreenState extends State<LoginScreen>
                           style: GoogleFonts.outfit(
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             height: 1.2,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'Sign in to continue finding your matches',
                           style: GoogleFonts.outfit(
                             fontSize: 14,
-                            color: const Color(0xFF9CA3AF),
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: 40),
 
                         // ── Email field ──────────────────────────────────
                         _buildLabel('Email Address'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildEmailField(),
 
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Password field ───────────────────────────────
                         _buildLabel('Password'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildPasswordField(),
 
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
 
                         // ── Forgot password ──────────────────────────────
                         Align(
@@ -200,13 +200,13 @@ class _LoginScreenState extends State<LoginScreen>
                                   final resetEmailController = TextEditingController(text: _emailController.text);
                                   return AlertDialog(
                                     backgroundColor: AppColors.surface,
-                                    title: Text('Reset Password', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    title: Text('Reset Password', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
                                     content: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('Enter your email address and we will send you a link to reset your password.', style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14)),
-                                        const SizedBox(height: 16),
+                                        Text('Enter your email address and we will send you a link to reset your password.', style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 14)),
+                                        SizedBox(height: 16),
                                         TextField(
                                           controller: resetEmailController,
                                           style: TextStyle(color: Colors.white),
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(ctx),
-                                        child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                                        child: Text('Cancel', style: TextStyle(color: Colors.white54)),
                                       ),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
@@ -242,7 +242,7 @@ class _LoginScreenState extends State<LoginScreen>
                                             ),
                                           );
                                         },
-                                        child: const Text('Send Link', style: TextStyle(color: Colors.white)),
+                                        child: Text('Send Link', style: TextStyle(color: Colors.white)),
                                       ),
                                     ],
                                   );
@@ -253,34 +253,34 @@ class _LoginScreenState extends State<LoginScreen>
                               'Forgot Password?',
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
-                                color: const Color(0xFF9CA3AF),
+                                color: AppColors.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 36),
+                        SizedBox(height: 36),
 
                         // ── Sign In button ───────────────────────────────
                         _buildSignInButton(),
 
-                        const SizedBox(height: 28),
+                        SizedBox(height: 28),
 
                         // ── Divider ──────────────────────────────────────
                         _buildDivider(),
 
-                        const SizedBox(height: 28),
+                        SizedBox(height: 28),
 
                         // ── Google button ────────────────────────────────
                         _buildGoogleButton(),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: 40),
 
                         // ── Register link ────────────────────────────────
                         _buildRegisterLink(),
 
-                        const SizedBox(height: 32),
+                        SizedBox(height: 32),
                       ],
                     ),
                   ),
@@ -314,19 +314,19 @@ class _LoginScreenState extends State<LoginScreen>
               style: GoogleFonts.outfit(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 letterSpacing: 0.5,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Text(
           'AstroCare',
           style: GoogleFonts.outfit(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ],
@@ -340,7 +340,7 @@ class _LoginScreenState extends State<LoginScreen>
       style: GoogleFonts.outfit(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: const Color(0xFF9CA3AF),
+        color: AppColors.textSecondary,
         letterSpacing: 0.2,
       ),
     );
@@ -351,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen>
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.trim().isEmpty) return 'Please enter your email';
@@ -370,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen>
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscurePassword,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.isEmpty) return 'Please enter your password';
@@ -386,7 +386,7 @@ class _LoginScreenState extends State<LoginScreen>
             _obscurePassword
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
-            color: const Color(0xFF9CA3AF),
+            color: AppColors.textSecondary,
             size: 20,
           ),
         ),
@@ -403,10 +403,10 @@ class _LoginScreenState extends State<LoginScreen>
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.outfit(
-        color: const Color(0xFF9CA3AF).withOpacity(0.5),
+        color: AppColors.textSecondary.withOpacity(0.5),
         fontSize: 14,
       ),
-      prefixIcon: Icon(icon, color: const Color(0xFF9CA3AF), size: 20),
+      prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
       suffixIcon: suffix,
       filled: true,
       fillColor: AppColors.surface,
@@ -414,11 +414,11 @@ class _LoginScreenState extends State<LoginScreen>
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -464,7 +464,7 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         child: Center(
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
@@ -477,7 +477,7 @@ class _LoginScreenState extends State<LoginScreen>
                   style: GoogleFonts.outfit(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     letterSpacing: 0.3,
                   ),
                 ),
@@ -495,7 +495,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: 1,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Colors.transparent, Color(0xFF2A2A2A)],
+                colors: [Colors.transparent, AppColors.divider],
               ),
             ),
           ),
@@ -506,7 +506,7 @@ class _LoginScreenState extends State<LoginScreen>
             'or continue with',
             style: GoogleFonts.outfit(
               fontSize: 13,
-              color: const Color(0xFF9CA3AF),
+              color: AppColors.textSecondary,
             ),
           ),
         ),
@@ -515,7 +515,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: 1,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF2A2A2A), Colors.transparent],
+                colors: [AppColors.divider, Colors.transparent],
               ),
             ),
           ),
@@ -534,7 +534,7 @@ class _LoginScreenState extends State<LoginScreen>
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2D2D2D), width: 1.2),
+          border: Border.all(color: AppColors.border, width: 1.2),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -545,7 +545,7 @@ class _LoginScreenState extends State<LoginScreen>
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
               child: Center(
                 child: Text(
@@ -558,13 +558,13 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Text(
               'Continue with Google',
               style: GoogleFonts.outfit(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
           ],
@@ -582,7 +582,7 @@ class _LoginScreenState extends State<LoginScreen>
           text: TextSpan(
             style: GoogleFonts.outfit(
               fontSize: 14,
-              color: const Color(0xFF9CA3AF),
+              color: AppColors.textSecondary,
             ),
             children: [
               const TextSpan(text: "Don't have an account? "),

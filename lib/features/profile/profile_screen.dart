@@ -336,20 +336,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                         child: Text(
                           _user.name.isNotEmpty ? _user.name[0].toUpperCase() : 'U',
                           style: GoogleFonts.outfit(
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             _user.name,
                             style: GoogleFonts.outfit(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontSize: 15,
                             ),
@@ -365,7 +365,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   if (post.mediaUrls.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
@@ -383,24 +383,24 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Text(
                       post.content!,
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         height: 1.4,
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Divider(color: Color(0xFF2E2E36)),
                   Row(
                     children: [
                       Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6),
                       Text(
                         '${post.likesCount} likes',
                         style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
                       ),
-                      const SizedBox(width: 20),
+                      SizedBox(width: 20),
                       Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 18),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6),
                       Text(
                         '${post.commentsCount} comments',
                         style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
@@ -478,47 +478,47 @@ class _ProfileScreenState extends State<ProfileScreen>
           // ② All remaining content as a single SliverList
           SliverList(
             delegate: SliverChildListDelegate([
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               // Profile header
               _buildProfileHeader(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Stats row
               _buildStatsRow(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Compatibility score (only when viewing others from Discover)
               if (!_isOwnProfileState && _showCompatibility) ...[
                 _buildCompatibilityCard(),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 _buildCompatibilityBreakdown(),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
               ],
 
               // Bio section
               _buildBioSection(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Interest tags
               _buildInterestTags(),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               // Action buttons
               _buildActionButtons(),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
 
               // Communities
               _buildCommunitiesSection(),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
 
               // Stories
               _buildUserStoriesSection(),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
 
               // Posts grid
               _buildPostsSection(),
-              const SizedBox(height: 40),
+              SizedBox(height: 40),
             ]),
           ),
         ],
@@ -556,7 +556,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                   Text(
                     'Settings',
                     style: GoogleFonts.outfit(
@@ -565,7 +565,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   Container(
                     decoration: BoxDecoration(
                       color: AppColors.surfaceLight,
@@ -606,7 +606,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                 ],
               ),
             );
@@ -642,10 +642,10 @@ class _ProfileScreenState extends State<ProfileScreen>
           onTap: () => _showSnackBar('Share profile link copied! 🔗'),
           icon: Icons.ios_share_rounded,
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
       ],
       flexibleSpace: FlexibleSpaceBar(
-        stretchModes: const [StretchMode.zoomBackground, StretchMode.fadeTitle],
+        stretchModes: [StretchMode.zoomBackground, StretchMode.fadeTitle],
         background: Stack(
           fit: StackFit.expand,
           children: [
@@ -692,7 +692,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 30),
+                  SizedBox(height: 30),
                   _buildHeroAvatar(),
                 ],
               ),
@@ -741,9 +741,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: BoxDecoration(
           color: Colors.black.withAlpha(120),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF2D2D2D).withAlpha(80)),
+          border: Border.all(color: AppColors.border.withAlpha(80)),
         ),
-        child: Icon(icon, color: Colors.white, size: 18),
+        child: Icon(icon, color: AppColors.textPrimary, size: 18),
       ),
     );
   }
@@ -827,7 +827,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ? _user.name.split(' ').map((w) => w[0]).take(2).join()
                             : 'PS',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 34,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 2,
@@ -852,7 +852,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                   border: Border.all(color: AppColors.background, width: 2),
                 ),
-                child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
+                child: Icon(Icons.camera_alt_rounded, color: AppColors.textPrimary, size: 16),
               ),
             ),
           ),
@@ -869,7 +869,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 color: Color(0xFF3B82F6),
               ),
               child: Icon(Icons.verified_rounded,
-                  color: Colors.white, size: 14),
+                  color: AppColors.textPrimary, size: 14),
             ),
           ),
       ],
@@ -889,21 +889,21 @@ class _ProfileScreenState extends State<ProfileScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 20),
-              Text('Change Profile Photo', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-              const SizedBox(height: 16),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
+              SizedBox(height: 20),
+              Text('Change Profile Photo', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
+              SizedBox(height: 16),
               ListTile(
                 leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.camera_alt_rounded, color: Color(0xFF7C3AED))),
-                title: Text('Camera', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                title: Text('Camera', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
                 leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.photo_library_rounded, color: Color(0xFFB91C1C))),
-                title: Text('Gallery', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                title: Text('Gallery', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
             ],
           ),
         ),
@@ -974,7 +974,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ],
                 ),
               ),
-              const SizedBox(width: 5),
+              SizedBox(width: 5),
               Text(
                 'online',
                 style: GoogleFonts.outfit(
@@ -1008,7 +1008,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: Text(
                   _user.name,
                   style: GoogleFonts.outfit(
-                    color: const Color(0xFFFFFFFF),
+                    color: AppColors.textPrimary,
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -1022,17 +1022,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                 decoration: BoxDecoration(
                   color: AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF2D2D2D)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Icon(
                   Icons.hub_outlined,
-                  color: Color(0xFF9CA3AF),
+                  color: AppColors.textSecondary,
                   size: 18,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
 
           // Handle + verified row
           Row(
@@ -1040,13 +1040,13 @@ class _ProfileScreenState extends State<ProfileScreen>
               Text(
                 _user.handle,
                 style: GoogleFonts.outfit(
-                  color: const Color(0xFF9CA3AF),
+                  color: AppColors.textSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
                 ),
               ),
               if (_user.isVerified) ...[
-                const SizedBox(width: 6),
+                SizedBox(width: 6),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -1061,7 +1061,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     children: [
                       Icon(Icons.verified_rounded,
                           color: Color(0xFF3B82F6), size: 11),
-                      const SizedBox(width: 3),
+                      SizedBox(width: 3),
                       Text(
                         'Verified',
                         style: GoogleFonts.outfit(
@@ -1092,7 +1092,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF2D2D2D)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
@@ -1142,11 +1142,11 @@ class _ProfileScreenState extends State<ProfileScreen>
               letterSpacing: -0.2,
             ),
           ),
-          const SizedBox(height: 3),
+          SizedBox(height: 3),
           Text(
             label,
             style: GoogleFonts.outfit(
-              color: const Color(0xFF9CA3AF),
+              color: AppColors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
@@ -1160,7 +1160,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Container(
       width: 1,
       height: 36,
-      color: const Color(0xFF2A2A2A),
+      color: AppColors.divider,
     );
   }
 
@@ -1222,12 +1222,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.check_circle_rounded,
-                          color: Colors.white, size: 12),
-                      const SizedBox(width: 4),
+                          color: AppColors.textPrimary, size: 12),
+                      SizedBox(width: 4),
                       Text(
                         'Perfect Match',
                         style: GoogleFonts.outfit(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1238,7 +1238,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               ],
             ),
 
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
 
             // Animated score
             AnimatedBuilder(
@@ -1247,7 +1247,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 return Text(
                   '${_scoreAnim.value.toStringAsFixed(1)}%',
                   style: GoogleFonts.outfit(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 52,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -2,
@@ -1257,7 +1257,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               },
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
 
             // Progress bar
             Container(
@@ -1271,7 +1271,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 widthFactor: _score / 100,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     borderRadius: BorderRadius.circular(3),
                     boxShadow: [
                       BoxShadow(
@@ -1284,7 +1284,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
 
             Text(
               'You and ${_user.name.split(' ').first} are a cosmic match ✨',
@@ -1315,7 +1315,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF2D2D2D)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1346,12 +1346,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       _user.quote,
                       style: GoogleFonts.outfit(
-                        color: const Color(0xFFFFFFFF),
+                        color: AppColors.textPrimary,
                         fontSize: 17,
                         fontWeight: FontWeight.w500,
                         fontStyle: FontStyle.italic,
@@ -1363,7 +1363,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
 
             // Bio lines
             ...bioLines.map((line) => Padding(
@@ -1380,12 +1380,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                           color: Color(0xFFF59E0B),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           line,
                           style: GoogleFonts.outfit(
-                            color: const Color(0xFF9CA3AF),
+                            color: AppColors.textSecondary,
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
                             height: 1.5,
@@ -1396,18 +1396,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                 )),
 
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
 
             // Location
             Row(
               children: [
                 Icon(Icons.location_pin,
                     color: Color(0xFFB91C1C), size: 15),
-                const SizedBox(width: 6),
+                SizedBox(width: 6),
                 Text(
                   _user.location,
                   style: GoogleFonts.outfit(
-                    color: const Color(0xFF9CA3AF),
+                    color: AppColors.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1430,7 +1430,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSectionHeading('Interests'),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1447,12 +1447,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF2D2D2D)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         tag,
         style: GoogleFonts.outfit(
-          color: const Color(0xFF9CA3AF),
+          color: AppColors.textSecondary,
           fontSize: 13,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.2,
@@ -1497,7 +1497,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     child: Text(
                       'EDIT PROFILE',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.2,
@@ -1507,7 +1507,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               flex: 1,
               child: GestureDetector(
@@ -1525,13 +1525,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                   decoration: BoxDecoration(
                     color: AppColors.surfaceLight,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white24, width: 1.5),
+                    border: Border.all(color: AppColors.border, width: 1.5),
                   ),
                   child: Center(
                     child: Text(
                       '+ POST',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1649,7 +1649,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 color: _isFollowing ? Colors.transparent : null,
                 borderRadius: BorderRadius.circular(14),
                 border: _isFollowing
-                    ? Border.all(color: const Color(0xFF2D2D2D), width: 1.5)
+                    ? Border.all(color: AppColors.border, width: 1.5)
                     : null,
                 boxShadow: _isFollowing
                     ? null
@@ -1667,13 +1667,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                   children: [
                     if (_isFollowing)
                       Icon(Icons.check_rounded,
-                          color: Color(0xFF9CA3AF), size: 16),
-                    if (_isFollowing) const SizedBox(width: 6),
+                          color: AppColors.textSecondary, size: 16),
+                    if (_isFollowing) SizedBox(width: 6),
                     Text(
                       _isFollowing ? 'FOLLOWING' : 'FOLLOW',
                       style: GoogleFonts.outfit(
                         color: _isFollowing
-                            ? const Color(0xFF9CA3AF)
+                            ? AppColors.textSecondary
                             : Colors.white,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -1686,7 +1686,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
 
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
 
           // Icon action row
           Row(
@@ -1696,7 +1696,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 label: 'Message',
                 onTap: () => Navigator.pushNamed(context, '/chat', arguments: _user),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               _buildIconActionButton(
                 icon: Icons.call_outlined,
                 label: 'Call',
@@ -1705,7 +1705,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   'startCall': 'voice',
                 }),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               _buildIconActionButton(
                 icon: Icons.videocam_outlined,
                 label: 'Video',
@@ -1734,16 +1734,16 @@ class _ProfileScreenState extends State<ProfileScreen>
           decoration: BoxDecoration(
             color: AppColors.surfaceLight,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF2D2D2D)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Column(
             children: [
-              Icon(icon, color: Colors.white, size: 22),
-              const SizedBox(height: 6),
+              Icon(icon, color: AppColors.textPrimary, size: 22),
+              SizedBox(height: 6),
               Text(
                 label,
                 style: GoogleFonts.outfit(
-                  color: const Color(0xFF9CA3AF),
+                  color: AppColors.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1766,7 +1766,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: _buildSectionHeading('Communities'),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: GridView.builder(
@@ -1825,7 +1825,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               color: Colors.white.withAlpha(25),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: Colors.white, size: 16),
+            child: Icon(icon, color: AppColors.textPrimary, size: 16),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1833,17 +1833,17 @@ class _ProfileScreenState extends State<ProfileScreen>
               Text(
                 name,
                 style: GoogleFonts.outfit(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Row(
                 children: [
                   Icon(Icons.people_outline_rounded,
                       color: Colors.white60, size: 11),
-                  const SizedBox(width: 3),
+                  SizedBox(width: 3),
                   Text(
                     '$members members',
                     style: GoogleFonts.outfit(
@@ -1884,7 +1884,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: _buildSectionHeading('Highlights'),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         SizedBox(
           height: 100,
           child: ListView.builder(
@@ -1919,7 +1919,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
         ],
       ),
@@ -1936,7 +1936,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             height: 70,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF2D2D2D), width: 1.5),
+              border: Border.all(color: AppColors.border, width: 1.5),
             ),
             child: ClipOval(
               child: Image.network(
@@ -1945,7 +1945,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text(story['title']!, style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
         ],
       ),
@@ -1973,9 +1973,9 @@ class _ProfileScreenState extends State<ProfileScreen>
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         if (_loadingPosts)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(
               child: CircularProgressIndicator(
@@ -2059,7 +2059,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.outfit(
                     fontSize: 11,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -2086,11 +2086,11 @@ class _ProfileScreenState extends State<ProfileScreen>
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Text(
           title,
           style: GoogleFonts.outfit(
-            color: const Color(0xFFFFFFFF),
+            color: AppColors.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.2,
@@ -2109,7 +2109,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF2D2D2D)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Center(
             child: CircularProgressIndicator(
@@ -2155,7 +2155,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: Text(
                   '${total.toStringAsFixed(1)} / ${maxPoints.toStringAsFixed(0)} Pts',
                   style: GoogleFonts.outfit(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -2163,12 +2163,12 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: breakdown.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, __) => SizedBox(height: 12),
             itemBuilder: (context, index) {
               final metric = breakdown[index];
               final isFull = metric.score == metric.maxScore;
@@ -2190,7 +2190,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF2D2D2D),
+                    color: AppColors.border,
                     width: 1.0,
                   ),
                 ),
@@ -2220,7 +2220,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    SizedBox(width: 14),
                     // Details
                     Expanded(
                       child: Column(
@@ -2231,12 +2231,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Text(
                                 metric.name,
                                 style: GoogleFonts.outfit(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              SizedBox(width: 6),
                               Icon(
                                 statusIcon,
                                 color: accentColor.withAlpha(190),
@@ -2244,11 +2244,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(
                             metric.goal,
                             style: GoogleFonts.outfit(
-                              color: const Color(0xFF9CA3AF),
+                              color: AppColors.textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
                               height: 1.35,

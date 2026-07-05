@@ -149,7 +149,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               Text(
                 'Choose Photo',
@@ -159,7 +159,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                 'Select how you want to add your photo',
                 style: GoogleFonts.outfit(
@@ -167,7 +167,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               // Options
               Row(
@@ -220,7 +220,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             ),
             child: Icon(icon, color: color, size: 28),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             label,
             style: GoogleFonts.outfit(
@@ -360,61 +360,61 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
                     _buildSectionLabel('Username'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildTextField(
                       controller: _usernameController,
                       hint: 'e.g. priya_sharma',
                       icon: Icons.alternate_email_rounded,
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Full Name'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildTextField(
                       controller: _nameController,
                       hint: 'e.g. Priya Sharma',
                       icon: Icons.person_outline_rounded,
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Bio'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildBioField(),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Location'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildTextField(
                       controller: _locationController,
                       hint: 'e.g. Mumbai, India',
                       icon: Icons.location_on_outlined,
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     // --- Gender Selection ---
                     _buildSectionLabel('Gender'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildGenderDropdown(),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
 
                     // ── Interest Selection ─────────────────────────────────
                     _buildInterestsSection(),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
 
                     _buildSectionLabel('Your Life Motto'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _buildTextField(
                       controller: _quoteController,
                       hint: '"Dream big. Work hard. Stay humble."',
                       icon: Icons.format_quote_rounded,
                     ),
-                    const SizedBox(height: 36),
+                    SizedBox(height: 36),
 
                     // ── Continue Button ────────────────────────────────────
                     _buildContinueButton(),
-                    const SizedBox(height: 50),
+                    SizedBox(height: 50),
                   ],
                 ),
               ),
@@ -460,7 +460,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: 22),
 
           // Title
           Text(
@@ -473,7 +473,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             'Let the world know who you are.\nMake it count.',
             style: GoogleFonts.outfit(
@@ -575,7 +575,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 ),
                 child: Icon(
                   Icons.camera_alt_rounded,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   size: 15,
                 ),
               ),
@@ -725,7 +725,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Text(
           'Pick at least 3 that describe you',
           style: GoogleFonts.outfit(
@@ -734,7 +734,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             fontWeight: FontWeight.w400,
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
 
         // Wrap grid of chips
         Wrap(
@@ -835,16 +835,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             Text(
               'Continue',
               style: GoogleFonts.outfit(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.3,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Icon(
               Icons.arrow_forward_rounded,
-              color: Colors.white,
+              color: AppColors.textPrimary,
               size: 20,
             ),
           ],
@@ -1025,7 +1025,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     
                     Row(
                       children: [
@@ -1034,7 +1034,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           color: AppColors.accentAmber,
                           size: 24,
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Text(
                           'Calculate Birth Star',
                           style: GoogleFonts.outfit(
@@ -1045,7 +1045,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(
                       'Enter your exact birth details to automatically retrieve your Vedic Moon Star (Nakshatra) and Quarter (Pada).',
                       style: GoogleFonts.outfit(
@@ -1054,7 +1054,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
 
                     if (errorMessage != null) ...[
                       Container(
@@ -1067,7 +1067,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         child: Row(
                           children: [
                             Icon(Icons.error_outline_rounded, color: AppColors.accentRedLight, size: 20),
-                            const SizedBox(width: 10),
+                            SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 errorMessage!,
@@ -1081,11 +1081,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20),
                     ],
 
                     _buildSectionLabel('Date of Birth'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     GestureDetector(
                       onTap: () async {
                         final picked = await showDatePicker(
@@ -1139,10 +1139,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Time of Birth (Exact)'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     GestureDetector(
                       onTap: () async {
                         final picked = await showTimePicker(
@@ -1193,10 +1193,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('City of Birth'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.inputBg,
@@ -1222,10 +1222,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Country Code'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.inputBg,
@@ -1251,7 +1251,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    SizedBox(height: 32),
 
                     GestureDetector(
                       onTap: isLoading
@@ -1301,7 +1301,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                     content: Text(
                                       'Astro calculation complete! Set to: ${result['nakshatra_name']} (Pada ${result['pada']})',
                                       style: GoogleFonts.outfit(
-                                        color: Colors.white,
+                                        color: AppColors.textPrimary,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -1330,23 +1330,23 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                 ),
-                          color: isLoading ? const Color(0xFF2A2A2A) : null,
+                          color: isLoading ? AppColors.divider : null,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Center(
                           child: isLoading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 24,
                                   height: 24,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.5,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                   ),
                                 )
                               : Text(
                                   'Calculate Nakshatra',
                                   style: GoogleFonts.outfit(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.3,

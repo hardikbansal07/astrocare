@@ -23,7 +23,7 @@ class GradientButton extends StatelessWidget {
     this.height = 52,
     this.width,
     this.borderRadius = 14,
-    this.colors = const [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+    this.colors = [Color(0xFF7C3AED), Color(0xFFF59E0B)],
     this.icon,
   });
 
@@ -48,13 +48,13 @@ class GradientButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[icon!, const SizedBox(width: 8)],
+            if (icon != null) ...[icon!, SizedBox(width: 8)],
             Text(
               label,
               style: GoogleFonts.outfit(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 letterSpacing: 0.5,
               ),
             ),
@@ -82,7 +82,7 @@ class UserAvatar extends StatelessWidget {
     this.size = 48,
     this.isOnline = false,
     this.hasStory = false,
-    this.storyRingColors = const [Color(0xFFEF4444), Color(0xFF7C3AED)],
+    this.storyRingColors = [Color(0xFFEF4444), Color(0xFF7C3AED)],
     this.unreadCount,
   });
 
@@ -126,7 +126,7 @@ class UserAvatar extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: size * 0.35,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             )
@@ -183,7 +183,7 @@ class UserAvatar extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -230,7 +230,7 @@ class MatchBadge extends StatelessWidget {
         style: GoogleFonts.outfit(
           fontSize: large ? 16 : 11,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppColors.textPrimary,
         ),
       ),
     );
@@ -273,10 +273,10 @@ class DarkTextField extends StatelessWidget {
             style: GoogleFonts.outfit(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF9CA3AF),
+              color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
         ],
         TextField(
           controller: controller,
@@ -286,12 +286,12 @@ class DarkTextField extends StatelessWidget {
           maxLength: maxLength,
           style: GoogleFonts.outfit(
             fontSize: 14,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: GoogleFonts.outfit(
-              color: const Color(0xFF4B5563),
+              color: AppColors.textHint,
               fontSize: 14,
             ),
             filled: true,
@@ -306,11 +306,11 @@ class DarkTextField extends StatelessWidget {
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -353,7 +353,7 @@ class SectionHeader extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               if (subtitle != null)
@@ -361,7 +361,7 @@ class SectionHeader extends StatelessWidget {
                   subtitle!,
                   style: GoogleFonts.outfit(
                     fontSize: 12,
-                    color: const Color(0xFF6B7280),
+                    color: AppColors.textMuted,
                   ),
                 ),
             ],
@@ -435,7 +435,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
           decoration: BoxDecoration(
             color: Color.lerp(
               AppColors.cardBg,
-              const Color(0xFF2A2A2A),
+              AppColors.divider,
               _animation.value,
             ),
             borderRadius: BorderRadius.circular(widget.borderRadius),

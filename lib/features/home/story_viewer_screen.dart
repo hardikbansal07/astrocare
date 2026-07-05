@@ -312,7 +312,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                     );
                   }),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 // Creator info + close
                 Row(
                   children: [
@@ -330,7 +330,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                             )
                           : null,
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,8 +362,8 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                               backgroundColor: AppColors.surfaceLight,
                               title: Text('Delete Story?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                               actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
-                                TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white54))),
+                                TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                               ],
                             ),
                           );
@@ -421,7 +421,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   GestureDetector(
                     onTap: () {
                       final text = _replyCtrl.text.trim();

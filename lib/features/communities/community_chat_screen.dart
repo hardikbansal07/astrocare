@@ -274,7 +274,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                             Icon(Icons.chat_bubble_outline,
                                 size: 48,
                                 color: AppColors.textMuted.withOpacity(0.4)),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
                             Text(
                               'No messages yet.\nBe the first to say hi! 👋',
                               textAlign: TextAlign.center,
@@ -342,11 +342,11 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                   size: 20,
                   onTap: () => Navigator.maybePop(context),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
 
                 // Channel Icon
-                Icon(Icons.tag, color: Color(0xFF9CA3AF), size: 28),
-                const SizedBox(width: 8),
+                Icon(Icons.tag, color: AppColors.textSecondary, size: 28),
+                SizedBox(width: 8),
 
                 // Name
                 Expanded(
@@ -363,7 +363,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                           letterSpacing: 0.1,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         'Community text channel',
                         style: GoogleFonts.outfit(
@@ -375,7 +375,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                     ],
                   ),
                 ),
-                const SizedBox(width: 4),
+                SizedBox(width: 4),
 
                 // Refresh button
                 _IconBtn(
@@ -413,7 +413,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
             size: 22,
             onTap: () => _showSnack('Attachment coming soon 📎'),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
 
           // Text field
           Expanded(
@@ -451,7 +451,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
             ),
           ),
 
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
 
           // Send button
           ScaleTransition(
@@ -493,10 +493,10 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                       : [],
                 ),
                 child: _isSending
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(12),
                         child: CircularProgressIndicator(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           strokeWidth: 2,
                         ),
                       )
@@ -611,7 +611,7 @@ class _TheirBubble extends StatelessWidget {
                 ? _GradientAvatar(initial: msg.senderName[0], size: 30)
                 : null,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
 
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

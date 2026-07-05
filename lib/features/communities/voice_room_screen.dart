@@ -172,7 +172,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           ],
         ),
         leading: IconButton(
-          icon: Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 32),
+          icon: Icon(Icons.keyboard_arrow_down, color: AppColors.textPrimary, size: 32),
           onPressed: () => Navigator.maybePop(context),
         ),
         actions: [
@@ -197,7 +197,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               }),
               Column(
                 children: [
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                   if (_webRTC?.activeScreenShareUser != null) ...[
                     _buildScreenShareViewport(_webRTC!.activeScreenShareUser!),
                   ],
@@ -283,8 +283,8 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.pan_tool, color: Colors.white, size: 20),
-                                const SizedBox(width: 8),
+                                Icon(Icons.pan_tool, color: AppColors.textPrimary, size: 20),
+                                SizedBox(width: 8),
                                 Text('Leave', style: _outfit(16, FontWeight.w700, Colors.white)),
                               ],
                             ),
@@ -340,10 +340,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               child: Row(
                 children: [
                   Icon(Icons.screen_share, color: Color(0xFF10B981), size: 16),
-                  const SizedBox(width: 6),
+                  SizedBox(width: 6),
                   Text(
                     isLocal ? "You are sharing your screen" : "User ${screenShareUser.length > 4 ? screenShareUser.substring(0, 4) : screenShareUser} is sharing screen",
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -363,13 +363,13 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             width: 54,
             height: 54,
             decoration: BoxDecoration(
-              color: isActive ? const Color(0xFF2A2A2A) : const Color(0xFF374151).withOpacity(0.5),
+              color: isActive ? AppColors.divider : const Color(0xFF374151).withOpacity(0.5),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: isActive ? Colors.white : const Color(0xFF9CA3AF), size: 26),
+            child: Icon(icon, color: isActive ? Colors.white : AppColors.textSecondary, size: 26),
           ),
-          const SizedBox(height: 8),
-          Text(label, style: _outfit(12, FontWeight.w500, isActive ? Colors.white : const Color(0xFF9CA3AF))),
+          SizedBox(height: 8),
+          Text(label, style: _outfit(12, FontWeight.w500, isActive ? Colors.white : AppColors.textSecondary)),
         ],
       ),
     );
@@ -391,7 +391,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               child: CircleAvatar(
                 radius: 36,
                 backgroundColor: AppColors.surfaceLight,
-                child: Icon(Icons.person, color: Colors.white54, size: 36),
+                child: Icon(Icons.person, color: AppColors.textMuted, size: 36),
               ),
             ),
             if (isMuted)
@@ -405,7 +405,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Text(
           name,
           style: _outfit(14, FontWeight.w600, Colors.white),

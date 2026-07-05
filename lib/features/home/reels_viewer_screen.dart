@@ -77,7 +77,7 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
                   icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 22),
                   onPressed: () => Navigator.pop(context),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Text(
                   'Public Reels',
                   style: GoogleFonts.outfit(
@@ -374,7 +374,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.2, 0.7, 1.0],
+                  stops: [0.0, 0.2, 0.7, 1.0],
                 ),
               ),
             ),
@@ -473,7 +473,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                                 ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       // Creator name & handle
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,7 +499,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 // Caption
                 Text(
                   widget.reel.caption,
@@ -589,7 +589,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                             ),
                             child: Center(
                               child: _isLoadingFollow
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 10,
                                       height: 10,
                                       child: CircularProgressIndicator(
@@ -608,7 +608,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                       ),
                   ],
                 ),
-                const SizedBox(height: 26),
+                SizedBox(height: 26),
 
                 // Like Button
                 IconButton(
@@ -627,7 +627,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
 
                 // Volume / Mute Button
                 IconButton(
@@ -646,7 +646,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
 
                 // Share Button (mock share)
                 IconButton(

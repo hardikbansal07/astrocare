@@ -132,7 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'community_invite': return const Color(0xFF10B981);
       case 'post_like': return const Color(0xFFEF4444);
       case 'comment': return const Color(0xFF8B5CF6);
-      default: return const Color(0xFF6B7280);
+      default: return AppColors.textMuted;
     }
   }
 
@@ -210,7 +210,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         _buildSectionHeader(entry.key),
                         ...entry.value.map((n) => _buildNotifItem(n)),
                       ],
-                      const SizedBox(height: 40),
+                      SizedBox(height: 40),
                     ],
                   ),
                 ),
@@ -232,15 +232,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.3), blurRadius: 30, spreadRadius: 5)],
             ),
-            child: Icon(Icons.notifications_none_rounded, color: Colors.white, size: 48),
+            child: Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 48),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: 24),
           Text('No Notifications Yet', style: _outfit(22, FontWeight.w700, Colors.white)),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             'When someone follows you, likes\nyour post or sends a message,\nyou\'ll see it here',
             textAlign: TextAlign.center,
-            style: _outfit(15, FontWeight.w400, const Color(0xFF6B7280)),
+            style: _outfit(15, FontWeight.w400, AppColors.textMuted),
           ),
         ],
       ),
@@ -250,7 +250,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-      child: Text(title, style: _outfit(13, FontWeight.w700, const Color(0xFF6B7280))),
+      child: Text(title, style: _outfit(13, FontWeight.w700, AppColors.textMuted)),
     );
   }
 
@@ -306,7 +306,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             children: [
               TextSpan(
                 text: n.senderName,
-                style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14),
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: AppColors.textPrimary, fontSize: 14),
               ),
               TextSpan(text: ' ${_notifText(n)}'),
             ],
@@ -316,8 +316,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(_timeAgo(n.createdAt), style: _outfit(11, FontWeight.w500, const Color(0xFF6B7280))),
-            const SizedBox(height: 4),
+            Text(_timeAgo(n.createdAt), style: _outfit(11, FontWeight.w500, AppColors.textMuted)),
+            SizedBox(height: 4),
             if (!n.isRead)
               Container(
                 width: 8,

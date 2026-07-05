@@ -98,7 +98,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(child: RadioListTile<String>(
@@ -118,14 +118,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white))),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white))),
             TextButton(
               onPressed: () async {
                 if (nameController.text.trim().isEmpty) return;
                 final ok = await ApiService().createCommunityChannel(communityId, nameController.text.trim(), type);
                 Navigator.pop(ctx, ok);
               },
-              child: const Text('Create', style: TextStyle(color: Color(0xFF7C3AED))),
+              child: Text('Create', style: TextStyle(color: Color(0xFF7C3AED))),
             ),
           ],
         ),
@@ -166,13 +166,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
-                        const SizedBox(height: 20),
-                        Text('Community Notifications', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-                        const SizedBox(height: 16),
+                        Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
+                        SizedBox(height: 20),
+                        Text('Community Notifications', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
+                        SizedBox(height: 16),
                         ListTile(
                           leading: Icon(Icons.notifications_active_rounded, color: Color(0xFF7C3AED)),
-                          title: Text('All Messages', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          title: Text('All Messages', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notifications set to All Messages')));
@@ -180,15 +180,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         ListTile(
                           leading: Icon(Icons.alternate_email_rounded, color: Color(0xFFB91C1C)),
-                          title: Text('Mentions Only', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          title: Text('Mentions Only', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notifications set to Mentions Only')));
                           },
                         ),
                         ListTile(
-                          leading: Icon(Icons.notifications_off_rounded, color: Color(0xFF6B7280)),
-                          title: Text('Mute', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
+                          leading: Icon(Icons.notifications_off_rounded, color: AppColors.textMuted),
+                          title: Text('Mute', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Community Muted')));
@@ -225,8 +225,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     title: Text('Delete Community', style: _outfit(20, FontWeight.bold, Colors.white)),
                     content: Text('Are you sure?', style: _outfit(16, FontWeight.normal, Colors.white70)),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white))),
-                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white))),
+                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                     ],
                   ),
                 );
@@ -249,8 +249,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 15),
           unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w400, fontSize: 15),
           labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF6B7280),
-          tabs: const [Tab(text: 'Channels'), Tab(text: 'Members')],
+          unselectedLabelColor: AppColors.textMuted,
+          tabs: [Tab(text: 'Channels'), Tab(text: 'Members')],
         ),
       ),
       body: TabBarView(
@@ -266,7 +266,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('${_channels.length} Channels', style: _outfit(15, FontWeight.w500, const Color(0xFF9CA3AF))),
+                    Text('${_channels.length} Channels', style: _outfit(15, FontWeight.w500, AppColors.textSecondary)),
                     if (isOwner)
                       GestureDetector(
                         onTap: () => _showCreateChannelDialog(id),
@@ -277,8 +277,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(children: [
-                            Icon(Icons.add, color: Colors.white, size: 16),
-                            const SizedBox(width: 4),
+                            Icon(Icons.add, color: AppColors.textPrimary, size: 16),
+                            SizedBox(width: 4),
                             Text('New Channel', style: _outfit(13, FontWeight.w600, Colors.white)),
                           ]),
                         ),
@@ -305,10 +305,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             color: isVoice ? const Color(0xFF10B981) : const Color(0xFF7C3AED), size: 24),
                       ),
                       title: Text(ch['name'], style: _outfit(17, FontWeight.w600, Colors.white)),
-                      subtitle: Text(isVoice ? 'Voice Channel' : 'Text Channel', style: _outfit(13, FontWeight.w400, const Color(0xFF6B7280))),
+                      subtitle: Text(isVoice ? 'Voice Channel' : 'Text Channel', style: _outfit(13, FontWeight.w400, AppColors.textMuted)),
                       trailing: isOwner
                           ? PopupMenuButton<String>(
-                              icon: Icon(Icons.more_vert, color: Color(0xFF4B5563)),
+                              icon: Icon(Icons.more_vert, color: AppColors.textHint),
                               color: AppColors.surfaceLight,
                               onSelected: (val) async {
                                 if (val == 'delete') {
@@ -318,7 +318,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                               },
                               itemBuilder: (ctx) => [const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, color: Colors.red, size: 20), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))]))],
                             )
-                          : Icon(Icons.chevron_right, color: Color(0xFF4B5563)),
+                          : Icon(Icons.chevron_right, color: AppColors.textHint),
                       onTap: () {
                         if (isVoice) {
                           Navigator.push(context, MaterialPageRoute(builder: (_) => VoiceRoomScreen(roomName: ch['name'])));
@@ -342,11 +342,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ? Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED)))
               : _members.isEmpty
                   ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.group_outlined, color: Color(0xFF4B5563), size: 64),
-                      const SizedBox(height: 16),
-                      Text('No members yet', style: _outfit(18, FontWeight.w600, const Color(0xFF6B7280))),
-                      const SizedBox(height: 8),
-                      Text('Invite people to join', style: _outfit(14, FontWeight.w400, const Color(0xFF4B5563))),
+                      Icon(Icons.group_outlined, color: AppColors.textHint, size: 64),
+                      SizedBox(height: 16),
+                      Text('No members yet', style: _outfit(18, FontWeight.w600, AppColors.textMuted)),
+                      SizedBox(height: 8),
+                      Text('Invite people to join', style: _outfit(14, FontWeight.w400, AppColors.textHint)),
                     ]))
                   : ListView.builder(
                       physics: const BouncingScrollPhysics(),
@@ -367,13 +367,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             backgroundImage: avatar != null && avatar.length > 1 ? NetworkImage(avatar) : null,
                             backgroundColor: const Color(0xFF7C3AED),
                             child: avatar == null || avatar.length <= 1
-                                ? Text(initial, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18))
+                                ? Text(initial, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 18))
                                 : null,
                           ),
                           title: Row(children: [
                             Text(name, style: _outfit(16, FontWeight.w600, Colors.white)),
                             if (isOwnerMember) ...[
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
@@ -384,8 +384,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                               ),
                             ],
                           ]),
-                          subtitle: Text('@$username', style: _outfit(13, FontWeight.w400, const Color(0xFF6B7280))),
-                          trailing: Icon(Icons.chevron_right, color: Color(0xFF4B5563)),
+                          subtitle: Text('@$username', style: _outfit(13, FontWeight.w400, AppColors.textMuted)),
+                          trailing: Icon(Icons.chevron_right, color: AppColors.textHint),
                         );
                       },
                     ),

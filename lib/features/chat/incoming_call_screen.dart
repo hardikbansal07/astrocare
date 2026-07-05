@@ -182,16 +182,16 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                   padding: const EdgeInsets.only(top: 40.0),
                   child: Column(
                     children: [
-                      const Text(
+                      Text(
                         'ASTROCARE CALL',
                         style: TextStyle(
-                          color: Colors.white38,
+                          color: AppColors.textHint,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 2,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -200,7 +200,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                             color: isVideo ? const Color(0xFF10B981) : const Color(0xFF7C3AED),
                             size: 18,
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
                             isVideo ? 'Incoming Video Call...' : 'Incoming Voice Call...',
                             style: GoogleFonts.outfit(
@@ -275,28 +275,28 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                               style: GoogleFonts.outfit(
                                 fontSize: 36,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30),
                     Text(
                       _caller!.name,
                       style: GoogleFonts.outfit(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Text(
                       _caller!.handle,
                       style: GoogleFonts.outfit(
                         fontSize: 15,
-                        color: Colors.white54,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
@@ -329,16 +329,16 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                               ),
                               child: Icon(
                                 Icons.call_end_rounded,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 size: 30,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           Text(
                             'Decline',
                             style: GoogleFonts.outfit(
-                              color: Colors.white54,
+                              color: AppColors.textMuted,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),
@@ -369,16 +369,16 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                               ),
                               child: Icon(
                                 isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 size: 30,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           Text(
                             'Accept',
                             style: GoogleFonts.outfit(
-                              color: Colors.white54,
+                              color: AppColors.textMuted,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),

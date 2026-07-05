@@ -47,51 +47,51 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: const Color(0xFF333333)),
                 ),
-                child: Icon(Icons.camera_alt, color: Colors.white54, size: 32),
+                child: Icon(Icons.camera_alt, color: AppColors.textMuted, size: 32),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Center(
               child: Text('Upload Icon', style: _outfit(14, FontWeight.w500, const Color(0xFFB91C1C))),
             ),
-            const SizedBox(height: 40),
-            Text('Community Name', style: _outfit(14, FontWeight.w500, const Color(0xFF9CA3AF))),
-            const SizedBox(height: 8),
+            SizedBox(height: 40),
+            Text('Community Name', style: _outfit(14, FontWeight.w500, AppColors.textSecondary)),
+            SizedBox(height: 8),
             TextField(
               controller: _nameController,
               style: _outfit(16, FontWeight.w500, Colors.white),
               decoration: InputDecoration(
                 hintText: 'e.g. Flutter Devs',
-                hintStyle: _outfit(16, FontWeight.w500, const Color(0xFF4B5563)),
+                hintStyle: _outfit(16, FontWeight.w500, AppColors.textHint),
                 filled: true,
                 fillColor: AppColors.surface,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
-            const SizedBox(height: 24),
-            Text('Description', style: _outfit(14, FontWeight.w500, const Color(0xFF9CA3AF))),
-            const SizedBox(height: 8),
+            SizedBox(height: 24),
+            Text('Description', style: _outfit(14, FontWeight.w500, AppColors.textSecondary)),
+            SizedBox(height: 8),
             TextField(
               controller: _descController,
               maxLines: 4,
               style: _outfit(16, FontWeight.w500, Colors.white),
               decoration: InputDecoration(
                 hintText: 'What is this community about?',
-                hintStyle: _outfit(16, FontWeight.w500, const Color(0xFF4B5563)),
+                hintStyle: _outfit(16, FontWeight.w500, AppColors.textHint),
                 filled: true,
                 fillColor: AppColors.surface,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Privacy Settings', style: _outfit(14, FontWeight.w500, const Color(0xFF9CA3AF))),
-                    const SizedBox(height: 4),
+                    Text('Privacy Settings', style: _outfit(14, FontWeight.w500, AppColors.textSecondary)),
+                    SizedBox(height: 4),
                     Text(
                       _isPrivate 
                           ? 'Private (Joinable via invite link only)' 
@@ -114,7 +114,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 40),
+            SizedBox(height: 40),
             SizedBox(
               width: double.infinity,
               height: 54,

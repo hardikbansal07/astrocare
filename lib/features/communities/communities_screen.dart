@@ -284,11 +284,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           color: Color(0xFFF59E0B),
                         ),
                       ),
-                      const SizedBox(width: 5),
+                      SizedBox(width: 5),
                       Text(
                         'Featured',
                         style: GoogleFonts.outfit(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.6,
@@ -297,40 +297,40 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
 
                 // Name
                 Text(
                   'Creative Collective',
                   style: GoogleFonts.outfit(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
 
                 // Member count
                 Row(
                   children: [
                     Icon(
                       Icons.people_rounded,
-                      color: Colors.white70,
+                      color: AppColors.textSecondary,
                       size: 13,
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     Text(
                       '48.2K members',
                       style: GoogleFonts.outfit(
-                        color: Colors.white70,
+                        color: AppColors.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
 
                 // Description
                 Text(
@@ -382,7 +382,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                             ),
                           ),
                           if (!_featuredJoined) ...[
-                            const SizedBox(width: 4),
+                            SizedBox(width: 4),
                             Icon(
                               Icons.arrow_forward_rounded,
                               color: Color(0xFF7C3AED),
@@ -529,7 +529,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  SizedBox(height: 3),
 
                   // Member count
                   Row(
@@ -539,7 +539,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         size: 11,
                         color: AppColors.textSecondary.withOpacity(0.7),
                       ),
-                      const SizedBox(width: 3),
+                      SizedBox(width: 3),
                       Text(
                         '${_formatMembers(community.members)} members',
                         style: GoogleFonts.outfit(

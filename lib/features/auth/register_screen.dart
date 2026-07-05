@@ -140,12 +140,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Small header ─────────────────────────────────
                         _buildSmallHeader(),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: 40),
 
                         // ── Heading ──────────────────────────────────────
                         Text(
@@ -153,69 +153,69 @@ class _RegisterScreenState extends State<RegisterScreen>
                           style: GoogleFonts.outfit(
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             height: 1.2,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'Join and discover your perfect matches',
                           style: GoogleFonts.outfit(
                             fontSize: 14,
-                            color: const Color(0xFF9CA3AF),
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: 40),
 
                         // ── Name field ───────────────────────────────────
                         _buildLabel('Full Name'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildNameField(),
 
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Email field ──────────────────────────────────
                         _buildLabel('Email Address'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildEmailField(),
 
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Password field ───────────────────────────────
                         _buildLabel('Password'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildPasswordField(),
 
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20),
 
                         // ── Confirm password field ───────────────────────
                         _buildLabel('Confirm Password'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildConfirmPasswordField(),
 
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
 
                         // ── Password strength hint ───────────────────────
                         _buildPasswordHint(),
 
-                        const SizedBox(height: 36),
+                        SizedBox(height: 36),
 
                         // ── Terms notice ─────────────────────────────────
                         _buildTermsNotice(),
 
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24),
 
                         // ── Create Account button ─────────────────────────
                         _buildCreateAccountButton(),
 
-                        const SizedBox(height: 36),
+                        SizedBox(height: 36),
 
                         // ── Sign In link ──────────────────────────────────
                         _buildSignInLink(),
 
-                        const SizedBox(height: 32),
+                        SizedBox(height: 32),
                       ],
                     ),
                   ),
@@ -240,16 +240,16 @@ class _RegisterScreenState extends State<RegisterScreen>
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF2D2D2D)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: Colors.white,
+              color: AppColors.textPrimary,
               size: 16,
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: 14),
         Container(
           width: 34,
           height: 34,
@@ -267,19 +267,19 @@ class _RegisterScreenState extends State<RegisterScreen>
               style: GoogleFonts.outfit(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 letterSpacing: 0.5,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Text(
           'AstroCare',
           style: GoogleFonts.outfit(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ],
@@ -293,7 +293,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       style: GoogleFonts.outfit(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: const Color(0xFF9CA3AF),
+        color: AppColors.textSecondary,
         letterSpacing: 0.2,
       ),
     );
@@ -305,7 +305,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       controller: _nameController,
       keyboardType: TextInputType.name,
       textCapitalization: TextCapitalization.words,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.trim().isEmpty) return 'Please enter your name';
@@ -324,7 +324,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.trim().isEmpty) return 'Please enter your email';
@@ -343,7 +343,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscurePassword,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.isEmpty) return 'Please enter a password';
@@ -359,7 +359,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             _obscurePassword
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
-            color: const Color(0xFF9CA3AF),
+            color: AppColors.textSecondary,
             size: 20,
           ),
         ),
@@ -372,7 +372,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _confirmPasswordController,
       obscureText: _obscureConfirmPassword,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.isEmpty) return 'Please confirm your password';
@@ -389,7 +389,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             _obscureConfirmPassword
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
-            color: const Color(0xFF9CA3AF),
+            color: AppColors.textSecondary,
             size: 20,
           ),
         ),
@@ -406,10 +406,10 @@ class _RegisterScreenState extends State<RegisterScreen>
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.outfit(
-        color: const Color(0xFF9CA3AF).withOpacity(0.5),
+        color: AppColors.textSecondary.withOpacity(0.5),
         fontSize: 14,
       ),
-      prefixIcon: Icon(icon, color: const Color(0xFF9CA3AF), size: 20),
+      prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
       suffixIcon: suffix,
       filled: true,
       fillColor: AppColors.surface,
@@ -417,11 +417,11 @@ class _RegisterScreenState extends State<RegisterScreen>
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -448,15 +448,15 @@ class _RegisterScreenState extends State<RegisterScreen>
       children: [
         Icon(
           Icons.info_outline_rounded,
-          color: Color(0xFF9CA3AF),
+          color: AppColors.textSecondary,
           size: 14,
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Text(
           'Must be at least 8 characters long',
           style: GoogleFonts.outfit(
             fontSize: 12,
-            color: const Color(0xFF9CA3AF),
+            color: AppColors.textSecondary,
           ),
         ),
       ],
@@ -470,7 +470,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2D2D2D)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,13 +480,13 @@ class _RegisterScreenState extends State<RegisterScreen>
             color: Color(0xFF7C3AED),
             size: 18,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: RichText(
               text: TextSpan(
                 style: GoogleFonts.outfit(
                   fontSize: 12,
-                  color: const Color(0xFF9CA3AF),
+                  color: AppColors.textSecondary,
                   height: 1.5,
                 ),
                 children: [
@@ -544,7 +544,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         ),
         child: Center(
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
@@ -560,14 +560,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                       style: GoogleFonts.outfit(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         letterSpacing: 0.3,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       size: 18,
                     ),
                   ],
@@ -586,7 +586,7 @@ class _RegisterScreenState extends State<RegisterScreen>
           text: TextSpan(
             style: GoogleFonts.outfit(
               fontSize: 14,
-              color: const Color(0xFF9CA3AF),
+              color: AppColors.textSecondary,
             ),
             children: [
               const TextSpan(text: 'Already have an account? '),

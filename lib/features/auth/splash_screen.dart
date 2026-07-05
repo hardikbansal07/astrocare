@@ -227,7 +227,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 36),
+                  SizedBox(height: 36),
 
                   // ── App name + tagline ─────────────────────────────────
                   AnimatedBuilder(
@@ -247,13 +247,13 @@ class _SplashScreenState extends State<SplashScreen>
                             letterSpacing: 0.5,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'Find your perfect match',
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFF9CA3AF),
+                            color: AppColors.textSecondary,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -278,7 +278,7 @@ class _SplashScreenState extends State<SplashScreen>
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(
                     fontSize: 12,
-                    color: const Color(0xFF9CA3AF).withOpacity(0.5),
+                    color: AppColors.textSecondary.withOpacity(0.5),
                   ),
                 ),
               ),

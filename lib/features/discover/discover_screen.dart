@@ -421,7 +421,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     
                     Row(
                       children: [
@@ -430,7 +430,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           color: AppColors.accentAmber,
                           size: 24,
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Text(
                           'Calculate Birth Star',
                           style: GoogleFonts.outfit(
@@ -441,7 +441,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(
                       'Enter your exact birth details to automatically retrieve your Vedic Moon Star (Nakshatra) and Quarter (Pada).',
                       style: GoogleFonts.outfit(
@@ -450,7 +450,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
 
                     if (errorMessage != null) ...[
                       Container(
@@ -463,7 +463,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         child: Row(
                           children: [
                             Icon(Icons.error_outline_rounded, color: AppColors.accentRedLight, size: 20),
-                            const SizedBox(width: 10),
+                            SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 errorMessage!,
@@ -477,11 +477,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20),
                     ],
 
                     _buildSectionLabel('Date of Birth'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     GestureDetector(
                       onTap: () async {
                         final picked = await showDatePicker(
@@ -535,10 +535,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Time of Birth (Exact)'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     GestureDetector(
                       onTap: () async {
                         final picked = await showTimePicker(
@@ -589,10 +589,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('City of Birth'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.inputBg,
@@ -618,10 +618,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     _buildSectionLabel('Country Code'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.inputBg,
@@ -647,7 +647,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    SizedBox(height: 32),
 
                     GestureDetector(
                       onTap: isLoading
@@ -697,7 +697,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                     content: Text(
                                       'Astro calculation complete! Set to: ${result['nakshatra_name']} (Pada ${result['pada']})',
                                       style: GoogleFonts.outfit(
-                                        color: Colors.white,
+                                        color: AppColors.textPrimary,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -726,23 +726,23 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                 ),
-                          color: isLoading ? const Color(0xFF2A2A2A) : null,
+                          color: isLoading ? AppColors.divider : null,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Center(
                           child: isLoading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 24,
                                   height: 24,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.5,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                   ),
                                 )
                               : Text(
                                   'Calculate Nakshatra',
                                   style: GoogleFonts.outfit(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.3,
@@ -768,7 +768,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             // Celestial Placeholder / Icon
             Center(
               child: Container(
@@ -789,13 +789,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   ).createShader(bounds),
                   child: Icon(
                     Icons.auto_awesome_outlined,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     size: 64,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
             Center(
               child: Text(
                 'Unlock Cosmic Matches \u2728',
@@ -808,7 +808,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Center(
               child: Text(
                 'Enter your birth details or select your Moon Sign (Nakshatra) and Pada. This enables our Vedic compatibility engine to find matching souls for you.',
@@ -820,7 +820,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 30),
+            SizedBox(height: 30),
 
             // Button to open calculator modal
             GestureDetector(
@@ -846,12 +846,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.calculate_rounded, color: Colors.white, size: 20),
-                    const SizedBox(width: 10),
+                    Icon(Icons.calculate_rounded, color: AppColors.textPrimary, size: 20),
+                    SizedBox(width: 10),
                     Text(
                       'Calculate from Birth Info',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -861,7 +861,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ),
 
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
             Row(
               children: [
                 Expanded(child: Divider(color: AppColors.border, thickness: 1)),
@@ -880,17 +880,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 Expanded(child: Divider(color: AppColors.border, thickness: 1)),
               ],
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
 
             _buildSectionLabel('Gender'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             _buildGenderDropdown(),
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
 
             _buildSectionLabel('Nakshatra (Moon Sign)'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             _buildNakshatraDropdown(),
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -906,9 +906,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             _buildPadaSegmented(),
-            const SizedBox(height: 36),
+            SizedBox(height: 36),
 
             // Save & Discover matches button
             GestureDetector(
@@ -935,7 +935,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   child: Text(
                     'Save & Discover Matches',
                     style: GoogleFonts.outfit(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.3,
@@ -944,7 +944,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 50),
+            SizedBox(height: 50),
           ],
         ),
       ),
@@ -1039,7 +1039,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         letterSpacing: 0.2,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
@@ -1050,7 +1050,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       child: Text(
                         '${_matchesList.length}',
                         style: GoogleFonts.outfit(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1134,19 +1134,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.favorite, color: Colors.white, size: 64),
-                                      const SizedBox(height: 16),
+                                      Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
+                                      SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
                                         style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white),
                                       ),
-                                      const SizedBox(height: 8),
+                                      SizedBox(height: 8),
                                       Text(
                                         'You and ${user.name} have liked each other.',
                                         textAlign: TextAlign.center,
                                         style: GoogleFonts.outfit(fontSize: 16, color: Colors.white70),
                                       ),
-                                      const SizedBox(height: 24),
+                                      SizedBox(height: 24),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.white,
@@ -1224,11 +1224,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                               AppColors.followGradient.createShader(b),
                           child: Icon(
                             Icons.auto_awesome,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             size: 18,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         Text(
                           'Discover',
                           style: GoogleFonts.outfit(
@@ -1240,7 +1240,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       hasAstroDetails
                           ? '${_matchesList.length} matches found near you'
@@ -1309,7 +1309,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             children: [
               Icon(Icons.manage_search_rounded,
                   color: AppColors.accentPurple, size: 16),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 'Your Matching Criteria',
                 style: GoogleFonts.outfit(
@@ -1333,7 +1333,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1523,7 +1523,7 @@ class _MatchCardState extends State<_MatchCard>
                                     letterSpacing: -0.3,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                SizedBox(height: 2),
                                 Text(
                                   widget.user.handle,
                                   style: GoogleFonts.outfit(
@@ -1539,14 +1539,14 @@ class _MatchCardState extends State<_MatchCard>
                         ],
                       ),
 
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
 
                       // Location
                       Row(
                         children: [
-                          const Text('\u{1F4CD}',
+                          Text('\u{1F4CD}',
                               style: TextStyle(fontSize: 11)),
-                          const SizedBox(width: 4),
+                          SizedBox(width: 4),
                           Text(
                             widget.user.location,
                             style: GoogleFonts.outfit(
@@ -1557,7 +1557,7 @@ class _MatchCardState extends State<_MatchCard>
                         ],
                       ),
 
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
 
                       // Match label
                       Text(
@@ -1573,7 +1573,7 @@ class _MatchCardState extends State<_MatchCard>
                         ),
                       ),
 
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
 
                       // Common interests chips
                       Wrap(
@@ -1588,7 +1588,7 @@ class _MatchCardState extends State<_MatchCard>
                             .toList(),
                       ),
 
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
 
                       // Divider
                       Divider(
@@ -1597,7 +1597,7 @@ class _MatchCardState extends State<_MatchCard>
                         thickness: 0.5,
                       ),
 
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
 
                       // Action row
                       Row(
@@ -1609,7 +1609,7 @@ class _MatchCardState extends State<_MatchCard>
                             onTap: widget.onChat,
                             color: AppColors.accentPurple,
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           // Follow button
                           GestureDetector(
                             onTap: () {
@@ -1637,16 +1637,16 @@ class _MatchCardState extends State<_MatchCard>
                                     _isFollowing
                                         ? Icons.check_rounded
                                         : Icons.person_add_rounded,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     size: 14,
                                   ),
-                                  const SizedBox(width: 5),
+                                  SizedBox(width: 5),
                                   Text(
                                     _isFollowing
                                         ? 'Following'
                                         : 'Follow',
                                     style: GoogleFonts.outfit(
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1664,16 +1664,16 @@ class _MatchCardState extends State<_MatchCard>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: widget.rank == 1
-                                      ? const [
+                                      ? [
                                           Color(0xFFFFD700),
                                           Color(0xFFF59E0B)
                                         ]
                                       : widget.rank == 2
-                                          ? const [
+                                          ? [
                                               Color(0xFFC0C0C0),
-                                              Color(0xFF9CA3AF)
+                                              AppColors.textSecondary
                                             ]
-                                          : const [
+                                          : [
                                               Color(0xFFCD7F32),
                                               Color(0xFF92400E)
                                             ],
@@ -1684,7 +1684,7 @@ class _MatchCardState extends State<_MatchCard>
                                 child: Text(
                                   '#${widget.rank}',
                                   style: GoogleFonts.outfit(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1775,7 +1775,7 @@ class _MatchCardState extends State<_MatchCard>
       child: Text(
         '${widget.user.score.toStringAsFixed(1)}%',
         style: GoogleFonts.outfit(
-          color: Colors.white,
+          color: AppColors.textPrimary,
           fontSize: 13,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
@@ -1826,16 +1826,16 @@ class _ShimmerCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _shimmerBox(130, 16),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       _shimmerBox(90, 12),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       _shimmerBox(65, 10),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       _shimmerBox(110, 10),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       Row(children: [
                         _shimmerBox(55, 28, radius: 8),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         _shimmerBox(75, 28, radius: 8),
                       ]),
                     ],
@@ -1853,7 +1853,7 @@ class _ShimmerCard extends StatelessWidget {
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: const Color(0xFF2A2A2A),
+          color: AppColors.divider,
           borderRadius: BorderRadius.circular(radius),
         ),
       );
@@ -1891,7 +1891,7 @@ class _ActionButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: color, size: 14),
-            const SizedBox(width: 5),
+            SizedBox(width: 5),
             Text(
               label,
               style: GoogleFonts.outfit(
@@ -2029,9 +2029,9 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                       shaderCallback: (b) =>
                           AppColors.followGradient.createShader(b),
                       child: Icon(Icons.tune_rounded,
-                          color: Colors.white, size: 22),
+                          color: AppColors.textPrimary, size: 22),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Text(
                       'Match Preferences',
                       style: GoogleFonts.outfit(
@@ -2073,7 +2073,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                       // ── Interests ────────────────────────────────────
                       _sectionTitle(
                           'Your Interests', Icons.favorite_rounded),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 10,
@@ -2131,12 +2131,12 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                         }).toList(),
                       ),
 
-                      const SizedBox(height: 28),
+                      SizedBox(height: 28),
 
                       // ── Age Range ─────────────────────────────────────
                       _sectionTitle(
                           'Age Range', Icons.calendar_today_rounded),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -2186,12 +2186,12 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                         ),
                       ),
 
-                      const SizedBox(height: 24),
+                      SizedBox(height: 24),
 
                       // ── Location ──────────────────────────────────────
                       _sectionTitle(
                           'Preferred Location', Icons.location_on_rounded),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Container(
                         decoration: BoxDecoration(
                           color: AppColors.inputBg,
@@ -2223,7 +2223,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                         ),
                       ),
 
-                      const SizedBox(height: 32),
+                      SizedBox(height: 32),
 
                       // ── Find Matches Button ───────────────────────────
                       GestureDetector(
@@ -2248,12 +2248,12 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.auto_awesome,
-                                  color: Colors.white, size: 18),
-                              const SizedBox(width: 10),
+                                  color: AppColors.textPrimary, size: 18),
+                              SizedBox(width: 10),
                               Text(
                                 'Find Matches',
                                 style: GoogleFonts.outfit(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.3,
@@ -2264,7 +2264,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                         ),
                       ),
 
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20),
                     ],
                   ),
                 ),
@@ -2280,7 +2280,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
     return Row(
       children: [
         Icon(icon, color: AppColors.accentPurple, size: 16),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Text(
           title,
           style: GoogleFonts.outfit(

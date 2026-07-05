@@ -151,7 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+        icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       title: Text(
@@ -159,7 +159,7 @@ class _SearchScreenState extends State<SearchScreen> {
         style: GoogleFonts.outfit(
           fontSize: 22,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppColors.textPrimary,
         ),
       ),
     );
@@ -173,7 +173,7 @@ class _SearchScreenState extends State<SearchScreen> {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF2D2D2D)),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.3),
@@ -185,12 +185,12 @@ class _SearchScreenState extends State<SearchScreen> {
         child: TextField(
           controller: _searchController,
           autofocus: true,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
+          style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
           cursorColor: AppColors.accentPurple,
           decoration: InputDecoration(
             hintText: 'Search by username...',
             hintStyle: GoogleFonts.outfit(
-              color: const Color(0xFF9CA3AF).withOpacity(0.5),
+              color: AppColors.textSecondary.withOpacity(0.5),
               fontSize: 14,
             ),
             prefixIcon: Icon(Icons.search_rounded, color: Colors.grey, size: 22),
@@ -234,7 +234,7 @@ class _SearchScreenState extends State<SearchScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.surface,
-                border: Border.all(color: const Color(0xFF2D2D2D)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Icon(
                 Icons.search_rounded,
@@ -242,7 +242,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 size: 40,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text(
               'Search friends by username',
               style: GoogleFonts.outfit(
@@ -251,7 +251,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               'Enter a unique username to lookup profiles.',
               style: GoogleFonts.outfit(
@@ -274,7 +274,7 @@ class _SearchScreenState extends State<SearchScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.surface,
-                border: Border.all(color: const Color(0xFF2D2D2D)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Icon(
                 Icons.person_search_rounded,
@@ -282,7 +282,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 size: 40,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text(
               'No users found',
               style: GoogleFonts.outfit(
@@ -291,7 +291,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               'Try searching with another username.',
               style: GoogleFonts.outfit(
@@ -327,7 +327,7 @@ class _SearchScreenState extends State<SearchScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF2D2D2D)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
@@ -393,7 +393,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                         child: Text(
                                           initials,
                                           style: GoogleFonts.outfit(
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                             fontSize: 18,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -416,7 +416,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                         ],
                       ),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
 
                       // User Info
                       Expanded(
@@ -428,12 +428,12 @@ class _SearchScreenState extends State<SearchScreen> {
                               style: GoogleFonts.outfit(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
+                            SizedBox(height: 2),
                             Text(
                               user.handle,
                               style: GoogleFonts.outfit(
@@ -445,7 +445,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
 
                       // Follow / Following Button
                       GestureDetector(
@@ -462,7 +462,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             color: user.isFollowing ? Colors.transparent : null,
                             borderRadius: BorderRadius.circular(10),
                             border: user.isFollowing
-                                ? Border.all(color: const Color(0xFF2D2D2D), width: 1.5)
+                                ? Border.all(color: AppColors.border, width: 1.5)
                                 : null,
                           ),
                           child: Text(
@@ -470,7 +470,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: user.isFollowing ? const Color(0xFF9CA3AF) : Colors.white,
+                              color: user.isFollowing ? AppColors.textSecondary : Colors.white,
                             ),
                           ),
                         ),
@@ -478,7 +478,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ],
                   ),
                   if (user.bio.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -493,9 +493,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Divider(color: Color(0xFF222222), height: 1),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
 
                   // Actions Row
                   Row(
@@ -552,7 +552,7 @@ class _SearchScreenState extends State<SearchScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: AppColors.textSecondary, size: 16),
-            const SizedBox(width: 6),
+            SizedBox(width: 6),
             Text(
               label,
               style: GoogleFonts.outfit(

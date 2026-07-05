@@ -714,7 +714,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     }).toList(),
                   ),
                   if (msg.senderId == ApiService().currentUser?.id) ...[
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Divider(color: Color(0xFF2D2D34), height: 1),
                     ),
@@ -738,7 +738,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Text('Delete', style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w500)),
                           ],
                         ),
@@ -870,7 +870,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         height: 160,
                         child: Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white24, width: 1.5),
+                            border: Border.all(color: AppColors.border, width: 1.5),
                             borderRadius: BorderRadius.circular(16),
                             color: Colors.black54,
                           ),
@@ -878,7 +878,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           child: _localRenderer.srcObject != null
                               ? RTCVideoView(_localRenderer, mirror: true, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
                               : Center(
-                                  child: Icon(Icons.videocam_off, color: Colors.white54, size: 24),
+                                  child: Icon(Icons.videocam_off, color: AppColors.textMuted, size: 24),
                                 ),
                         ),
                       ),
@@ -902,7 +902,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 }
                               },
                             ),
-                            const SizedBox(width: 32),
+                            SizedBox(width: 32),
                             // Screen share button
                             _callRoundButton(
                               icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
@@ -915,7 +915,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                 }
                               },
                             ),
-                            const SizedBox(width: 32),
+                            SizedBox(width: 32),
                             // Red Hangup button
                             _callRoundButton(
                               icon: Icons.call_end,
@@ -958,7 +958,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       style: GoogleFonts.outfit(
                         fontSize: 48,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -972,17 +972,17 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       child: RTCVideoView(_remoteRenderer),
                     ),
                   ),
-                const SizedBox(height: 32),
+                SizedBox(height: 32),
                 // Name
                 Text(
                   _otherUser?.name ?? 'User',
                   style: GoogleFonts.outfit(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 // Call Status/Label
                 Text(
                   _callState == 'ringing_out'
@@ -1014,7 +1014,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         onPressed: _declineCall,
                         size: 64,
                       ),
-                      const SizedBox(width: 48),
+                      SizedBox(width: 48),
                       // Accept button
                       _callRoundButton(
                         icon: _callType == 'video' ? Icons.videocam : Icons.call,
@@ -1037,7 +1037,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             }
                           },
                         ),
-                        const SizedBox(width: 32),
+                        SizedBox(width: 32),
                         // Speaker toggle button
                         _callRoundButton(
                           icon: _webrtcService?.isSpeakerphoneOn == true ? Icons.volume_up : Icons.volume_down,
@@ -1050,7 +1050,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             }
                           },
                         ),
-                        const SizedBox(width: 32),
+                        SizedBox(width: 32),
                         // Screen share button
                         _callRoundButton(
                           icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
@@ -1072,7 +1072,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             }
                           },
                         ),
-                        const SizedBox(width: 32),
+                        SizedBox(width: 32),
                       ],
                       // Hangup button
                       _callRoundButton(
@@ -1085,7 +1085,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                     ],
                   ],
                 ),
-                const SizedBox(height: 60),
+                SizedBox(height: 60),
               ],
             ],
           ),
@@ -1136,7 +1136,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             initial: _otherUser?.name.isNotEmpty == true ? _otherUser!.name[0] : 'U',
             size: 40,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1152,7 +1152,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 if (_otherIsTyping)
                   Row(
                     children: [
@@ -1164,7 +1164,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       const _TypingDots(),
                     ],
                   )
@@ -1190,7 +1190,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               : null,
                         ),
                       ),
-                      const SizedBox(width: 5),
+                      SizedBox(width: 5),
                       Text(
                         (_otherUser?.isOnline ?? false) ? 'online' : 'offline',
                         style: GoogleFonts.outfit(
@@ -1219,7 +1219,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
           size: 24,
           onTap: () => _initiateCall('video'),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
       ],
     );
   }
@@ -1257,7 +1257,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               }
             },
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
 
           // Text field
           Expanded(
@@ -1295,7 +1295,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             ),
           ),
 
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
 
           // Send button
           ScaleTransition(
@@ -1437,7 +1437,7 @@ class _MyBubble extends StatelessWidget {
                       color: AppColors.textMuted,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   Icon(
                     msg.isRead ? Icons.done_all_rounded : Icons.done_rounded,
                     size: 14,
@@ -1483,7 +1483,7 @@ class _TheirBubble extends StatelessWidget {
                 ? _GradientAvatar(initial: msg.senderName[0], size: 30)
                 : null,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
 
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
