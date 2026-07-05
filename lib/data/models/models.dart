@@ -209,6 +209,54 @@ class MessageModel {
 
 enum MessageType { text, image, video, audio, system }
 
+/// Represents a user-created group for group chat and group calls.
+class GroupModel {
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final String adminId;
+  final List<String> memberIds;
+  final String? lastMessage;
+  final DateTime? lastMessageTime;
+  final int unreadCount;
+
+  const GroupModel({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    required this.adminId,
+    this.memberIds = const [],
+    this.lastMessage,
+    this.lastMessageTime,
+    this.unreadCount = 0,
+  });
+
+  factory GroupModel.fromJson(Map<String, dynamic> json) => GroupModel(
+        id: json['id']?.toString() ?? '',
+        name: json['name'] ?? 'Group',
+        avatarUrl: json['avatar_url'] ?? json['avatarUrl'],
+        adminId: json['admin_id']?.toString() ?? json['adminId']?.toString() ?? '',
+        memberIds: List<String>.from(
+          (json['member_ids'] ?? json['memberIds'] ?? []).map((e) => e.toString()),
+        ),
+        lastMessage: json['last_message'],
+        lastMessageTime: json['last_message_time'] != null
+            ? DateTime.tryParse(json['last_message_time'].toString())
+            : null,
+        unreadCount: json['unread_count'] ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'avatarUrl': avatarUrl,
+        'adminId': adminId,
+        'memberIds': memberIds,
+        'lastMessage': lastMessage,
+        'unreadCount': unreadCount,
+      };
+}
+
 class ChatRoom {
   final String id;
   final String name;

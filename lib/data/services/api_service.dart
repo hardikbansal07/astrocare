@@ -405,6 +405,151 @@ class ApiService extends ChangeNotifier {
     return false;
   }
 
+  // ----------------- Groups -----------------
+
+  Future<List<GroupModel>> fetchGroups() async {
+    try {
+      final response = await _dio.get(ApiConstants.groups);
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data is List
+            ? response.data
+            : (response.data['groups'] ?? []);
+        return list.map((e) => GroupModel.fromJson(e)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch groups failed: $e');
+    }
+    return [];
+  }
+
+  Future<GroupModel?> createGroup(String name, List<String> memberIds) async {
+    try {
+      final response = await _dio.post(ApiConstants.groups, data: {
+        'name': name,
+        'member_ids': memberIds,
+      });
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return GroupModel.fromJson(response.data is Map ? response.data : response.data['group']);
+      }
+    } catch (e) {
+      debugPrint('Create group failed: $e');
+    }
+    return null;
+  }
+
+  Future<bool> addGroupMember(String groupId, String userId) async {
+    try {
+      final response = await _dio.post(
+        '${ApiConstants.groups}/$groupId/members',
+        data: {'user_id': userId},
+      );
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('Add group member failed: $e');
+      return false;
+    }
+  }
+
+  Future<bool> removeGroupMember(String groupId, String userId) async {
+    try {
+      final response = await _dio.delete(
+        '${ApiConstants.groups}/$groupId/members/$userId',
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Remove group member failed: $e');
+      return false;
+    }
+  }
+
+  Future<List<MessageModel>> fetchGroupMessages(String groupId) async {
+    try {
+      final response = await _dio.get('${ApiConstants.groups}/$groupId/messages');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data is List
+            ? response.data
+            : (response.data['messages'] ?? []);
+        return list.map((item) {
+          final senderIdStr = item['sender_id']?.toString() ?? '';
+          final isMe = senderIdStr == _currentUser?.id;
+          return MessageModel(
+            id: item['id']?.toString() ?? '',
+            senderId: senderIdStr,
+            receiverId: groupId,
+            senderName: isMe ? (_currentUser?.name ?? 'Me') : (item['sender_name'] ?? 'Member'),
+            content: item['content'] ?? '',
+            type: MessageType.text,
+            timestamp: item['created_at'] != null
+                ? (DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now())
+                : DateTime.now(),
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch group messages failed: $e');
+    }
+    return [];
+  }
+
+  Future<MessageModel?> sendGroupMessage(String groupId, String content) async {
+    try {
+      final response = await _dio.post(
+        '${ApiConstants.groups}/$groupId/messages',
+        data: {'content': content},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = response.data is Map ? response.data : response.data['message'];
+        return MessageModel(
+          id: data['id']?.toString() ?? '',
+          senderId: _currentUser?.id ?? '',
+          receiverId: groupId,
+          senderName: _currentUser?.name ?? 'Me',
+          content: content,
+          type: MessageType.text,
+          timestamp: DateTime.now(),
+        );
+      }
+    } catch (e) {
+      debugPrint('Send group message failed: $e');
+    }
+    return null;
+  }
+
+  Future<List<UserModel>> fetchGroupMembers(String groupId) async {
+    try {
+      final response = await _dio.get('${ApiConstants.groups}/$groupId/members');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data is List
+            ? response.data
+            : (response.data['members'] ?? []);
+        return list.map((e) => _parseUserResponse(e)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch group members failed: $e');
+    }
+    return [];
+  }
+
+  Future<bool> leaveGroup(String groupId) async {
+    try {
+      final response = await _dio.delete('${ApiConstants.groups}/$groupId/leave');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Leave group failed: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteGroup(String groupId) async {
+    try {
+      final response = await _dio.delete('${ApiConstants.groups}/$groupId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete group failed: $e');
+      return false;
+    }
+  }
+
   Future<CommunityModel?> joinPrivateCommunity(String codeOrLink) async {
     try {
       String code = codeOrLink.trim();

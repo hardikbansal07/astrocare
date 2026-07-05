@@ -117,23 +117,24 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     _wsSubscription = WebSocketService().rawStream.listen((parsed) {
       if (!mounted) return;
 
-      final event = parsed['community_msg_event'];
-      if (event == 'received') {
-        final msgData = parsed['message'] as Map<String, dynamic>?;
-        if (msgData == null) return;
+      final event = parsed['community_msg_event'] ?? parsed['type']?.toString();
+      if (event == 'received' || event == 'community_message' || parsed['channel_id'] != null) {
+        final msgData = (parsed['message'] is Map)
+            ? parsed['message'] as Map<String, dynamic>
+            : parsed;
 
         // Only handle messages for this channel
         final incomingChannelId = msgData['channel_id']?.toString() ?? '';
         if (incomingChannelId != widget.channelId) return;
 
         final myId = ApiService().currentUser?.id ?? '';
-        final senderId = msgData['sender_id']?.toString() ?? '';
+        final senderId = msgData['sender_id']?.toString() ?? msgData['senderId']?.toString() ?? '';
 
         // Skip if it's from me (already added optimistically)
         if (senderId == myId) return;
 
         final createdAt = DateTime.tryParse(
-                msgData['created_at']?.toString() ?? '') ??
+                msgData['created_at']?.toString() ?? msgData['timestamp']?.toString() ?? '') ??
             DateTime.now();
         final h = createdAt.hour.toString().padLeft(2, '0');
         final min = createdAt.minute.toString().padLeft(2, '0');
@@ -141,7 +142,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
         final newMsg = _ChatMessage(
           id: msgData['id']?.toString() ?? DateTime.now().toIso8601String(),
           senderId: senderId,
-          senderName: msgData['sender_name']?.toString() ?? 'Member',
+          senderName: msgData['sender_name']?.toString() ?? msgData['senderName']?.toString() ?? 'Member',
           content: msgData['content']?.toString() ?? '',
           time: '$h:$min',
         );

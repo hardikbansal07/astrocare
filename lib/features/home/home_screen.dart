@@ -14,6 +14,8 @@ import 'reels_viewer_screen.dart';
 import 'story_viewer_screen.dart';
 import 'notifications_screen.dart';
 import '../../main.dart';
+import '../chat/create_group_screen.dart';
+import '../chat/group_chat_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // LOCAL DATA MODELS
@@ -344,10 +346,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     try {
       final rooms = await ApiService().fetchChatRooms();
+      final groups = await ApiService().fetchGroups();
+      
+      final List<ChatRoom> groupRooms = groups.map((g) {
+        MessageModel? lastMsg;
+        if (g.lastMessage != null) {
+          lastMsg = MessageModel(
+            id: '',
+            senderId: '',
+            senderName: '',
+            content: g.lastMessage!,
+            type: MessageType.text,
+            timestamp: g.lastMessageTime ?? DateTime.now(),
+          );
+        }
+        return ChatRoom(
+          id: g.id,
+          name: g.name,
+          avatarUrl: g.avatarUrl,
+          lastMessage: lastMsg,
+          unreadCount: g.unreadCount,
+          isGroup: true,
+          isOnline: false,
+          participants: const [],
+        );
+      }).toList();
+
+      final allRooms = [...rooms, ...groupRooms];
+      allRooms.sort((a, b) {
+        final timeA = a.lastMessage?.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final timeB = b.lastMessage?.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return timeB.compareTo(timeA);
+      });
+
       final matches = await ApiService().fetchMatches();
       if (mounted) {
         setState(() {
-          _chatRooms = rooms;
+          _chatRooms = allRooms;
           _suggestedMatches = matches;
           _isLoadingChats = false;
         });
@@ -499,6 +534,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         style: _outfit(28, FontWeight.w800, AppColors.textPrimary),
       ),
       actions: [
+        if (_selectedNavIndex == 2)
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: IconButton(
+              icon: Icon(Icons.group_add_rounded, color: AppColors.textPrimary, size: 22),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CreateGroupScreen()),
+                ).then((_) => _loadChatRooms(silent: true));
+              },
+              splashRadius: 22,
+            ),
+          ),
         // Bell icon with unread badge
         Stack(
           clipBehavior: Clip.none,
@@ -1305,22 +1359,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
+    final filteredRooms = _chatRooms.where((room) {
+      if (_selectedTabIndex == 1) return !room.isGroup; // Personal
+      if (_selectedTabIndex == 2) return room.isGroup;  // Groups
+      if (_selectedTabIndex == 3) return room.unreadCount > 0; // Unanswered
+      return true; // All
+    }).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_chatRooms.isNotEmpty) ...[
+        if (filteredRooms.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Active Chats', style: _outfit(17, FontWeight.w700, AppColors.textPrimary)),
-                Text('${_chatRooms.length} active', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
+                Text('${filteredRooms.length} active', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
               ],
             ),
           ),
           SizedBox(height: 12),
-          ..._chatRooms.map((room) => _buildActiveChatItem(room)),
+          ...filteredRooms.map((room) => _buildActiveChatItem(room)),
           SizedBox(height: 24),
         ],
 
@@ -1369,8 +1430,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return GestureDetector(
       onTap: () {
-        if (otherUser != null) {
-          Navigator.pushNamed(context, '/chat', arguments: otherUser);
+        if (room.isGroup) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => GroupChatScreen(
+                groupId: room.id,
+                groupName: room.name,
+              ),
+            ),
+          ).then((_) => _loadChatRooms(silent: true));
+        } else {
+          if (otherUser != null) {
+            Navigator.pushNamed(context, '/chat', arguments: otherUser);
+          }
         }
       },
       child: Container(
@@ -1725,7 +1798,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onPressed: _showJoinPrivateCommunityDialog,
                 icon: Icon(Icons.link, color: Color(0xFF7C3AED), size: 20),
                 label: Text(
-                  'Join Private',
+                  'Join',
                   style: _outfit(14, FontWeight.w600, const Color(0xFF7C3AED)),
                 ),
               ),
@@ -1897,9 +1970,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0xFF000000),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0x33000000)
+                : const Color(0x05000000),
             blurRadius: 24,
-            offset: Offset(0, -6),
+            offset: const Offset(0, -6),
           ),
         ],
       ),

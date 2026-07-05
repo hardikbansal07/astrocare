@@ -655,11 +655,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.cardBg,
-                    Color(0xFF0F0A1A),
-                    Color(0xFF0A0A0A),
-                  ],
+                  colors: Theme.of(context).brightness == Brightness.dark
+                      ? [
+                          AppColors.cardBg,
+                          const Color(0xFF0F0A1A),
+                          const Color(0xFF0A0A0A),
+                        ]
+                      : [
+                          const Color(0xFFFFFFFF),
+                          const Color(0xFFF9FAFB),
+                          const Color(0xFFF3F4F6),
+                        ],
                   stops: [0.0, 0.5, 1.0],
                 ),
               ),
@@ -732,6 +738,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     required VoidCallback onTap,
     required IconData icon,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -739,9 +746,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: Colors.black.withAlpha(120),
+          color: isDark ? Colors.black.withAlpha(120) : AppColors.surfaceLight.withOpacity(0.8),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border.withAlpha(80)),
+          border: Border.all(color: AppColors.border.withAlpha(isDark ? 80 : 30)),
         ),
         child: Icon(icon, color: AppColors.textPrimary, size: 18),
       ),

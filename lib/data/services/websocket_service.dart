@@ -56,10 +56,13 @@ class WebSocketService {
             final message = MessageModel(
               id: parsedData['id'].toString(),
               senderId: parsedData['sender_id'].toString(),
-              senderName: parsedData['sender_id'].toString() == userId ? 'Me' : 'User',
-              content: parsedData['content'],
+              receiverId: parsedData['receiver_id']?.toString() ?? '',
+              senderName: parsedData['sender_name'] ?? (parsedData['sender_id'].toString() == userId ? 'Me' : 'User'),
+              content: parsedData['content'] ?? '',
               type: MessageType.text,
-              timestamp: DateTime.tryParse(parsedData['timestamp']) ?? DateTime.now(),
+              timestamp: parsedData['timestamp'] != null
+                  ? (DateTime.tryParse(parsedData['timestamp'].toString()) ?? DateTime.now())
+                  : DateTime.now(),
             );
             
             _messageStreamController.add(message);

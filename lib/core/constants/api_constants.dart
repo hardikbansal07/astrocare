@@ -47,6 +47,9 @@ class ApiConstants {
   static const String communityDetails = '/community/details';
   static const String joinCommunity = '/community/join';
 
+  // Group endpoints
+  static const String groups = '/groups';
+
   // WebSocket
   static String get wsUrl {
     if (useProduction) {

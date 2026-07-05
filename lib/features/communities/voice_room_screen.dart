@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import '../../data/services/webrtc_service.dart';
+import '../../data/services/api_service.dart';
 
 class VoiceRoomScreen extends StatefulWidget {
   final String roomName;
@@ -21,6 +22,25 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   VoidCallback? _webrtcListener;
   final Map<String, RTCVideoRenderer> _remoteRenderers = {};
   final RTCVideoRenderer _localRenderer = RTCVideoRenderer();
+
+  final Map<String, String> _userNamesCache = {};
+
+  String _getUserName(String userId) {
+    if (userId.toLowerCase() == 'you') return 'You';
+    if (_userNamesCache.containsKey(userId)) {
+      return _userNamesCache[userId]!;
+    }
+    // Fetch user name asynchronously
+    _userNamesCache[userId] = 'User ${userId.length > 4 ? userId.substring(0, 4) : userId}'; // temp placeholder
+    ApiService().fetchUserProfileById(userId).then((profile) {
+      if (profile != null && mounted) {
+        setState(() {
+          _userNamesCache[userId] = profile.name;
+        });
+      }
+    });
+    return _userNamesCache[userId]!;
+  }
 
   TextStyle _outfit(double size, FontWeight weight, Color color) =>
       GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
@@ -223,7 +243,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                         final remoteUserId = _webRTC!.activeUsers[index - 1];
                         final isSpeaking = _webRTC!.speakingUsers.contains(remoteUserId);
                         return _buildParticipantAvatar(
-                          name: "User ${remoteUserId.length > 4 ? remoteUserId.substring(0, 4) : remoteUserId}",
+                          name: _getUserName(remoteUserId),
                           isMuted: false,
                           isSpeaking: isSpeaking,
                         );

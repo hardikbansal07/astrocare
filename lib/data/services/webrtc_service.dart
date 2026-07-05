@@ -27,13 +27,16 @@ class WebRTCService extends ChangeNotifier {
   bool isCameraEnabled = true;
   bool isScreenSharing = false;
   bool _isLeaving = false;
+  final Set<String> _connectedPeers = {};
   MediaStream? _screenStream;
 
   // Expose ICE state for UI feedback
   String connectionStatus = 'Connecting...';
   Timer? _audioLevelTimer;
   Timer? _heartbeatTimer;
+  Timer? _iceHealthTimer;
   bool isSpeakerphoneOn = false;
+  String? _wsUrl; // stored for reconnect
 
   MediaStream? get localStream => _localStream;
   MediaStream? get screenStream => _screenStream;
@@ -166,10 +169,11 @@ class WebRTCService extends ChangeNotifier {
     final wsBase = ApiConstants.baseUrl.startsWith('https')
         ? ApiConstants.baseUrl.replaceFirst('https', 'wss')
         : ApiConstants.baseUrl.replaceFirst('http', 'ws');
-    final wsUrl = '$wsBase/voice/$channelId?token=$userId';
-    _connectWebSocket(wsUrl);
+    _wsUrl = '$wsBase/voice/$channelId?token=$userId';
+    _connectWebSocket(_wsUrl!);
 
     _startAudioLevelPolling();
+    _startIceHealthMonitor();
   }
 
   void _connectWebSocket(String wsUrl) {
@@ -181,9 +185,8 @@ class WebRTCService extends ChangeNotifier {
     _channel?.stream.listen((message) {
       try {
         final data = jsonDecode(message as String);
-        if (data['type'] == 'ping') {
-          return; // Ignore heartbeat responses
-        }
+        // Ignore heartbeat ping/pong messages
+        if (data['type'] == 'ping' || data['type'] == 'pong') return;
         _handleSignalingMessage(data);
       } catch (e) {
         debugPrint('Signaling error: $e');
@@ -215,21 +218,75 @@ class WebRTCService extends ChangeNotifier {
 
   void _startHeartbeat(String wsUrl) {
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (timer) {
+    // Send ping every 10 seconds to keep WebSocket and NAT bindings alive
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (!_isLeaving && _channel != null) {
         try {
-          debugPrint('WebRTC: Sending heartbeat ping');
           _channel!.sink.add(jsonEncode({'type': 'ping'}));
-        } catch (_) {}
+        } catch (_) {
+          // Socket closed; reconnect will handle it
+        }
       }
     });
   }
 
+  /// Periodically checks ICE connection health and restarts any dead connections.
+  /// This ensures calls never drop as long as the user is in the call.
+  void _startIceHealthMonitor() {
+    _iceHealthTimer?.cancel();
+    _iceHealthTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (_isLeaving) return;
+      for (final entry in Map.of(_peerConnections).entries) {
+        final nId = entry.key;
+        final pc = entry.value;
+        try {
+          final connState = pc.connectionState;
+          final iceConnState = pc.iceConnectionState;
+          debugPrint('WebRTC: Health check $nId | ice=$iceConnState | conn=$connState');
+          if (connState == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+              connState == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+              iceConnState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+              iceConnState == RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+            debugPrint('WebRTC: Health monitor restarting ICE for $nId');
+            await restartIce(nId);
+          }
+        } catch (e) {
+          debugPrint('WebRTC: Health check error for $nId: $e');
+        }
+      }
+      // Also check if WebSocket is still alive
+      if (_channel == null && _wsUrl != null) {
+        debugPrint('WebRTC: Health monitor - WebSocket gone, reconnecting...');
+        _connectWebSocket(_wsUrl!);
+      }
+    });
+  }
+
+  /// Close all peer connections without changing _isLeaving flag.
+  /// Used before WebSocket reconnect so fresh room_users rebuilds them.
+  Future<void> _closeAllPeerConnections() async {
+    for (final entry in _peerConnections.entries) {
+      try {
+        await entry.value.close();
+        await entry.value.dispose();
+      } catch (_) {}
+    }
+    _peerConnections.clear();
+    _remoteStreams.clear();
+    _remoteDescriptionSet.clear();
+    _queuedIceCandidates.clear();
+    activeUsers.clear();
+  }
+
   void _reconnectSocket(String wsUrl) {
     _heartbeatTimer?.cancel();
-    Future.delayed(const Duration(seconds: 3), () {
+    // Retry after 2 seconds — aggressive reconnect for minimal downtime
+    Future.delayed(const Duration(seconds: 2), () async {
       if (!_isLeaving && (_channel == null || connectionStatus == 'Reconnecting...')) {
         debugPrint('WebRTC: Attempting socket reconnect...');
+        // Clean up all peer connections so fresh ones are created on room_users
+        await _closeAllPeerConnections();
+        notifyListeners();
         _connectWebSocket(wsUrl);
       }
     });
@@ -487,27 +544,46 @@ class WebRTCService extends ChangeNotifier {
           break;
         case RTCIceConnectionState.RTCIceConnectionStateConnected:
         case RTCIceConnectionState.RTCIceConnectionStateCompleted:
+          _connectedPeers.add(nId);
           connectionStatus = 'Connected ✓';
           Helper.setSpeakerphoneOn(isSpeakerphoneOn).catchError((_) {});
           break;
         case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
           connectionStatus = 'Reconnecting...';
-          // Auto-restart ICE after 3 seconds on disconnect
-          Future.delayed(const Duration(seconds: 3), () {
-            if (!_isLeaving && _peerConnections.containsKey(nId)) {
-              debugPrint('WebRTC: Auto ICE restart for $nId after disconnect');
-              restartIce(nId);
-            }
-          });
+          if (_connectedPeers.contains(nId)) {
+            debugPrint('WebRTC: Active peer $nId disconnected. Restarting ICE instantly!');
+            restartIce(nId);
+          } else {
+            // Auto-restart ICE after 5 seconds if still disconnected (initial setup)
+            Future.delayed(const Duration(seconds: 5), () {
+              if (!_isLeaving && _peerConnections.containsKey(nId)) {
+                final pcState = _peerConnections[nId]?.iceConnectionState;
+                if (pcState == RTCIceConnectionState.RTCIceConnectionStateDisconnected ||
+                    pcState == RTCIceConnectionState.RTCIceConnectionStateFailed) {
+                  debugPrint('WebRTC: ICE still disconnected after 5s, restarting for $nId');
+                  restartIce(nId);
+                }
+              }
+            });
+          }
           break;
         case RTCIceConnectionState.RTCIceConnectionStateFailed:
           connectionStatus = 'Reconnecting...';
-          Future.delayed(const Duration(seconds: 2), () {
-            if (!_isLeaving && _peerConnections.containsKey(nId)) {
-              debugPrint('WebRTC: ICE failed, restarting for $nId');
-              restartIce(nId);
-            }
-          });
+          if (_connectedPeers.contains(nId)) {
+            debugPrint('WebRTC: Active peer $nId failed. Restarting ICE instantly!');
+            restartIce(nId);
+          } else {
+            Future.delayed(const Duration(seconds: 5), () {
+              if (!_isLeaving && _peerConnections.containsKey(nId)) {
+                final pcState = _peerConnections[nId]?.iceConnectionState;
+                if (pcState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+                    pcState == RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+                  debugPrint('WebRTC: ICE failed, restarting for $nId');
+                  restartIce(nId);
+                }
+              }
+            });
+          }
           break;
         default:
           break;
@@ -517,16 +593,17 @@ class WebRTCService extends ChangeNotifier {
 
     pc.onConnectionState = (state) {
       debugPrint('WebRTC: PC state $nId -> $state');
-      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        _connectedPeers.add(nId);
+      }
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
         connectionStatus = 'Reconnecting...';
         notifyListeners();
-        // Retry full peer connection on hard failure
-        Future.delayed(const Duration(seconds: 2), () {
-          if (!_isLeaving && _peerConnections.containsKey(nId)) {
-            final isInit = userId.compareTo(nId) > 0;
-            _createPeerConnection(nId, isInitiator: isInit);
-          }
-        });
+        if (_connectedPeers.contains(nId)) {
+          debugPrint('WebRTC: Active connection $nId failed/disconnected. Reconnecting instantly!');
+          restartIce(nId);
+        }
       }
     };
 
@@ -739,8 +816,11 @@ class WebRTCService extends ChangeNotifier {
 
   void leave() {
     _isLeaving = true;
+    _connectedPeers.clear();
     _audioLevelTimer?.cancel();
-    
+    _iceHealthTimer?.cancel();
+    _heartbeatTimer?.cancel();
+
     _screenStream?.getTracks().forEach((t) => t.stop());
     _screenStream?.dispose();
     _screenStream = null;
@@ -756,8 +836,8 @@ class WebRTCService extends ChangeNotifier {
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
     _remoteDescriptionSet.clear();
-    _heartbeatTimer?.cancel();
     _channel?.sink.close();
+    _channel = null;
   }
 
   @override
