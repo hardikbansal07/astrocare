@@ -1812,10 +1812,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            itemCount: _communities.length + 1,
+            itemCount: _communities.length + 2,
             itemBuilder: (_, i) {
               if (i == 0) return _buildCreateCommunityButton(context);
-              return _buildCommunityItem(_communities[i - 1]);
+              if (i == 1) return _buildExploreCommunitiesButton(context);
+              return _buildCommunityItem(_communities[i - 2]);
             },
           ),
         ),
@@ -1853,6 +1854,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(left: 4),
               child: Text(
                 'Create New',
+                style: _outfit(15, FontWeight.w500, AppColors.textPrimary),
+                maxLines: 1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExploreCommunitiesButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () async {
+        final result = await Navigator.pushNamed(context, '/communities');
+        if (result == true) {
+          _loadCommunities();
+        }
+      },
+      child: Container(
+        width: 140,
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceLight,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFF333333), width: 2),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.explore_outlined, color: AppColors.accentPurple, size: 48),
+            ),
+            SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Text(
+                'Explore All',
                 style: _outfit(15, FontWeight.w500, AppColors.textPrimary),
                 maxLines: 1,
               ),

@@ -79,6 +79,9 @@ class WebRTCService extends ChangeNotifier {
     connectionStatus = 'Configuring ICE...';
     notifyListeners();
 
+    // Safety delay to allow OS to release mic/camera hardware locks & signaling socket cleanups
+    await Future.delayed(const Duration(milliseconds: 600));
+
     try {
       final response = await ApiService().dio.get('/calls/ice-servers');
       if (response.statusCode == 200 && response.data != null) {
@@ -836,6 +839,11 @@ class WebRTCService extends ChangeNotifier {
     _remoteStreams.clear();
     _queuedIceCandidates.clear();
     _remoteDescriptionSet.clear();
+
+    try {
+      _sendSignal({'type': 'leave'});
+    } catch (_) {}
+
     _channel?.sink.close();
     _channel = null;
   }
