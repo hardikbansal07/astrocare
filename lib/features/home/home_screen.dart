@@ -285,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               duration: const Duration(seconds: 4),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFF2A2A2A), width: 1),
+                side: BorderSide(color: Color(0xFF2A2A2A), width: 1),
               ),
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               action: SnackBarAction(
@@ -510,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 border: Border.all(color: const Color(0xFF2D2D2D), width: 1),
               ),
               child: IconButton(
-                icon: const Icon(Icons.notifications_rounded, color: Colors.white, size: 22),
+                icon: Icon(Icons.notifications_rounded, color: Colors.white, size: 22),
                 onPressed: () async {
                   await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
                   _loadUnreadNotifCount();
@@ -524,7 +524,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 top: 4,
                 child: Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
                   constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                   child: Text(
                     _unreadNotifCount > 9 ? '9+' : '$_unreadNotifCount',
@@ -550,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
           child: IconButton(
-            icon: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
+            icon: Icon(Icons.search_rounded, color: Colors.white, size: 22),
             onPressed: () => Navigator.pushNamed(context, '/search'),
             splashRadius: 22,
           ),
@@ -629,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         SizedBox(
           height: 108,
           child: _isLoadingStories
-              ? const Center(
+              ? Center(
                   child: SizedBox(
                     width: 24,
                     height: 24,
@@ -689,7 +689,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: avatar == null || avatar.length <= 1
                         ? Text(
                             name.isNotEmpty ? name[0].toUpperCase() : '?',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
                           )
                         : null,
                   ),
@@ -700,13 +700,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Container(
                     width: 22,
                     height: 22,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
                       ),
                     ),
-                    child: const Icon(Icons.add, color: Colors.white, size: 14),
+                    child: Icon(Icons.add, color: Colors.white, size: 14),
                   ),
                 ),
               ],
@@ -765,7 +765,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   padding: const EdgeInsets.all(2.8),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Color(0xFF080808),
                     ),
@@ -778,7 +778,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: creator.avatarUrl == null || creator.avatarUrl!.length <= 1
                           ? Text(
                               creator.name.isNotEmpty ? creator.name[0].toUpperCase() : '?',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                             )
                           : null,
                     ),
@@ -925,7 +925,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.more_vert, color: Colors.white, size: 20),
+                  icon: Icon(Icons.more_vert, color: Colors.white, size: 20),
                   onPressed: () {},
                 ),
               ],
@@ -956,16 +956,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onPressed: () {},
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                  icon: Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
                   onPressed: () {},
                 ),
                 IconButton(
-                  icon: const Icon(Icons.send_outlined, color: Colors.white, size: 24),
+                  icon: Icon(Icons.send_outlined, color: Colors.white, size: 24),
                   onPressed: () {},
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.bookmark_border, color: Colors.white, size: 26),
+                  icon: Icon(Icons.bookmark_border, color: Colors.white, size: 26),
                   onPressed: () {},
                 ),
               ],
@@ -984,7 +984,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   text: TextSpan(
                     style: _outfit(13, FontWeight.normal, Colors.white),
                     children: [
-                      TextSpan(text: '${post['user']['handle']} ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      TextSpan(text: '${post['user']['handle']} ', style: TextStyle(fontWeight: FontWeight.bold)),
                       TextSpan(text: post['caption']),
                     ],
                   ),
@@ -1053,13 +1053,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       children: [
                         ElevatedButton.icon(
                           onPressed: () => pickImage(ImageSource.gallery, setDialogState),
-                          icon: const Icon(Icons.photo_library, color: Colors.white, size: 18),
+                          icon: Icon(Icons.photo_library, color: Colors.white, size: 18),
                           label: const Text('Gallery', style: TextStyle(color: Colors.white)),
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
                         ),
                         ElevatedButton.icon(
                           onPressed: () => pickImage(ImageSource.camera, setDialogState),
-                          icon: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                          icon: Icon(Icons.camera_alt, color: Colors.white, size: 18),
                           label: const Text('Camera', style: TextStyle(color: Colors.white)),
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
                         ),
@@ -1069,10 +1069,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     TextField(
                       controller: textController,
                       maxLines: 3,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         hintText: "What's on your mind?",
-                        hintStyle: const TextStyle(color: Colors.white54),
+                        hintStyle: TextStyle(color: Colors.white54),
                         filled: true,
                         fillColor: const Color(0xFF1E1E1E),
                         border: OutlineInputBorder(
@@ -1170,7 +1170,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         SizedBox(
           height: 204,
           child: _isLoadingReels
-              ? const Center(
+              ? Center(
                   child: CircularProgressIndicator(
                     valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFB91C1C)),
                   ),
@@ -1230,11 +1230,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
                   color: const Color(0xFF1E1E1E),
-                  child: const Icon(Icons.videocam_rounded, color: Color(0xFF4B5563), size: 40),
+                  child: Icon(Icons.videocam_rounded, color: Color(0xFF4B5563), size: 40),
                 ),
               ),
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [Colors.transparent, Color(0xEE000000)],
                     begin: Alignment.topCenter,
@@ -1250,7 +1250,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     color: Colors.black.withOpacity(0.4),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.play_arrow_rounded,
                     color: Colors.white,
                     size: 24,
@@ -1294,7 +1294,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildChatListSection() {
     if (_isLoadingChats) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: 40),
           child: CircularProgressIndicator(
@@ -1470,7 +1470,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Color(0xFFB91C1C),
                       shape: BoxShape.circle,
                     ),
@@ -1574,7 +1574,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 color: const Color(0xFF1E1E1E),
                 border: Border.all(color: const Color(0xFF2D2D2D), width: 0.8),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chat_bubble_outline_rounded,
                 color: Color(0xFF7C3AED),
                 size: 18,
@@ -1615,10 +1615,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 16),
               TextField(
                 controller: inviteController,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'e.g. abc123xyz',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: Colors.white38),
                   filled: true,
                   fillColor: const Color(0xFF141414),
                   border: OutlineInputBorder(
@@ -1722,7 +1722,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               TextButton.icon(
                 onPressed: _showJoinPrivateCommunityDialog,
-                icon: const Icon(Icons.link, color: Color(0xFF7C3AED), size: 20),
+                icon: Icon(Icons.link, color: Color(0xFF7C3AED), size: 20),
                 label: Text(
                   'Join Private',
                   style: _outfit(14, FontWeight.w600, const Color(0xFF7C3AED)),
@@ -1772,7 +1772,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 border: Border.all(color: const Color(0xFF333333), width: 2),
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.add, color: Colors.white, size: 48),
+              child: Icon(Icons.add, color: Colors.white, size: 48),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -1826,7 +1826,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Container(
                         width: 54,
                         height: 54,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: Color(0xFF141414),
                           shape: BoxShape.circle,
                         ),
@@ -1889,7 +1889,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Container(
       height: 76,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Color(0xFF141414),
         border: Border(
           top: BorderSide(color: Color(0xFF2A2A2A), width: 1),
@@ -1931,7 +1931,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(13),
                       gradient: selected
-                          ? const LinearGradient(
+                          ? LinearGradient(
                               colors: [Color(0x287C3AED), Color(0x28F59E0B)],
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
@@ -1952,7 +1952,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             top: -5,
                             child: Container(
                               padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: Color(0xFFB91C1C),
                                 shape: BoxShape.circle,
                               ),
@@ -1983,7 +1983,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     decoration: selected
                         ? BoxDecoration(
                             borderRadius: BorderRadius.circular(2),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                             ),
                             boxShadow: [
@@ -2060,7 +2060,7 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
               widget.story.mediaUrl!,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
                     begin: Alignment.topLeft,
@@ -2071,7 +2071,7 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
             )
           else
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [Color(0xFF1E1B4B), Color(0xFF311042)],
                   begin: Alignment.topLeft,
@@ -2128,7 +2128,7 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
                               widget.story.creator.name.isNotEmpty
                                   ? widget.story.creator.name[0].toUpperCase()
                                   : '?',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                             )
                           : null,
                     ),
@@ -2156,7 +2156,7 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
+                      icon: Icon(Icons.close, color: Colors.white),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],

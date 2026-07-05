@@ -171,7 +171,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -189,13 +189,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Text('Mark all read', style: _outfit(13, FontWeight.w600, const Color(0xFF7C3AED))),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            icon: Icon(Icons.refresh_rounded, color: Colors.white70),
             onPressed: _loadNotifications,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED)))
+          ? Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED)))
           : _notifications.isEmpty
               ? _buildEmptyState()
               : RefreshIndicator(
@@ -225,13 +225,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             width: 100,
             height: 100,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
               ),
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.3), blurRadius: 30, spreadRadius: 5)],
             ),
-            child: const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 48),
+            child: Icon(Icons.notifications_none_rounded, color: Colors.white, size: 48),
           ),
           const SizedBox(height: 24),
           Text('No Notifications Yet', style: _outfit(22, FontWeight.w700, Colors.white)),

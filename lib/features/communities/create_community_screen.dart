@@ -28,7 +28,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         elevation: 0,
         title: Text('Create Community', style: _outfit(20, FontWeight.w700, Colors.white)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -46,7 +46,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: const Color(0xFF333333)),
                 ),
-                child: const Icon(Icons.camera_alt, color: Colors.white54, size: 32),
+                child: Icon(Icons.camera_alt, color: Colors.white54, size: 32),
               ),
             ),
             const SizedBox(height: 12),

@@ -141,7 +141,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   @override
   Widget build(BuildContext context) {
     if (_caller == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Color(0xFF080808),
         body: Center(
           child: CircularProgressIndicator(color: AppColors.accentPurple),
@@ -316,7 +316,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                             child: Container(
                               width: 64,
                               height: 64,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Color(0xFFB91C1C),
                                 boxShadow: [
@@ -327,7 +327,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.call_end_rounded,
                                 color: Colors.white,
                                 size: 30,

@@ -141,7 +141,7 @@ class UserAvatar extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.all(2),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Color(0xFF080808),
           ),
@@ -173,7 +173,7 @@ class UserAvatar extends StatelessWidget {
             top: 0,
             child: Container(
               padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Color(0xFFEF4444),
                 shape: BoxShape.circle,
               ),
@@ -305,15 +305,15 @@ class DarkTextField extends StatelessWidget {
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+              borderSide: BorderSide(color: Color(0xFF2D2D2D)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+              borderSide: BorderSide(color: Color(0xFF2D2D2D)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.5),
+              borderSide: BorderSide(color: Color(0xFF7C3AED), width: 1.5),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             counterText: '',

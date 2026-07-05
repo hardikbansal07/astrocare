@@ -168,19 +168,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   LinearGradient _matchGradient(double score) {
     if (score >= 80) {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFF22C55E), Color(0xFF16A34A)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
     } else if (score >= 60) {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFF3B82F6), Color(0xFF7C3AED)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
     } else {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -308,7 +308,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             height: 48,
             decoration: BoxDecoration(
               gradient: selected
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -399,7 +399,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 right: 24,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 40,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Color(0xFF141414),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
@@ -425,7 +425,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.auto_awesome_rounded,
                           color: AppColors.accentAmber,
                           size: 24,
@@ -492,7 +492,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
+                                colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
                                   surface: Color(0xFF141414),
@@ -547,7 +547,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
+                                colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
                                   surface: Color(0xFF141414),
@@ -721,7 +721,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         decoration: BoxDecoration(
                           gradient: isLoading
                               ? null
-                              : const LinearGradient(
+                              : LinearGradient(
                                   colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
@@ -782,12 +782,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   ),
                 ),
                 child: ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
+                  shaderCallback: (bounds) => LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ).createShader(bounds),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_awesome_outlined,
                     color: Colors.white,
                     size: 64,
@@ -829,7 +829,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 width: double.infinity,
                 height: 54,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
@@ -846,7 +846,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.calculate_rounded, color: Colors.white, size: 20),
+                    Icon(Icons.calculate_rounded, color: Colors.white, size: 20),
                     const SizedBox(width: 10),
                     Text(
                       'Calculate from Birth Info',
@@ -917,7 +917,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 width: double.infinity,
                 height: 56,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFB91C1C), Color(0xFFF59E0B)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
@@ -1117,7 +1117,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 content: Container(
                                   padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
+                                    gradient: LinearGradient(
                                       colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -1134,7 +1134,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.favorite, color: Colors.white, size: 64),
+                                      Icon(Icons.favorite, color: Colors.white, size: 64),
                                       const SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
@@ -1202,7 +1202,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       collapsedHeight: 70,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(color: AppColors.divider, width: 0.5),
             ),
@@ -1222,7 +1222,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ShaderMask(
                           shaderCallback: (b) =>
                               AppColors.followGradient.createShader(b),
-                          child: const Icon(
+                          child: Icon(
                             Icons.auto_awesome,
                             color: Colors.white,
                             size: 18,
@@ -1264,7 +1264,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     border: Border.all(color: AppColors.border),
                   ),
                   child: IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.tune_rounded,
                       color: AppColors.textSecondary,
                       size: 20,
@@ -1307,7 +1307,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         children: [
           Row(
             children: [
-              const Icon(Icons.manage_search_rounded,
+              Icon(Icons.manage_search_rounded,
                   color: AppColors.accentPurple, size: 16),
               const SizedBox(width: 6),
               Text(
@@ -1591,7 +1591,7 @@ class _MatchCardState extends State<_MatchCard>
                       const SizedBox(height: 12),
 
                       // Divider
-                      const Divider(
+                      Divider(
                         color: AppColors.divider,
                         height: 1,
                         thickness: 0.5,
@@ -1810,7 +1810,7 @@ class _ShimmerCard extends StatelessWidget {
               // Left avatar placeholder
               Container(
                 width: 130,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: Color(0xFF252525),
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(20),
@@ -1999,7 +1999,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
       maxChildSize: 0.95,
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(24),
@@ -2028,7 +2028,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                     ShaderMask(
                       shaderCallback: (b) =>
                           AppColors.followGradient.createShader(b),
-                      child: const Icon(Icons.tune_rounded,
+                      child: Icon(Icons.tune_rounded,
                           color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: 10),
@@ -2051,7 +2051,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                           color: AppColors.surfaceLight,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.close,
+                        child: Icon(Icons.close,
                             color: AppColors.textSecondary, size: 18),
                       ),
                     ),
@@ -2059,7 +2059,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                 ),
               ),
 
-              const Divider(
+              Divider(
                   color: AppColors.divider, height: 1, thickness: 0.5),
 
               // Scrollable body
@@ -2097,7 +2097,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                                   horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
                                 gradient: selected
-                                    ? const LinearGradient(
+                                    ? LinearGradient(
                                         colors: [
                                           Color(0xFF7C3AED),
                                           Color(0xFF5B21B6),
@@ -2211,7 +2211,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                               color: AppColors.textMuted,
                               fontSize: 14,
                             ),
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.search_rounded,
                               color: AppColors.textMuted,
                               size: 20,
@@ -2247,7 +2247,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.auto_awesome,
+                              Icon(Icons.auto_awesome,
                                   color: Colors.white, size: 18),
                               const SizedBox(width: 10),
                               Text(

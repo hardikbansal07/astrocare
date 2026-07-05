@@ -707,7 +707,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Text(
                             emoji,
-                            style: const TextStyle(fontSize: 26),
+                            style: TextStyle(fontSize: 26),
                           ),
                         ),
                       );
@@ -737,7 +737,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                            Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
                             const SizedBox(width: 8),
                             Text('Delete', style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w500)),
                           ],
@@ -855,7 +855,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                               )
                             : Container(
                                 color: const Color(0xFF141414),
-                                child: const Center(
+                                child: Center(
                                   child: CircularProgressIndicator(
                                     valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
                                   ),
@@ -877,7 +877,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                           clipBehavior: Clip.antiAlias,
                           child: _localRenderer.srcObject != null
                               ? RTCVideoView(_localRenderer, mirror: true, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
-                              : const Center(
+                              : Center(
                                   child: Icon(Icons.videocam_off, color: Colors.white54, size: 24),
                                 ),
                         ),
@@ -939,7 +939,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -1127,7 +1127,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
         size: 20,
         onTap: () => Navigator.maybePop(context),
       ),
-      shape: const Border(
+      shape: Border(
         bottom: BorderSide(color: AppColors.divider, width: 0.8),
       ),
       title: Row(
@@ -1227,7 +1227,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
   // ── Input bar ──────────────────────────────────────────────────────────────
   Widget _buildInputBar() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.divider, width: 0.8)),
       ),
@@ -1309,7 +1309,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 height: 44,
                 decoration: BoxDecoration(
                   gradient: _isSendActive
-                      ? const LinearGradient(
+                      ? LinearGradient(
                           colors: [
                             AppColors.accentPurple,
                             AppColors.accentAmber,
@@ -1381,7 +1381,7 @@ class _MyBubble extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [AppColors.accentPurple, AppColors.accentRed],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -1615,7 +1615,7 @@ class _GradientAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColors.profileGradient,
         shape: BoxShape.circle,
       ),
@@ -1701,7 +1701,7 @@ class _TypingDotsState extends State<_TypingDots> with TickerProviderStateMixin 
             margin: const EdgeInsets.symmetric(horizontal: 1.5),
             width: 4,
             height: 4,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Color(0xFF7C3AED),
               shape: BoxShape.circle,
             ),

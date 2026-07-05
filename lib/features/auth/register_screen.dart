@@ -241,7 +241,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFF2D2D2D)),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back_ios_new_rounded,
               color: Colors.white,
               size: 16,
@@ -252,7 +252,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         Container(
           width: 34,
           height: 34,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -416,23 +416,23 @@ class _RegisterScreenState extends State<RegisterScreen>
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.8),
+        borderSide: BorderSide(color: Color(0xFF7C3AED), width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB91C1C)),
+        borderSide: BorderSide(color: Color(0xFFB91C1C)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB91C1C), width: 1.8),
+        borderSide: BorderSide(color: Color(0xFFB91C1C), width: 1.8),
       ),
       errorStyle: GoogleFonts.outfit(
         fontSize: 12,
@@ -445,7 +445,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   Widget _buildPasswordHint() {
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.info_outline_rounded,
           color: Color(0xFF9CA3AF),
           size: 14,
@@ -474,7 +474,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.shield_outlined,
             color: Color(0xFF7C3AED),
             size: 18,
@@ -528,7 +528,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
@@ -564,7 +564,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_rounded,
                       color: Colors.white,
                       size: 18,

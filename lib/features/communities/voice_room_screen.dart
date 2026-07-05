@@ -171,15 +171,15 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           ],
         ),
         leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 32),
+          icon: Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 32),
           onPressed: () => Navigator.maybePop(context),
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.more_vert, color: Colors.white), onPressed: () {}),
+          IconButton(icon: Icon(Icons.more_vert, color: Colors.white), onPressed: () {}),
         ],
       ),
       body: _isLoading 
-        ? const Center(child: CircularProgressIndicator()) 
+        ? Center(child: CircularProgressIndicator()) 
         : Stack(
             children: [
               // RTCVideoViews to play remote streams (audio, and video if they share screen)
@@ -233,7 +233,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   // Bottom Controls
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 30),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Color(0xFF141414),
                       borderRadius: BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
                     ),
@@ -282,7 +282,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.pan_tool, color: Colors.white, size: 20),
+                                Icon(Icons.pan_tool, color: Colors.white, size: 20),
                                 const SizedBox(width: 8),
                                 Text('Leave', style: _outfit(16, FontWeight.w700, Colors.white)),
                               ],
@@ -322,7 +322,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
             )
           else
-            const Center(
+            Center(
               child: CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
               ),
@@ -338,7 +338,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.screen_share, color: Color(0xFF10B981), size: 16),
+                  Icon(Icons.screen_share, color: Color(0xFF10B981), size: 16),
                   const SizedBox(width: 6),
                   Text(
                     isLocal ? "You are sharing your screen" : "User ${screenShareUser.length > 4 ? screenShareUser.substring(0, 4) : screenShareUser} is sharing screen",
@@ -396,11 +396,11 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
             if (isMuted)
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: Color(0xFF1A1A1A),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.mic_off, size: 14, color: Colors.red),
+                child: Icon(Icons.mic_off, size: 14, color: Colors.red),
               ),
           ],
         ),

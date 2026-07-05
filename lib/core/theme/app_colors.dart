@@ -35,13 +35,13 @@ class AppColors {
   static Color storyRingBlue = const Color(0xFF3B82F6);
 
   // Gradients
-  static LinearGradient followGradient = const LinearGradient(
+  static LinearGradient followGradient = LinearGradient(
     colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
 
-  static LinearGradient redGradient = const LinearGradient(
+  static LinearGradient redGradient = LinearGradient(
     colors: [Color(0xFF991B1B), Color(0xFF1A0000)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -62,15 +62,15 @@ class AppColors {
   // Match % gradient
   static LinearGradient matchGradient(double percent) {
     if (percent >= 80) {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFF7C3AED), Color(0xFF22C55E)],
       );
     } else if (percent >= 60) {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFF3B82F6), Color(0xFF7C3AED)],
       );
     } else {
-      return const LinearGradient(
+      return LinearGradient(
         colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
       );
     }
@@ -102,13 +102,13 @@ class AppColors {
     divider = const Color(0xFF2A2A2A);
     border = const Color(0xFF2D2D2D);
 
-    followGradient = const LinearGradient(
+    followGradient = LinearGradient(
       colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
     );
 
-    redGradient = const LinearGradient(
+    redGradient = LinearGradient(
       colors: [Color(0xFF991B1B), Color(0xFF1A0000)],
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -139,13 +139,13 @@ class AppColors {
     divider = const Color(0xFFDBDBDB); // Light grey dividers (Instagram standard divider)
     border = const Color(0xFFDBDBDB); // Light borders
 
-    followGradient = const LinearGradient(
+    followGradient = LinearGradient(
       colors: [Color(0xFF833AB4), Color(0xFFF77737)], // Instagram gradient style
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
     );
 
-    redGradient = const LinearGradient(
+    redGradient = LinearGradient(
       colors: [Color(0xFFFFCCD5), Color(0xFFFFF0F3)], // Light reddish gradient instead of black
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,

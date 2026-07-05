@@ -208,10 +208,10 @@ class _LoginScreenState extends State<LoginScreen>
                                         const SizedBox(height: 16),
                                         TextField(
                                           controller: resetEmailController,
-                                          style: const TextStyle(color: Colors.white),
+                                          style: TextStyle(color: Colors.white),
                                           decoration: InputDecoration(
                                             hintText: 'you@example.com',
-                                            hintStyle: const TextStyle(color: Colors.white54),
+                                            hintStyle: TextStyle(color: Colors.white54),
                                             filled: true,
                                             fillColor: const Color(0xFF1E1E1E),
                                             border: OutlineInputBorder(
@@ -299,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen>
         Container(
           width: 38,
           height: 38,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -413,23 +413,23 @@ class _LoginScreenState extends State<LoginScreen>
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF2D2D2D)),
+        borderSide: BorderSide(color: Color(0xFF2D2D2D)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.8),
+        borderSide: BorderSide(color: Color(0xFF7C3AED), width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB91C1C)),
+        borderSide: BorderSide(color: Color(0xFFB91C1C)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB91C1C), width: 1.8),
+        borderSide: BorderSide(color: Color(0xFFB91C1C), width: 1.8),
       ),
       errorStyle: GoogleFonts.outfit(
         fontSize: 12,
@@ -448,7 +448,7 @@ class _LoginScreenState extends State<LoginScreen>
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
@@ -492,7 +492,7 @@ class _LoginScreenState extends State<LoginScreen>
         Expanded(
           child: Container(
             height: 1,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [Colors.transparent, Color(0xFF2A2A2A)],
               ),
@@ -512,7 +512,7 @@ class _LoginScreenState extends State<LoginScreen>
         Expanded(
           child: Container(
             height: 1,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0xFF2A2A2A), Colors.transparent],
               ),
@@ -542,11 +542,11 @@ class _LoginScreenState extends State<LoginScreen>
             Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
                   'G',
                   style: TextStyle(

@@ -260,7 +260,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
         children: [
           Expanded(
             child: _isLoading
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
                       color: AppColors.accentPurple,
                       strokeWidth: 2,
@@ -325,7 +325,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
     return PreferredSize(
       preferredSize: const Size.fromHeight(64),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.background,
           border: Border(
             bottom: BorderSide(color: AppColors.divider, width: 0.8),
@@ -345,7 +345,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                 const SizedBox(width: 8),
 
                 // Channel Icon
-                const Icon(Icons.tag, color: Color(0xFF9CA3AF), size: 28),
+                Icon(Icons.tag, color: Color(0xFF9CA3AF), size: 28),
                 const SizedBox(width: 8),
 
                 // Name
@@ -394,7 +394,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   // ── Input bar ──────────────────────────────────────────────────────────────
   Widget _buildInputBar() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.divider, width: 0.8)),
       ),
@@ -465,7 +465,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
                 height: 44,
                 decoration: BoxDecoration(
                   gradient: (_isSendActive && !_isSending)
-                      ? const LinearGradient(
+                      ? LinearGradient(
                           colors: [
                             AppColors.accentPurple,
                             AppColors.accentAmber,
@@ -538,7 +538,7 @@ class _MyBubble extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [AppColors.accentPurple, AppColors.accentRed],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -695,7 +695,7 @@ class _GradientAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColors.profileGradient,
         shape: BoxShape.circle,
       ),

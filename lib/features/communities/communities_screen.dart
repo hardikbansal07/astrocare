@@ -130,7 +130,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.border, width: 1),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.search_rounded,
                       color: AppColors.textSecondary,
                       size: 20,
@@ -214,7 +214,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       height: 180,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -279,7 +279,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       Container(
                         width: 6,
                         height: 6,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Color(0xFFF59E0B),
                         ),
@@ -314,7 +314,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 // Member count
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.people_rounded,
                       color: Colors.white70,
                       size: 13,
@@ -383,7 +383,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ),
                           if (!_featuredJoined) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_rounded,
                               color: Color(0xFF7C3AED),
                               size: 14,
@@ -503,7 +503,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 Center(
                   child: Text(
                     community.emoji,
-                    style: const TextStyle(fontSize: 36),
+                    style: TextStyle(fontSize: 36),
                   ),
                 ),
               ],

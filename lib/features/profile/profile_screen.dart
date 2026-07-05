@@ -326,7 +326,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
@@ -389,17 +389,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ),
                   const SizedBox(height: 16),
-                  const Divider(color: Color(0xFF2E2E36)),
+                  Divider(color: Color(0xFF2E2E36)),
                   Row(
                     children: [
-                      const Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
+                      Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
                       const SizedBox(width: 6),
                       Text(
                         '${post.likesCount} likes',
                         style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
                       ),
                       const SizedBox(width: 20),
-                      const Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 18),
+                      Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         '${post.commentsCount} comments',
@@ -456,7 +456,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     ));
 
     if (_loadingOwnProfile) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Color(0xFF080808),
         body: Center(
           child: CircularProgressIndicator(
@@ -651,7 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             // Base gradient texture
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -713,7 +713,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               bottom: 0,
               child: Container(
                 height: 110,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
@@ -770,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           height: 116,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
             ),
             boxShadow: [
@@ -786,7 +786,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         Container(
           width: 112,
           height: 112,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Color(0xFF1A1A1A),
           ),
@@ -795,7 +795,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         Container(
           width: 106,
           height: 106,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -826,7 +826,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         _user.name.isNotEmpty
                             ? _user.name.split(' ').map((w) => w[0]).take(2).join()
                             : 'PS',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
                           fontSize: 34,
                           fontWeight: FontWeight.w700,
@@ -847,12 +847,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                 height: 32,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                   ),
                   border: Border.all(color: const Color(0xFF080808), width: 2),
                 ),
-                child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
+                child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
               ),
             ),
           ),
@@ -864,11 +864,11 @@ class _ProfileScreenState extends State<ProfileScreen>
             child: Container(
               width: 24,
               height: 24,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Color(0xFF3B82F6),
               ),
-              child: const Icon(Icons.verified_rounded,
+              child: Icon(Icons.verified_rounded,
                   color: Colors.white, size: 14),
             ),
           ),
@@ -894,12 +894,12 @@ class _ProfileScreenState extends State<ProfileScreen>
               Text('Change Profile Photo', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
               const SizedBox(height: 16),
               ListTile(
-                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.15), shape: BoxShape.circle), child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF7C3AED))),
+                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.camera_alt_rounded, color: Color(0xFF7C3AED))),
                 title: Text('Camera', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
-                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.15), shape: BoxShape.circle), child: const Icon(Icons.photo_library_rounded, color: Color(0xFFB91C1C))),
+                leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.photo_library_rounded, color: Color(0xFFB91C1C))),
                 title: Text('Gallery', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
@@ -1024,7 +1024,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFF2D2D2D)),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.hub_outlined,
                   color: Color(0xFF9CA3AF),
                   size: 18,
@@ -1059,7 +1059,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.verified_rounded,
+                      Icon(Icons.verified_rounded,
                           color: Color(0xFF3B82F6), size: 11),
                       const SizedBox(width: 3),
                       Text(
@@ -1221,7 +1221,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle_rounded,
+                      Icon(Icons.check_circle_rounded,
                           color: Colors.white, size: 12),
                       const SizedBox(width: 4),
                       Text(
@@ -1335,7 +1335,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     width: 3,
                     height: 42,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
@@ -1375,7 +1375,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         margin: const EdgeInsets.only(top: 7),
                         width: 4,
                         height: 4,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Color(0xFFF59E0B),
                         ),
@@ -1401,7 +1401,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             // Location
             Row(
               children: [
-                const Icon(Icons.location_pin,
+                Icon(Icons.location_pin,
                     color: Color(0xFFB91C1C), size: 15),
                 const SizedBox(width: 6),
                 Text(
@@ -1479,7 +1479,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: Container(
                   height: 52,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
@@ -1641,7 +1641,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               width: double.infinity,
               height: 52,
               decoration: BoxDecoration(
-                gradient: _isFollowing ? null : const LinearGradient(
+                gradient: _isFollowing ? null : LinearGradient(
                   colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
@@ -1666,7 +1666,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_isFollowing)
-                      const Icon(Icons.check_rounded,
+                      Icon(Icons.check_rounded,
                           color: Color(0xFF9CA3AF), size: 16),
                     if (_isFollowing) const SizedBox(width: 6),
                     Text(
@@ -1841,7 +1841,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               const SizedBox(height: 2),
               Row(
                 children: [
-                  const Icon(Icons.people_outline_rounded,
+                  Icon(Icons.people_outline_rounded,
                       color: Colors.white60, size: 11),
                   const SizedBox(width: 3),
                   Text(
@@ -2038,7 +2038,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       end: Alignment.bottomRight,
                     ),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(Icons.broken_image_outlined, color: Colors.white70),
                   ),
                 ),
@@ -2078,7 +2078,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           width: 3,
           height: 18,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
@@ -2111,7 +2111,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF2D2D2D)),
           ),
-          child: const Center(
+          child: Center(
             child: CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
             ),
@@ -2140,7 +2140,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                   ),
                   borderRadius: BorderRadius.circular(12),

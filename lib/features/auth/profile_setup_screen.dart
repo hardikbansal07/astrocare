@@ -293,7 +293,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => Center(child: CircularProgressIndicator()),
     );
 
     final currentUser = ApiService().currentUser;
@@ -502,7 +502,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               height: 108,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -573,7 +573,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.camera_alt_rounded,
                   color: Colors.white,
                   size: 15,
@@ -759,7 +759,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     horizontal: 16, vertical: 9),
                 decoration: BoxDecoration(
                   gradient: selected
-                      ? const LinearGradient(
+                      ? LinearGradient(
                           colors: [
                             Color(0xFF7C3AED),
                             Color(0xFFF59E0B),
@@ -815,7 +815,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         width: double.infinity,
         height: 56,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [Color(0xFF7C3AED), Color(0xFFB91C1C), Color(0xFFF59E0B)],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -842,7 +842,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.arrow_forward_rounded,
               color: Colors.white,
               size: 20,
@@ -950,7 +950,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             height: 48,
             decoration: BoxDecoration(
               gradient: selected
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -1003,7 +1003,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 right: 24,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 40,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Color(0xFF141414),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
@@ -1029,7 +1029,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.auto_awesome_rounded,
                           color: AppColors.accentAmber,
                           size: 24,
@@ -1096,7 +1096,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
+                                colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
                                   surface: Color(0xFF141414),
@@ -1151,7 +1151,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
+                                colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
                                   surface: Color(0xFF141414),
@@ -1325,7 +1325,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         decoration: BoxDecoration(
                           gradient: isLoading
                               ? null
-                              : const LinearGradient(
+                              : LinearGradient(
                                   colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,

@@ -251,7 +251,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
           // ── Dark scrim ───────────────────────────────────────────────
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0x88000000), Colors.transparent, Color(0xCC000000)],
                 begin: Alignment.topCenter,
@@ -325,7 +325,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       child: creator.avatarUrl == null || creator.avatarUrl!.length <= 1
                           ? Text(
                               creator.name.isNotEmpty ? creator.name[0].toUpperCase() : '?',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                             )
                           : null,
                     ),
@@ -375,7 +375,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                         },
                         child: Container(
                           padding: const EdgeInsets.all(6),
-                          child: const Icon(Icons.delete_outline, color: Colors.white70, size: 22),
+                          child: Icon(Icons.delete_outline, color: Colors.white70, size: 22),
                         ),
                       ),
                     // Close
@@ -383,7 +383,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       onTap: () => Navigator.pop(context),
                       child: Container(
                         padding: const EdgeInsets.all(6),
-                        child: const Icon(Icons.close, color: Colors.white, size: 24),
+                        child: Icon(Icons.close, color: Colors.white, size: 24),
                       ),
                     ),
                   ],
@@ -439,13 +439,13 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                     child: Container(
                       width: 46,
                       height: 46,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                         ),
                       ),
-                      child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                      child: Icon(Icons.send_rounded, color: Colors.white, size: 20),
                     ),
                   ),
                 ],

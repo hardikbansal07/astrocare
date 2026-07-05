@@ -151,7 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+        icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       title: Text(
@@ -193,10 +193,10 @@ class _SearchScreenState extends State<SearchScreen> {
               color: const Color(0xFF9CA3AF).withOpacity(0.5),
               fontSize: 14,
             ),
-            prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey, size: 22),
+            prefixIcon: Icon(Icons.search_rounded, color: Colors.grey, size: 22),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear_rounded, color: Colors.grey, size: 20),
+                    icon: Icon(Icons.clear_rounded, color: Colors.grey, size: 20),
                     onPressed: () {
                       _searchController.clear();
                       setState(() {
@@ -217,7 +217,7 @@ class _SearchScreenState extends State<SearchScreen> {
   // ── Main Body ──────────────────────────────────────────────────────────────
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentPurple),
         ),
@@ -236,7 +236,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 color: const Color(0xFF141414),
                 border: Border.all(color: const Color(0xFF2D2D2D)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.search_rounded,
                 color: Colors.grey,
                 size: 40,
@@ -276,7 +276,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 color: const Color(0xFF141414),
                 border: Border.all(color: const Color(0xFF2D2D2D)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person_search_rounded,
                 color: AppColors.accentRed,
                 size: 40,
@@ -363,7 +363,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           Container(
                             width: 52,
                             height: 52,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
@@ -456,7 +456,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           decoration: BoxDecoration(
                             gradient: user.isFollowing
                                 ? null
-                                : const LinearGradient(
+                                : LinearGradient(
                                     colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                                   ),
                             color: user.isFollowing ? Colors.transparent : null,
@@ -494,7 +494,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  const Divider(color: Color(0xFF222222), height: 1),
+                  Divider(color: Color(0xFF222222), height: 1),
                   const SizedBox(height: 10),
 
                   // Actions Row

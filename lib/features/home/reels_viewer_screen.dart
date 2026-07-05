@@ -74,7 +74,7 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 22),
+                  icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 22),
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 8),
@@ -353,7 +353,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(color: Colors.black),
                     ),
-                    const Center(
+                    Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
@@ -407,7 +407,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
           Center(
             child: ScaleTransition(
               scale: _likeScaleAnimation,
-              child: const Icon(
+              child: Icon(
                 Icons.favorite_rounded,
                 color: Color(0xFFEF4444),
                 size: 100,
@@ -436,7 +436,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 1.5),
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
                           ),
                         ),
@@ -550,7 +550,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
                                     color: Colors.grey[900],
-                                    child: const Icon(Icons.person, color: Colors.white, size: 24),
+                                    child: Icon(Icons.person, color: Colors.white, size: 24),
                                   ),
                                 )
                               : Container(
@@ -582,7 +582,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                             height: 22,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 colors: [Color(0xFF7C3AED), Color(0xFFEF4444)],
                               ),
                               border: Border.all(color: Colors.black, width: 1.5),
@@ -650,7 +650,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
 
                 // Share Button (mock share)
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.reply_rounded,
                     color: Colors.white,
                     size: 32,
