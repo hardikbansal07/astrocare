@@ -119,7 +119,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _searchResults[index] = user;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Action failed. Please try again.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -171,7 +171,7 @@ class _SearchScreenState extends State<SearchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF2D2D2D)),
           boxShadow: [
@@ -233,7 +233,7 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF141414),
+                color: AppColors.surface,
                 border: Border.all(color: const Color(0xFF2D2D2D)),
               ),
               child: Icon(
@@ -273,7 +273,7 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF141414),
+                color: AppColors.surface,
                 border: Border.all(color: const Color(0xFF2D2D2D)),
               ),
               child: Icon(
@@ -325,7 +325,7 @@ class _SearchScreenState extends State<SearchScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFF2D2D2D)),
         boxShadow: [
@@ -410,7 +410,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 decoration: BoxDecoration(
                                   color: AppColors.onlineGreen,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF141414), width: 2.5),
+                                  border: Border.all(color: AppColors.surface, width: 2.5),
                                 ),
                               ),
                             ),

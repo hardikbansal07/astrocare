@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
 
@@ -22,9 +23,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF080808),
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: Text('Create Community', style: _outfit(20, FontWeight.w700, Colors.white)),
         leading: IconButton(
@@ -42,7 +43,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 width: 100,
                 height: 100,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E1E),
+                  color: AppColors.surfaceLight,
                   shape: BoxShape.circle,
                   border: Border.all(color: const Color(0xFF333333)),
                 ),
@@ -63,7 +64,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 hintText: 'e.g. Flutter Devs',
                 hintStyle: _outfit(16, FontWeight.w500, const Color(0xFF4B5563)),
                 filled: true,
-                fillColor: const Color(0xFF141414),
+                fillColor: AppColors.surface,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
@@ -78,7 +79,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 hintText: 'What is this community about?',
                 hintStyle: _outfit(16, FontWeight.w500, const Color(0xFF4B5563)),
                 filled: true,
-                fillColor: const Color(0xFF141414),
+                fillColor: AppColors.surface,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
@@ -109,7 +110,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   activeColor: const Color(0xFFB91C1C),
                   activeTrackColor: const Color(0xFFB91C1C).withOpacity(0.3),
                   inactiveThumbColor: Colors.grey,
-                  inactiveTrackColor: const Color(0xFF141414),
+                  inactiveTrackColor: AppColors.surface,
                 ),
               ],
             ),
@@ -135,12 +136,12 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   
                   if (success && mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Community created successfully!'), backgroundColor: Colors.green),
+                      SnackBar(content: Text('Community created successfully!'), backgroundColor: Colors.green),
                     );
                     Navigator.pop(context, true); // return true to refresh
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Failed to create community'), backgroundColor: Colors.red),
+                      SnackBar(content: Text('Failed to create community'), backgroundColor: Colors.red),
                     );
                   }
                 },

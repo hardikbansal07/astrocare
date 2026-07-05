@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/models/models.dart';
@@ -358,7 +359,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              backgroundColor: const Color(0xFF1E1E1E),
+                              backgroundColor: AppColors.surfaceLight,
                               title: Text('Delete Story?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                               actions: [
                                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),

@@ -728,7 +728,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('Message deleted', style: GoogleFonts.outfit()),
-                            backgroundColor: const Color(0xFF141414),
+                            backgroundColor: AppColors.surface,
                           ),
                         );
                       },
@@ -854,7 +854,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                     : RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
                               )
                             : Container(
-                                color: const Color(0xFF141414),
+                                color: AppColors.surface,
                                 child: Center(
                                   child: CircularProgressIndicator(
                                     valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),

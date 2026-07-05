@@ -451,7 +451,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   Widget _buildCommunityCard(_CommunityData community, int index) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border, width: 1),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'voice_room_screen.dart';
@@ -81,7 +82,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF1E1E1E),
+          backgroundColor: AppColors.surfaceLight,
           title: Text('Create Channel', style: _outfit(20, FontWeight.bold, Colors.white)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -93,7 +94,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   hintText: 'Channel Name',
                   hintStyle: TextStyle(color: Colors.white54),
                   filled: true,
-                  fillColor: const Color(0xFF141414),
+                  fillColor: AppColors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -141,9 +142,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final isOwner = ownerId == ApiService().currentUser?.id;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: AppColors.surface,
         elevation: 0,
         title: Text(title, style: _outfit(20, FontWeight.w800, Colors.white)),
         leading: IconButton(
@@ -157,7 +158,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             onPressed: () {
               showModalBottomSheet(
                 context: context,
-                backgroundColor: const Color(0xFF141414),
+                backgroundColor: AppColors.surface,
                 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
                 builder: (ctx) => SafeArea(
                   child: Padding(
@@ -174,7 +175,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           title: Text('All Messages', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notifications set to All Messages')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notifications set to All Messages')));
                           },
                         ),
                         ListTile(
@@ -182,7 +183,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           title: Text('Mentions Only', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notifications set to Mentions Only')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notifications set to Mentions Only')));
                           },
                         ),
                         ListTile(
@@ -190,7 +191,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           title: Text('Mute', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16)),
                           onTap: () {
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Community Muted')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Community Muted')));
                           },
                         ),
                       ],
@@ -220,7 +221,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 final confirm = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    backgroundColor: const Color(0xFF1E1E1E),
+                    backgroundColor: AppColors.surfaceLight,
                     title: Text('Delete Community', style: _outfit(20, FontWeight.bold, Colors.white)),
                     content: Text('Are you sure?', style: _outfit(16, FontWeight.normal, Colors.white70)),
                     actions: [
@@ -232,10 +233,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 if (confirm == true) {
                   final success = await ApiService().deleteCommunity(id);
                   if (success && mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Community deleted'), backgroundColor: Colors.green));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Community deleted'), backgroundColor: Colors.green));
                     Navigator.pop(context);
                   } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Delete all channels first.'), backgroundColor: Colors.red));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete all channels first.'), backgroundColor: Colors.red));
                   }
                 }
               },
@@ -260,7 +261,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                color: const Color(0xFF141414),
+                color: AppColors.surface,
                 width: double.infinity,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -308,7 +309,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       trailing: isOwner
                           ? PopupMenuButton<String>(
                               icon: Icon(Icons.more_vert, color: Color(0xFF4B5563)),
-                              color: const Color(0xFF1E1E1E),
+                              color: AppColors.surfaceLight,
                               onSelected: (val) async {
                                 if (val == 'delete') {
                                   final ok = await ApiService().deleteCommunityChannel(ch['id'].toString());

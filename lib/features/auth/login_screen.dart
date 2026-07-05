@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
 
@@ -91,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // ── Subtle red top glow ──────────────────────────────────────────
@@ -198,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 builder: (ctx) {
                                   final resetEmailController = TextEditingController(text: _emailController.text);
                                   return AlertDialog(
-                                    backgroundColor: const Color(0xFF141414),
+                                    backgroundColor: AppColors.surface,
                                     title: Text('Reset Password', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                                     content: Column(
                                       mainAxisSize: MainAxisSize.min,
@@ -213,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen>
                                             hintText: 'you@example.com',
                                             hintStyle: TextStyle(color: Colors.white54),
                                             filled: true,
-                                            fillColor: const Color(0xFF1E1E1E),
+                                            fillColor: AppColors.surfaceLight,
                                             border: OutlineInputBorder(
                                               borderRadius: BorderRadius.circular(12),
                                               borderSide: BorderSide.none,
@@ -408,7 +409,7 @@ class _LoginScreenState extends State<LoginScreen>
       prefixIcon: Icon(icon, color: const Color(0xFF9CA3AF), size: 20),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFF141414),
+      fillColor: AppColors.surface,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
@@ -531,7 +532,7 @@ class _LoginScreenState extends State<LoginScreen>
         width: double.infinity,
         height: 56,
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF2D2D2D), width: 1.2),
         ),

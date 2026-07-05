@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
 
@@ -72,7 +73,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         Navigator.pushReplacementNamed(context, '/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Registration failed. Email might already exist.'),
             backgroundColor: Colors.redAccent,
           ),
@@ -85,7 +86,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // ── Top purple glow ──────────────────────────────────────────────
@@ -237,7 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFF141414),
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFF2D2D2D)),
             ),
@@ -411,7 +412,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       prefixIcon: Icon(icon, color: const Color(0xFF9CA3AF), size: 20),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFF141414),
+      fillColor: AppColors.surface,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
@@ -467,7 +468,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF2D2D2D)),
       ),

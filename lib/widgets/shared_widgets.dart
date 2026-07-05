@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // ─────────────────────────────────────────────
@@ -143,7 +144,7 @@ class UserAvatar extends StatelessWidget {
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Color(0xFF080808),
+            color: AppColors.background,
           ),
           child: avatar,
         ),
@@ -163,7 +164,7 @@ class UserAvatar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFF22C55E),
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFF080808), width: 2),
+                border: Border.all(color: AppColors.background, width: 2),
               ),
             ),
           ),
@@ -294,7 +295,7 @@ class DarkTextField extends StatelessWidget {
               fontSize: 14,
             ),
             filled: true,
-            fillColor: const Color(0xFF1C1C1E),
+            fillColor: AppColors.inputBg,
             suffixIcon: suffixIcon,
             prefixIcon: prefixIcon != null
                 ? Padding(
@@ -433,7 +434,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
           height: widget.height,
           decoration: BoxDecoration(
             color: Color.lerp(
-              const Color(0xFF1A1A1A),
+              AppColors.cardBg,
               const Color(0xFF2A2A2A),
               _animation.value,
             ),

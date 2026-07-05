@@ -457,7 +457,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     if (_loadingOwnProfile) {
       return Scaffold(
-        backgroundColor: Color(0xFF080808),
+        backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(
             valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
@@ -656,7 +656,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFF1A1A1A),
+                    AppColors.cardBg,
                     Color(0xFF0F0A1A),
                     Color(0xFF0A0A0A),
                   ],
@@ -717,7 +717,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Color(0xFF080808)],
+                    colors: [Colors.transparent, AppColors.background],
                   ),
                 ),
               ),
@@ -788,7 +788,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           height: 112,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Color(0xFF1A1A1A),
+            color: AppColors.cardBg,
           ),
         ),
         // Inner avatar
@@ -850,7 +850,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   gradient: LinearGradient(
                     colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                   ),
-                  border: Border.all(color: const Color(0xFF080808), width: 2),
+                  border: Border.all(color: AppColors.background, width: 2),
                 ),
                 child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
               ),
@@ -881,7 +881,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     // Show source selection
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1020,7 +1020,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E1E),
+                  color: AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFF2D2D2D)),
                 ),
@@ -1090,7 +1090,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF2D2D2D)),
         ),
@@ -1313,7 +1313,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF2D2D2D)),
         ),
@@ -1445,7 +1445,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFF2D2D2D)),
       ),
@@ -1516,14 +1516,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Adding real posts coming soon! 📸', style: GoogleFonts.outfit()),
-                      backgroundColor: const Color(0xFF1E1E1E),
+                      backgroundColor: AppColors.surfaceLight,
                     ),
                   );
                 },
                 child: Container(
                   height: 52,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E1E),
+                    color: AppColors.surfaceLight,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.white24, width: 1.5),
                   ),
@@ -1732,7 +1732,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E1E1E),
+            color: AppColors.surfaceLight,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFF2D2D2D)),
           ),
@@ -1915,7 +1915,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
-              color: const Color(0xFF141414),
+              color: AppColors.surface,
             ),
             child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
           ),
@@ -2107,7 +2107,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xFF141414),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF2D2D2D)),
           ),
@@ -2187,7 +2187,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141414),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: const Color(0xFF2D2D2D),

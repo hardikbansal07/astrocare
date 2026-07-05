@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
@@ -52,7 +53,7 @@ class AstroCareApp extends StatelessWidget {
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: themeProvider.isDarkMode ? Brightness.light : Brightness.dark,
         statusBarBrightness: themeProvider.isDarkMode ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: themeProvider.isDarkMode ? const Color(0xFF080808) : const Color(0xFFFAFAFA),
+        systemNavigationBarColor: themeProvider.isDarkMode ? AppColors.background : const Color(0xFFFAFAFA),
         systemNavigationBarIconBrightness: themeProvider.isDarkMode ? Brightness.light : Brightness.dark,
       ),
     );

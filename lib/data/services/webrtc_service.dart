@@ -470,13 +470,13 @@ class WebRTCService extends ChangeNotifier {
 
     pc.onIceCandidate = (c) {
       if (c.candidate == null || c.candidate!.isEmpty) return;
-      final cand = c.candidate!;
-      // Filter out local IPv6 and MDNS .local candidates to avoid connection timeouts on same Wi-Fi
-      if (cand.contains('::') || cand.contains('.local')) {
-        debugPrint('WebRTC: Filtering out candidate: $cand');
-        return;
-      }
-      _sendSignal({'type': 'ice_candidate', 'target': nId, 'candidate': cand, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
+      _sendSignal({
+        'type': 'ice_candidate',
+        'target': nId,
+        'candidate': c.candidate!,
+        'sdpMid': c.sdpMid,
+        'sdpMLineIndex': c.sdpMLineIndex,
+      });
     };
 
     pc.onIceConnectionState = (state) {
@@ -490,16 +490,24 @@ class WebRTCService extends ChangeNotifier {
           connectionStatus = 'Connected ✓';
           Helper.setSpeakerphoneOn(isSpeakerphoneOn).catchError((_) {});
           break;
-        case RTCIceConnectionState.RTCIceConnectionStateFailed:
-          connectionStatus = 'Connection failed';
-          Future.delayed(const Duration(seconds: 2), () {
-            if (!_isLeaving && connectionStatus == 'Connection failed') {
+        case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
+          connectionStatus = 'Reconnecting...';
+          // Auto-restart ICE after 3 seconds on disconnect
+          Future.delayed(const Duration(seconds: 3), () {
+            if (!_isLeaving && _peerConnections.containsKey(nId)) {
+              debugPrint('WebRTC: Auto ICE restart for $nId after disconnect');
               restartIce(nId);
             }
           });
           break;
-        case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
-          connectionStatus = 'Disconnected';
+        case RTCIceConnectionState.RTCIceConnectionStateFailed:
+          connectionStatus = 'Reconnecting...';
+          Future.delayed(const Duration(seconds: 2), () {
+            if (!_isLeaving && _peerConnections.containsKey(nId)) {
+              debugPrint('WebRTC: ICE failed, restarting for $nId');
+              restartIce(nId);
+            }
+          });
           break;
         default:
           break;
@@ -509,6 +517,17 @@ class WebRTCService extends ChangeNotifier {
 
     pc.onConnectionState = (state) {
       debugPrint('WebRTC: PC state $nId -> $state');
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+        connectionStatus = 'Reconnecting...';
+        notifyListeners();
+        // Retry full peer connection on hard failure
+        Future.delayed(const Duration(seconds: 2), () {
+          if (!_isLeaving && _peerConnections.containsKey(nId)) {
+            final isInit = userId.compareTo(nId) > 0;
+            _createPeerConnection(nId, isInitiator: isInit);
+          }
+        });
+      }
     };
 
     if (isInitiator) {

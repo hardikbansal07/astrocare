@@ -241,7 +241,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     final usernameText = _usernameController.text.trim().toLowerCase();
     if (usernameText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Username cannot be empty.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -252,7 +252,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     final unameRegex = RegExp(r'^[a-z0-9_]+$');
     if (!unameRegex.hasMatch(usernameText)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Username can only contain lowercase letters, numbers, and underscores.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -262,7 +262,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
     if (usernameText.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Username must be at least 3 characters.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -272,7 +272,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Full name cannot be empty.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -282,7 +282,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
     if (_selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please select Gender.'),
           backgroundColor: Colors.redAccent,
         ),
@@ -327,7 +327,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Failed to update profile. Username may already be taken.'),
             backgroundColor: Colors.redAccent,
           ),
@@ -607,7 +607,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -639,7 +639,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   Widget _buildBioField() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -768,7 +768,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           end: Alignment.centerRight,
                         )
                       : null,
-                  color: selected ? null : const Color(0xFF1A1A1A),
+                  color: selected ? null : AppColors.cardBg,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: selected
@@ -857,7 +857,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -871,7 +871,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               fontSize: 14,
             ),
           ),
-          dropdownColor: const Color(0xFF1C1C1E),
+          dropdownColor: AppColors.inputBg,
           isExpanded: true,
           icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
@@ -897,7 +897,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -911,7 +911,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               fontSize: 14,
             ),
           ),
-          dropdownColor: const Color(0xFF1C1C1E),
+          dropdownColor: AppColors.inputBg,
           isExpanded: true,
           icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
@@ -956,7 +956,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       end: Alignment.bottomRight,
                     )
                   : null,
-              color: selected ? null : const Color(0xFF1C1C1E),
+              color: selected ? null : AppColors.inputBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected ? Colors.transparent : AppColors.border,
@@ -1004,7 +1004,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 bottom: MediaQuery.of(context).viewInsets.bottom + 40,
               ),
               decoration: BoxDecoration(
-                color: Color(0xFF141414),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
                   top: BorderSide(color: AppColors.border, width: 1.5),
@@ -1099,10 +1099,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
-                                  surface: Color(0xFF141414),
+                                  surface: AppColors.surface,
                                   onSurface: Colors.white,
                                 ),
-                                dialogBackgroundColor: const Color(0xFF141414),
+                                dialogBackgroundColor: AppColors.surface,
                               ),
                               child: child!,
                             );
@@ -1115,7 +1115,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
+                          color: AppColors.inputBg,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border, width: 1),
                         ),
@@ -1154,7 +1154,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
-                                  surface: Color(0xFF141414),
+                                  surface: AppColors.surface,
                                   onSurface: Colors.white,
                                 ),
                               ),
@@ -1169,7 +1169,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
+                          color: AppColors.inputBg,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border, width: 1),
                         ),
@@ -1199,7 +1199,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
+                        color: AppColors.inputBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border, width: 1),
                       ),
@@ -1228,7 +1228,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
+                        color: AppColors.inputBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border, width: 1),
                       ),

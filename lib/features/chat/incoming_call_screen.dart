@@ -50,9 +50,9 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
           if (mounted) {
             Navigator.pop(context);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text('Call cancelled by caller.'),
-                backgroundColor: Color(0xFF141414),
+                backgroundColor: AppColors.surface,
               ),
             );
           }
@@ -142,7 +142,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   Widget build(BuildContext context) {
     if (_caller == null) {
       return Scaffold(
-        backgroundColor: Color(0xFF080808),
+        backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(color: AppColors.accentPurple),
         ),
@@ -155,7 +155,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
         : 'U';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Stack(
           children: [

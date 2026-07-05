@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -280,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Text(content, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
-              backgroundColor: const Color(0xFF141414),
+              backgroundColor: AppColors.surface,
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 4),
               shape: RoundedRectangleBorder(
@@ -451,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       appBar: _buildAppBar(),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -489,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_selectedNavIndex == 2) title = 'Messages';
     
     return AppBar(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: 22,
@@ -505,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Container(
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF141414),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: const Color(0xFF2D2D2D), width: 1),
               ),
@@ -538,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Container(
           margin: const EdgeInsets.only(right: 18),
           decoration: BoxDecoration(
-            color: const Color(0xFF141414),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(color: const Color(0xFF2D2D2D), width: 1),
             boxShadow: [
@@ -685,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   padding: const EdgeInsets.all(3),
                   child: CircleAvatar(
                     backgroundImage: avatar != null && avatar.length > 1 ? NetworkImage(avatar) : null,
-                    backgroundColor: const Color(0xFF1E1E1E),
+                    backgroundColor: AppColors.surfaceLight,
                     child: avatar == null || avatar.length <= 1
                         ? Text(
                             name.isNotEmpty ? name[0].toUpperCase() : '?',
@@ -767,14 +768,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0xFF080808),
+                      color: AppColors.background,
                     ),
                     padding: const EdgeInsets.all(2),
                     child: CircleAvatar(
                       backgroundImage: creator.avatarUrl != null && creator.avatarUrl!.length > 1
                           ? NetworkImage(creator.avatarUrl!)
                           : null,
-                      backgroundColor: const Color(0xFF1E1E1E),
+                      backgroundColor: AppColors.surfaceLight,
                       child: creator.avatarUrl == null || creator.avatarUrl!.length <= 1
                           ? Text(
                               creator.name.isNotEmpty ? creator.name[0].toUpperCase() : '?',
@@ -794,7 +795,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       decoration: BoxDecoration(
                         color: const Color(0xFF22C55E),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF080808), width: 2),
+                        border: Border.all(color: AppColors.background, width: 2),
                       ),
                     ),
                   ),
@@ -1025,7 +1026,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF141414),
+              backgroundColor: AppColors.surface,
               title: Text(
                 'Create a Story',
                 style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
@@ -1055,13 +1056,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           onPressed: () => pickImage(ImageSource.gallery, setDialogState),
                           icon: Icon(Icons.photo_library, color: Colors.white, size: 18),
                           label: const Text('Gallery', style: TextStyle(color: Colors.white)),
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
                         ),
                         ElevatedButton.icon(
                           onPressed: () => pickImage(ImageSource.camera, setDialogState),
                           icon: Icon(Icons.camera_alt, color: Colors.white, size: 18),
                           label: const Text('Camera', style: TextStyle(color: Colors.white)),
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1E1E)),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
                         ),
                       ],
                     ),
@@ -1074,7 +1075,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         hintText: "What's on your mind?",
                         hintStyle: TextStyle(color: Colors.white54),
                         filled: true,
-                        fillColor: const Color(0xFF1E1E1E),
+                        fillColor: AppColors.surfaceLight,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
@@ -1229,7 +1230,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 reel.thumbnailUrl,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
-                  color: const Color(0xFF1E1E1E),
+                  color: AppColors.surfaceLight,
                   child: Icon(Icons.videocam_rounded, color: Color(0xFF4B5563), size: 40),
                 ),
               ),
@@ -1376,7 +1377,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFF2A2A2A), width: 1),
           boxShadow: [
@@ -1431,7 +1432,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       decoration: BoxDecoration(
                         color: const Color(0xFF22C55E),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF080808), width: 2.5),
+                        border: Border.all(color: AppColors.background, width: 2.5),
                       ),
                     ),
                   ),
@@ -1498,7 +1499,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFF2A2A2A), width: 1),
           boxShadow: [
@@ -1571,7 +1572,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF1E1E1E),
+                color: AppColors.surfaceLight,
                 border: Border.all(color: const Color(0xFF2D2D2D), width: 0.8),
               ),
               child: Icon(
@@ -1598,7 +1599,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF1E1E1E),
+          backgroundColor: AppColors.surfaceLight,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             'Join Private Community',
@@ -1620,7 +1621,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   hintText: 'e.g. abc123xyz',
                   hintStyle: TextStyle(color: Colors.white38),
                   filled: true,
-                  fillColor: const Color(0xFF141414),
+                  fillColor: AppColors.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -1679,7 +1680,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       } else {
                         setDialogState(() {});
                         ScaffoldMessenger.of(ctx).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text('Invalid invite code or link.'),
                             backgroundColor: Colors.red,
                           ),
@@ -1767,7 +1768,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               width: 140,
               height: 140,
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
+                color: AppColors.surfaceLight,
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(color: const Color(0xFF333333), width: 2),
               ),
@@ -1814,7 +1815,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               height: 140,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
+                color: AppColors.surfaceLight,
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
@@ -1827,7 +1828,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: Color(0xFF141414),
+                          color: AppColors.surface,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(community.icon, color: Colors.white, size: 24),
@@ -1890,7 +1891,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Container(
       height: 76,
       decoration: BoxDecoration(
-        color: Color(0xFF141414),
+        color: AppColors.surface,
         border: Border(
           top: BorderSide(color: Color(0xFF2A2A2A), width: 1),
         ),

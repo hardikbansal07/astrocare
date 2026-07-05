@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
 
@@ -165,9 +166,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final unreadCount = _notifications.where((n) => !n.isRead).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF080808),
+        backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -201,7 +202,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               : RefreshIndicator(
                   onRefresh: _loadNotifications,
                   color: const Color(0xFF7C3AED),
-                  backgroundColor: const Color(0xFF141414),
+                  backgroundColor: AppColors.surface,
                   child: ListView(
                     physics: const BouncingScrollPhysics(),
                     children: [
@@ -261,7 +262,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       decoration: BoxDecoration(
-        color: n.isRead ? const Color(0xFF0D0D0D) : const Color(0xFF141414),
+        color: n.isRead ? const Color(0xFF0D0D0D) : AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: n.isRead ? Colors.transparent : color.withValues(alpha: 0.25),
@@ -278,7 +279,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               backgroundImage: n.senderAvatar != null && n.senderAvatar!.length > 1
                   ? NetworkImage(n.senderAvatar!)
                   : null,
-              backgroundColor: const Color(0xFF1E1E1E),
+              backgroundColor: AppColors.surfaceLight,
               child: n.senderAvatar == null || n.senderAvatar!.length <= 1
                   ? Text(initial, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 18))
                   : null,

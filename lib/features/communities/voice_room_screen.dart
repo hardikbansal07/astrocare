@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -36,7 +37,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
     if (status != PermissionStatus.granted) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Microphone permission is required for voice rooms.'),
             backgroundColor: Color(0xFFDC2626),
           ),
@@ -159,7 +160,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -234,7 +235,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 30),
                     decoration: BoxDecoration(
-                      color: Color(0xFF141414),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
                     ),
                     child: Row(
@@ -307,7 +308,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       height: MediaQuery.of(context).size.height * 0.45,
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.3), width: 1.5),
       ),
@@ -387,9 +388,9 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                     ? Border.all(color: const Color(0xFF10B981), width: 3)
                     : null,
               ),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 36,
-                backgroundColor: Color(0xFF1E1E1E),
+                backgroundColor: AppColors.surfaceLight,
                 child: Icon(Icons.person, color: Colors.white54, size: 36),
               ),
             ),
@@ -397,7 +398,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Color(0xFF1A1A1A),
+                  color: AppColors.cardBg,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.mic_off, size: 14, color: Colors.red),

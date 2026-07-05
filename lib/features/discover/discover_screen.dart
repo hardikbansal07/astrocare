@@ -215,7 +215,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -229,7 +229,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               fontSize: 14,
             ),
           ),
-          dropdownColor: const Color(0xFF1C1C1E),
+          dropdownColor: AppColors.inputBg,
           isExpanded: true,
           icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
@@ -255,7 +255,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: AppColors.inputBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border, width: 1),
       ),
@@ -269,7 +269,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               fontSize: 14,
             ),
           ),
-          dropdownColor: const Color(0xFF1C1C1E),
+          dropdownColor: AppColors.inputBg,
           isExpanded: true,
           icon: Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
           style: GoogleFonts.outfit(
@@ -314,7 +314,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       end: Alignment.bottomRight,
                     )
                   : null,
-              color: selected ? null : const Color(0xFF1C1C1E),
+              color: selected ? null : AppColors.inputBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected ? Colors.transparent : AppColors.border,
@@ -400,7 +400,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 bottom: MediaQuery.of(context).viewInsets.bottom + 40,
               ),
               decoration: BoxDecoration(
-                color: Color(0xFF141414),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
                   top: BorderSide(color: AppColors.border, width: 1.5),
@@ -495,10 +495,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
-                                  surface: Color(0xFF141414),
+                                  surface: AppColors.surface,
                                   onSurface: Colors.white,
                                 ),
-                                dialogBackgroundColor: const Color(0xFF141414),
+                                dialogBackgroundColor: AppColors.surface,
                               ),
                               child: child!,
                             );
@@ -511,7 +511,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
+                          color: AppColors.inputBg,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border, width: 1),
                         ),
@@ -550,7 +550,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
                                   onPrimary: Colors.white,
-                                  surface: Color(0xFF141414),
+                                  surface: AppColors.surface,
                                   onSurface: Colors.white,
                                 ),
                               ),
@@ -565,7 +565,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
+                          color: AppColors.inputBg,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border, width: 1),
                         ),
@@ -595,7 +595,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
+                        color: AppColors.inputBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border, width: 1),
                       ),
@@ -624,7 +624,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
+                        color: AppColors.inputBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border, width: 1),
                       ),
