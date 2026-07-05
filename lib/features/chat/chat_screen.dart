@@ -893,8 +893,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             // Mute button
                             _callRoundButton(
                               icon: _webrtcService?.isMuted == true ? Icons.mic_off : Icons.mic,
-                              color: _webrtcService?.isMuted == true ? Colors.grey[800]! : Colors.white24,
-                              iconColor: Colors.white,
+                              color: _webrtcService?.isMuted == true ? Colors.grey[800]! : AppColors.border,
+                              iconColor: AppColors.textPrimary,
                               onPressed: () {
                                 if (_webrtcService != null) {
                                   _webrtcService!.toggleMute();
@@ -906,8 +906,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             // Screen share button
                             _callRoundButton(
                               icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
-                              color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : Colors.white24,
-                              iconColor: Colors.white,
+                              color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : AppColors.border,
+                              iconColor: AppColors.textPrimary,
                               onPressed: () async {
                                 if (_webrtcService != null) {
                                   await _webrtcService!.toggleScreenShare();
@@ -920,7 +920,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                             _callRoundButton(
                               icon: Icons.call_end,
                               color: const Color(0xFFEF4444),
-                              iconColor: Colors.white,
+                              iconColor: AppColors.textPrimary,
                               onPressed: _hangupCall,
                               size: 64,
                             ),
@@ -997,7 +997,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         ? const Color(0xFF10B981)
                         : _webrtcService?.connectionStatus == 'Connection failed'
                             ? Colors.redAccent
-                            : Colors.white54,
+                            : AppColors.textMuted,
                   ),
                 ),
                 const Spacer(),
@@ -1010,7 +1010,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       _callRoundButton(
                         icon: Icons.call_end,
                         color: const Color(0xFFEF4444),
-                        iconColor: Colors.white,
+                        iconColor: AppColors.textPrimary,
                         onPressed: _declineCall,
                         size: 64,
                       ),
@@ -1019,7 +1019,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       _callRoundButton(
                         icon: _callType == 'video' ? Icons.videocam : Icons.call,
                         color: const Color(0xFF22C55E),
-                        iconColor: Colors.white,
+                        iconColor: AppColors.textPrimary,
                         onPressed: _acceptCall,
                         size: 64,
                       ),
@@ -1028,8 +1028,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         // Mute button
                         _callRoundButton(
                           icon: _webrtcService?.isMuted == true ? Icons.mic_off : Icons.mic,
-                          color: _webrtcService?.isMuted == true ? Colors.grey[800]! : Colors.white24,
-                          iconColor: Colors.white,
+                          color: _webrtcService?.isMuted == true ? Colors.grey[800]! : AppColors.border,
+                          iconColor: AppColors.textPrimary,
                           onPressed: () {
                             if (_webrtcService != null) {
                               _webrtcService!.toggleMute();
@@ -1041,8 +1041,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         // Speaker toggle button
                         _callRoundButton(
                           icon: _webrtcService?.isSpeakerphoneOn == true ? Icons.volume_up : Icons.volume_down,
-                          color: _webrtcService?.isSpeakerphoneOn == true ? const Color(0xFFF59E0B) : Colors.white24,
-                          iconColor: Colors.white,
+                          color: _webrtcService?.isSpeakerphoneOn == true ? const Color(0xFFF59E0B) : AppColors.border,
+                          iconColor: AppColors.textPrimary,
                           onPressed: () {
                             if (_webrtcService != null) {
                               _webrtcService!.toggleSpeakerphone();
@@ -1054,8 +1054,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                         // Screen share button
                         _callRoundButton(
                           icon: _webrtcService?.isScreenSharing == true ? Icons.screen_share : Icons.stop_screen_share_outlined,
-                          color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : Colors.white24,
-                          iconColor: Colors.white,
+                          color: _webrtcService?.isScreenSharing == true ? const Color(0xFF7C3AED) : AppColors.border,
+                          iconColor: AppColors.textPrimary,
                           onPressed: () async {
                             if (_webrtcService != null) {
                               try {
@@ -1078,7 +1078,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                       _callRoundButton(
                         icon: Icons.call_end,
                         color: const Color(0xFFEF4444),
-                        iconColor: Colors.white,
+                        iconColor: AppColors.textPrimary,
                         onPressed: _hangupCall,
                         size: 64,
                       ),
@@ -1752,7 +1752,7 @@ class _MessageReactionsView extends StatelessWidget {
                 '${entry.key}${entry.value > 1 ? ' ${entry.value}' : ''}',
                 style: GoogleFonts.outfit(
                   fontSize: 11,
-                  color: Colors.white.withOpacity(0.9),
+                  color: AppColors.textPrimary.withOpacity(0.9),
                   fontWeight: FontWeight.w500,
                 ),
               ),

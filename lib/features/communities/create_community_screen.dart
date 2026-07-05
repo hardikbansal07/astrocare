@@ -27,9 +27,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: Text('Create Community', style: _outfit(20, FontWeight.w700, Colors.white)),
+        title: Text('Create Community', style: _outfit(20, FontWeight.w700, AppColors.textPrimary)),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -59,7 +59,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
             SizedBox(height: 8),
             TextField(
               controller: _nameController,
-              style: _outfit(16, FontWeight.w500, Colors.white),
+              style: _outfit(16, FontWeight.w500, AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'e.g. Flutter Devs',
                 hintStyle: _outfit(16, FontWeight.w500, AppColors.textHint),
@@ -74,7 +74,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
             TextField(
               controller: _descController,
               maxLines: 4,
-              style: _outfit(16, FontWeight.w500, Colors.white),
+              style: _outfit(16, FontWeight.w500, AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'What is this community about?',
                 hintStyle: _outfit(16, FontWeight.w500, AppColors.textHint),
@@ -96,7 +96,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                       _isPrivate 
                           ? 'Private (Joinable via invite link only)' 
                           : 'Public (Anyone can find and join)',
-                      style: _outfit(12, FontWeight.w400, Colors.white54),
+                      style: _outfit(12, FontWeight.w400, AppColors.textMuted),
                     ),
                   ],
                 ),
@@ -146,8 +146,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   }
                 },
                 child: _isLoading 
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text('Create Community', style: _outfit(16, FontWeight.w700, Colors.white)),
+                    ? CircularProgressIndicator(color: AppColors.textPrimary)
+                    : Text('Create Community', style: _outfit(16, FontWeight.w700, AppColors.textPrimary)),
               ),
             ),
           ],

@@ -83,16 +83,16 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: AppColors.surfaceLight,
-          title: Text('Create Channel', style: _outfit(20, FontWeight.bold, Colors.white)),
+          title: Text('Create Channel', style: _outfit(20, FontWeight.bold, AppColors.textPrimary)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Channel Name',
-                  hintStyle: TextStyle(color: Colors.white54),
+                  hintStyle: TextStyle(color: AppColors.textMuted),
                   filled: true,
                   fillColor: AppColors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -102,13 +102,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               Row(
                 children: [
                   Expanded(child: RadioListTile<String>(
-                    title: Text('Text', style: _outfit(14, FontWeight.normal, Colors.white)),
+                    title: Text('Text', style: _outfit(14, FontWeight.normal, AppColors.textPrimary)),
                     value: 'text', groupValue: type,
                     onChanged: (val) => setDialogState(() => type = val!),
                     activeColor: const Color(0xFF7C3AED),
                   )),
                   Expanded(child: RadioListTile<String>(
-                    title: Text('Voice', style: _outfit(14, FontWeight.normal, Colors.white)),
+                    title: Text('Voice', style: _outfit(14, FontWeight.normal, AppColors.textPrimary)),
                     value: 'voice', groupValue: type,
                     onChanged: (val) => setDialogState(() => type = val!),
                     activeColor: const Color(0xFF7C3AED),
@@ -118,7 +118,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white))),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: AppColors.textPrimary))),
             TextButton(
               onPressed: () async {
                 if (nameController.text.trim().isEmpty) return;
@@ -146,14 +146,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: Text(title, style: _outfit(20, FontWeight.w800, Colors.white)),
+        title: Text(title, style: _outfit(20, FontWeight.w800, AppColors.textPrimary)),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.notifications_active_rounded, color: Colors.white),
+            icon: Icon(Icons.notifications_active_rounded, color: AppColors.textPrimary),
             tooltip: 'Notification Settings',
             onPressed: () {
               showModalBottomSheet(
@@ -203,7 +203,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           ),
           if (_community != null && _community!.inviteCode != null)
             IconButton(
-              icon: Icon(Icons.share_rounded, color: Colors.white),
+              icon: Icon(Icons.share_rounded, color: AppColors.textPrimary),
               tooltip: 'Copy Invite Link',
               onPressed: () {
                 final link = 'https://astrocare.app/join-community?code=${_community!.inviteCode}';
@@ -222,10 +222,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   context: context,
                   builder: (ctx) => AlertDialog(
                     backgroundColor: AppColors.surfaceLight,
-                    title: Text('Delete Community', style: _outfit(20, FontWeight.bold, Colors.white)),
-                    content: Text('Are you sure?', style: _outfit(16, FontWeight.normal, Colors.white70)),
+                    title: Text('Delete Community', style: _outfit(20, FontWeight.bold, AppColors.textPrimary)),
+                    content: Text('Are you sure?', style: _outfit(16, FontWeight.normal, AppColors.textSecondary)),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white))),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: AppColors.textPrimary))),
                       TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                     ],
                   ),
@@ -248,7 +248,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           indicatorWeight: 3,
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 15),
           unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w400, fontSize: 15),
-          labelColor: Colors.white,
+          labelColor: AppColors.textPrimary,
           unselectedLabelColor: AppColors.textMuted,
           tabs: [Tab(text: 'Channels'), Tab(text: 'Members')],
         ),
@@ -279,7 +279,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           child: Row(children: [
                             Icon(Icons.add, color: AppColors.textPrimary, size: 16),
                             SizedBox(width: 4),
-                            Text('New Channel', style: _outfit(13, FontWeight.w600, Colors.white)),
+                            Text('New Channel', style: _outfit(13, FontWeight.w600, AppColors.textPrimary)),
                           ]),
                         ),
                       ),
@@ -304,7 +304,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         child: Icon(isVoice ? Icons.volume_up_rounded : Icons.tag,
                             color: isVoice ? const Color(0xFF10B981) : const Color(0xFF7C3AED), size: 24),
                       ),
-                      title: Text(ch['name'], style: _outfit(17, FontWeight.w600, Colors.white)),
+                      title: Text(ch['name'], style: _outfit(17, FontWeight.w600, AppColors.textPrimary)),
                       subtitle: Text(isVoice ? 'Voice Channel' : 'Text Channel', style: _outfit(13, FontWeight.w400, AppColors.textMuted)),
                       trailing: isOwner
                           ? PopupMenuButton<String>(
@@ -371,7 +371,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                 : null,
                           ),
                           title: Row(children: [
-                            Text(name, style: _outfit(16, FontWeight.w600, Colors.white)),
+                            Text(name, style: _outfit(16, FontWeight.w600, AppColors.textPrimary)),
                             if (isOwnerMember) ...[
                               SizedBox(width: 8),
                               Container(
@@ -380,7 +380,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                   gradient: LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)]),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text('Owner', style: _outfit(10, FontWeight.w700, Colors.white)),
+                                child: Text('Owner', style: _outfit(10, FontWeight.w700, AppColors.textPrimary)),
                               ),
                             ],
                           ]),

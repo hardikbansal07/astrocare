@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen>
             action: errorMessage.toLowerCase().contains('register')
                 ? SnackBarAction(
                     label: 'Register',
-                    textColor: Colors.white,
+                    textColor: AppColors.textPrimary,
                     onPressed: () {
                       Navigator.pushNamed(context, '/register');
                     },
@@ -209,10 +209,10 @@ class _LoginScreenState extends State<LoginScreen>
                                         SizedBox(height: 16),
                                         TextField(
                                           controller: resetEmailController,
-                                          style: TextStyle(color: Colors.white),
+                                          style: TextStyle(color: AppColors.textPrimary),
                                           decoration: InputDecoration(
                                             hintText: 'you@example.com',
-                                            hintStyle: TextStyle(color: Colors.white54),
+                                            hintStyle: TextStyle(color: AppColors.textMuted),
                                             filled: true,
                                             fillColor: AppColors.surfaceLight,
                                             border: OutlineInputBorder(
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(ctx),
-                                        child: Text('Cancel', style: TextStyle(color: Colors.white54)),
+                                        child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
                                       ),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
@@ -242,7 +242,7 @@ class _LoginScreenState extends State<LoginScreen>
                                             ),
                                           );
                                         },
-                                        child: Text('Send Link', style: TextStyle(color: Colors.white)),
+                                        child: Text('Send Link', style: TextStyle(color: AppColors.textPrimary)),
                                       ),
                                     ],
                                   );
@@ -469,7 +469,7 @@ class _LoginScreenState extends State<LoginScreen>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                    valueColor: AlwaysStoppedAnimation(AppColors.textPrimary),
                   ),
                 )
               : Text(
@@ -477,7 +477,7 @@ class _LoginScreenState extends State<LoginScreen>
                   style: GoogleFonts.outfit(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: Colors.white,
                     letterSpacing: 0.3,
                   ),
                 ),

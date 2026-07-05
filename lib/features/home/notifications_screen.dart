@@ -172,13 +172,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Notifications', style: _outfit(22, FontWeight.w800, Colors.white)),
+            Text('Notifications', style: _outfit(22, FontWeight.w800, AppColors.textPrimary)),
             if (unreadCount > 0)
               Text('$unreadCount unread', style: _outfit(12, FontWeight.w400, const Color(0xFF7C3AED))),
           ],
@@ -190,7 +190,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Text('Mark all read', style: _outfit(13, FontWeight.w600, const Color(0xFF7C3AED))),
             ),
           IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white70),
+            icon: Icon(Icons.refresh_rounded, color: AppColors.textSecondary),
             onPressed: _loadNotifications,
           ),
         ],
@@ -235,7 +235,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 48),
           ),
           SizedBox(height: 24),
-          Text('No Notifications Yet', style: _outfit(22, FontWeight.w700, Colors.white)),
+          Text('No Notifications Yet', style: _outfit(22, FontWeight.w700, AppColors.textPrimary)),
           SizedBox(height: 10),
           Text(
             'When someone follows you, likes\nyour post or sends a message,\nyou\'ll see it here',
@@ -295,14 +295,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: const Color(0xFF0D0D0D), width: 2),
                 ),
-                child: Icon(icon, size: 12, color: Colors.white),
+                child: Icon(icon, size: 12, color: AppColors.textPrimary),
               ),
             ),
           ],
         ),
         title: RichText(
           text: TextSpan(
-            style: GoogleFonts.outfit(fontSize: 14, color: Colors.white70),
+            style: GoogleFonts.outfit(fontSize: 14, color: AppColors.textSecondary),
             children: [
               TextSpan(
                 text: n.senderName,

@@ -238,7 +238,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               height: 130,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.06),
+                color: AppColors.textPrimary.withOpacity(0.06),
               ),
             ),
           ),
@@ -250,7 +250,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               height: 110,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.05),
+                color: AppColors.textPrimary.withOpacity(0.05),
               ),
             ),
           ),
@@ -266,10 +266,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
+                    color: AppColors.textPrimary.withOpacity(0.18),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.28),
+                      color: AppColors.textPrimary.withOpacity(0.28),
                       width: 1,
                     ),
                   ),
@@ -336,7 +336,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 Text(
                   'Artists, designers & creators uniting to inspire the world',
                   style: GoogleFonts.outfit(
-                    color: Colors.white.withOpacity(0.72),
+                    color: AppColors.textPrimary.withOpacity(0.72),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     height: 1.45,
@@ -359,11 +359,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           horizontal: 18, vertical: 9),
                       decoration: BoxDecoration(
                         color: _featuredJoined
-                            ? Colors.white.withOpacity(0.15)
-                            : Colors.white,
+                            ? AppColors.textPrimary.withOpacity(0.15)
+                            : AppColors.textPrimary,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.45),
+                          color: AppColors.textPrimary.withOpacity(0.45),
                           width: 1,
                         ),
                       ),
@@ -374,7 +374,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                             _featuredJoined ? 'Joined ✓' : 'Join Now',
                             style: GoogleFonts.outfit(
                               color: _featuredJoined
-                                  ? Colors.white
+                                  ? AppColors.textPrimary
                                   : const Color(0xFF7C3AED),
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -421,10 +421,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               decoration: BoxDecoration(
-                color: selected ? Colors.white : Colors.transparent,
+                color: selected ? AppColors.textPrimary : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: selected ? Colors.white : AppColors.border,
+                  color: selected ? AppColors.textPrimary : AppColors.border,
                   width: 1.2,
                 ),
               ),
@@ -483,7 +483,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     height: 75,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.08),
+                      color: AppColors.textPrimary.withOpacity(0.08),
                     ),
                   ),
                 ),
@@ -591,7 +591,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           style: GoogleFonts.outfit(
                             color: community.joined
                                 ? AppColors.textSecondary
-                                : Colors.white,
+                                : AppColors.textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.4,

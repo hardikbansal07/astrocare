@@ -303,7 +303,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                                     builder: (_, __) => LinearProgressIndicator(
                                       value: _progressCtrl!.value,
                                       backgroundColor: Colors.white30,
-                                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                       minHeight: 2.8,
                                     ),
                                   )

@@ -496,7 +496,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       titleSpacing: 22,
       title: Text(
         title,
-        style: _outfit(28, FontWeight.w800, Colors.white),
+        style: _outfit(28, FontWeight.w800, AppColors.textPrimary),
       ),
       actions: [
         // Bell icon with unread badge
@@ -591,7 +591,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 style: _outfit(
                   15,
                   selected ? FontWeight.w700 : FontWeight.w400,
-                  selected ? Colors.white : AppColors.textMuted,
+                  selected ? AppColors.textPrimary : AppColors.textMuted,
                 ),
               ),
             ),
@@ -618,7 +618,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Active Now', style: _outfit(17, FontWeight.w700, Colors.white)),
+              Text('Active Now', style: _outfit(17, FontWeight.w700, AppColors.textPrimary)),
               GestureDetector(
                 onTap: _loadStories,
                 child: Text('Refresh', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
@@ -885,7 +885,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Text('Your Feed', style: _outfit(17, FontWeight.w700, Colors.white)),
+          child: Text('Your Feed', style: _outfit(17, FontWeight.w700, AppColors.textPrimary)),
         ),
         ListView.builder(
           shrinkWrap: true,
@@ -920,8 +920,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(post['user']['name'], style: _outfit(14, FontWeight.bold, Colors.white)),
-                      Text(post['time'], style: _outfit(11, FontWeight.normal, Colors.white54)),
+                      Text(post['user']['name'], style: _outfit(14, FontWeight.bold, AppColors.textPrimary)),
+                      Text(post['time'], style: _outfit(11, FontWeight.normal, AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -951,7 +951,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 IconButton(
                   icon: Icon(
                     post['isLiked'] ? Icons.favorite : Icons.favorite_border,
-                    color: post['isLiked'] ? const Color(0xFFB91C1C) : Colors.white,
+                    color: post['isLiked'] ? const Color(0xFFB91C1C) : AppColors.textPrimary,
                     size: 26,
                   ),
                   onPressed: () {},
@@ -979,11 +979,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${post['likes']} likes', style: _outfit(13, FontWeight.bold, Colors.white)),
+                Text('${post['likes']} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
                 SizedBox(height: 4),
                 RichText(
                   text: TextSpan(
-                    style: _outfit(13, FontWeight.normal, Colors.white),
+                    style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
                     children: [
                       TextSpan(text: '${post['user']['handle']} ', style: TextStyle(fontWeight: FontWeight.bold)),
                       TextSpan(text: post['caption']),
@@ -991,7 +991,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 SizedBox(height: 4),
-                Text('View all ${post['comments']} comments', style: _outfit(13, FontWeight.normal, Colors.white54)),
+                Text('View all ${post['comments']} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),
               ],
             ),
           ),
@@ -1042,7 +1042,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white24),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
@@ -1055,13 +1055,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ElevatedButton.icon(
                           onPressed: () => pickImage(ImageSource.gallery, setDialogState),
                           icon: Icon(Icons.photo_library, color: AppColors.textPrimary, size: 18),
-                          label: Text('Gallery', style: TextStyle(color: Colors.white)),
+                          label: Text('Gallery', style: TextStyle(color: AppColors.textPrimary)),
                           style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
                         ),
                         ElevatedButton.icon(
                           onPressed: () => pickImage(ImageSource.camera, setDialogState),
                           icon: Icon(Icons.camera_alt, color: AppColors.textPrimary, size: 18),
-                          label: Text('Camera', style: TextStyle(color: Colors.white)),
+                          label: Text('Camera', style: TextStyle(color: AppColors.textPrimary)),
                           style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
                         ),
                       ],
@@ -1070,10 +1070,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     TextField(
                       controller: textController,
                       maxLines: 3,
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: "What's on your mind?",
-                        hintStyle: TextStyle(color: Colors.white54),
+                        hintStyle: TextStyle(color: AppColors.textMuted),
                         filled: true,
                         fillColor: AppColors.surfaceLight,
                         border: OutlineInputBorder(
@@ -1088,7 +1088,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel', style: TextStyle(color: Colors.white54)),
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -1114,7 +1114,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       }
                     }
                   },
-                  child: Text('Post', style: TextStyle(color: Colors.white)),
+                  child: Text('Post', style: TextStyle(color: AppColors.textPrimary)),
                 ),
               ],
             );
@@ -1140,7 +1140,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Public Reels', style: _outfit(17, FontWeight.w700, Colors.white)),
+                  Text('Public Reels', style: _outfit(17, FontWeight.w700, AppColors.textPrimary)),
                   SizedBox(height: 2),
                   Text(
                     'Trending short videos',
@@ -1268,14 +1268,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   children: [
                     Text(
                       reel.creator.name,
-                      style: _outfit(12, FontWeight.w700, Colors.white),
+                      style: _outfit(12, FontWeight.w700, AppColors.textPrimary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 2),
                     Text(
                       reel.caption,
-                      style: _outfit(10, FontWeight.w400, Colors.white70),
+                      style: _outfit(10, FontWeight.w400, AppColors.textSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1314,7 +1314,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Active Chats', style: _outfit(17, FontWeight.w700, Colors.white)),
+                Text('Active Chats', style: _outfit(17, FontWeight.w700, AppColors.textPrimary)),
                 Text('${_chatRooms.length} active', style: _outfit(13, FontWeight.w500, const Color(0xFFB91C1C))),
               ],
             ),
@@ -1329,7 +1329,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             _chatRooms.isEmpty ? 'Start a New Chat' : 'Suggested Matches',
-            style: _outfit(17, FontWeight.w700, Colors.white),
+            style: _outfit(17, FontWeight.w700, AppColors.textPrimary),
           ),
         ),
         SizedBox(height: 12),
@@ -1418,7 +1418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Center(
                     child: Text(
                       room.name.isNotEmpty ? room.name[0].toUpperCase() : 'U',
-                      style: _outfit(18, FontWeight.w800, Colors.white),
+                      style: _outfit(18, FontWeight.w800, AppColors.textPrimary),
                     ),
                   ),
                 ),
@@ -1446,7 +1446,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   Text(
                     room.name,
-                    style: _outfit(16, FontWeight.w700, Colors.white),
+                    style: _outfit(16, FontWeight.w700, AppColors.textPrimary),
                   ),
                   SizedBox(height: 4),
                   Text(
@@ -1477,7 +1477,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                     child: Text(
                       room.unreadCount.toString(),
-                      style: _outfit(10, FontWeight.w700, Colors.white),
+                      style: _outfit(10, FontWeight.w700, AppColors.textPrimary),
                     ),
                   ),
                 ],
@@ -1537,7 +1537,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Center(
                 child: Text(
                   match.user.name.isNotEmpty ? match.user.name[0].toUpperCase() : 'U',
-                  style: _outfit(18, FontWeight.w800, Colors.white),
+                  style: _outfit(18, FontWeight.w800, AppColors.textPrimary),
                 ),
               ),
             ),
@@ -1551,7 +1551,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       Text(
                         match.user.name,
-                        style: _outfit(16, FontWeight.w700, Colors.white),
+                        style: _outfit(16, FontWeight.w700, AppColors.textPrimary),
                       ),
 
                     ],
@@ -1616,10 +1616,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               SizedBox(height: 16),
               TextField(
                 controller: inviteController,
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'e.g. abc123xyz',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: AppColors.textHint),
                   filled: true,
                   fillColor: AppColors.surface,
                   border: OutlineInputBorder(
@@ -1633,7 +1633,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           actions: [
             TextButton(
               onPressed: isDialogLoading ? null : () => Navigator.pop(ctx),
-              child: Text('Cancel', style: TextStyle(color: Colors.white70)),
+              child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -1713,7 +1713,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Communities', style: _outfit(24, FontWeight.w800, Colors.white)),
+                  Text('Communities', style: _outfit(24, FontWeight.w800, AppColors.textPrimary)),
                   SizedBox(height: 2),
                   Text(
                     'Popular chat rooms',
@@ -1780,7 +1780,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(left: 4),
               child: Text(
                 'Create New',
-                style: _outfit(15, FontWeight.w500, Colors.white),
+                style: _outfit(15, FontWeight.w500, AppColors.textPrimary),
                 maxLines: 1,
               ),
             ),
@@ -1863,7 +1863,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(left: 4),
               child: Text(
                 community.name,
-                style: _outfit(15, FontWeight.w500, Colors.white),
+                style: _outfit(15, FontWeight.w500, AppColors.textPrimary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1944,7 +1944,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       children: [
                         Icon(
                           navItems[i]['icon'] as IconData,
-                          color: selected ? Colors.white : AppColors.textHint,
+                          color: selected ? AppColors.textPrimary : AppColors.textHint,
                           size: 24,
                         ),
                         if (i == 2 && totalUnread > 0)
@@ -2108,8 +2108,8 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
                     value: _progress,
-                    backgroundColor: Colors.white24,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    backgroundColor: AppColors.border,
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary),
                     minHeight: 3,
                   ),
                 ),
@@ -2157,7 +2157,7 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.close, color: Colors.white),
+                      icon: Icon(Icons.close, color: AppColors.textPrimary),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],

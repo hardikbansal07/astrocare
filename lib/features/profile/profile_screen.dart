@@ -436,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   void _showSnackBar(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, style: GoogleFonts.outfit(color: Colors.white)),
+        content: Text(msg, style: GoogleFonts.outfit(color: AppColors.textPrimary)),
         backgroundColor: AppColors.surface,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1184,7 +1184,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: Colors.white.withAlpha(20),
+            color: AppColors.textPrimary.withAlpha(20),
           ),
           boxShadow: [
             BoxShadow(
@@ -1203,7 +1203,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 Text(
                   'Compatibility Score',
                   style: GoogleFonts.outfit(
-                    color: Colors.white.withAlpha(200),
+                    color: AppColors.textPrimary.withAlpha(200),
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.6,
@@ -1213,10 +1213,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(25),
+                    color: AppColors.textPrimary.withAlpha(25),
                     borderRadius: BorderRadius.circular(20),
                     border:
-                        Border.all(color: Colors.white.withAlpha(40)),
+                        Border.all(color: AppColors.textPrimary.withAlpha(40)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1263,7 +1263,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             Container(
               height: 6,
               decoration: BoxDecoration(
-                color: Colors.white.withAlpha(30),
+                color: AppColors.textPrimary.withAlpha(30),
                 borderRadius: BorderRadius.circular(3),
               ),
               child: FractionallySizedBox(
@@ -1275,7 +1275,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     borderRadius: BorderRadius.circular(3),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.white.withAlpha(120),
+                        color: AppColors.textPrimary.withAlpha(120),
                         blurRadius: 6,
                       ),
                     ],
@@ -1290,7 +1290,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               'You and ${_user.name.split(' ').first} are a cosmic match ✨',
               textAlign: TextAlign.center,
               style: GoogleFonts.outfit(
-                color: Colors.white.withAlpha(190),
+                color: AppColors.textPrimary.withAlpha(190),
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
               ),
@@ -1674,7 +1674,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       style: GoogleFonts.outfit(
                         color: _isFollowing
                             ? AppColors.textSecondary
-                            : Colors.white,
+                            : AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.2,
@@ -1812,7 +1812,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withAlpha(18)),
+        border: Border.all(color: AppColors.textPrimary.withAlpha(18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1822,7 +1822,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: Colors.white.withAlpha(25),
+              color: AppColors.textPrimary.withAlpha(25),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: AppColors.textPrimary, size: 16),
@@ -2039,7 +2039,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   child: Center(
-                    child: Icon(Icons.broken_image_outlined, color: Colors.white70),
+                    child: Icon(Icons.broken_image_outlined, color: AppColors.textSecondary),
                   ),
                 ),
               )
@@ -2275,7 +2275,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withAlpha(6)
+      ..color = AppColors.textPrimary.withAlpha(6)
       ..strokeWidth = 0.6;
 
     const spacing = 28.0;

@@ -470,7 +470,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: user.isFollowing ? AppColors.textSecondary : Colors.white,
+                              color: user.isFollowing ? AppColors.textSecondary : AppColors.textPrimary,
                             ),
                           ),
                         ),

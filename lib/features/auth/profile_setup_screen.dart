@@ -545,7 +545,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           : Center(
                               child: Icon(
                                 Icons.person_rounded,
-                                color: Colors.white.withOpacity(0.5),
+                                color: AppColors.textPrimary.withOpacity(0.5),
                                 size: 48,
                               ),
                             ))),
@@ -790,7 +790,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   interest,
                   style: GoogleFonts.outfit(
                     color: selected
-                        ? Colors.white
+                        ? AppColors.textPrimary
                         : AppColors.textSecondary,
                     fontSize: 13,
                     fontWeight: selected
@@ -967,7 +967,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               child: Text(
                 'Pada $padaNum',
                 style: GoogleFonts.outfit(
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected ? AppColors.textPrimary : AppColors.textSecondary,
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -1098,9 +1098,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
-                                  onPrimary: Colors.white,
+                                  onPrimary: AppColors.textPrimary,
                                   surface: AppColors.surface,
-                                  onSurface: Colors.white,
+                                  onSurface: AppColors.textPrimary,
                                 ),
                                 dialogBackgroundColor: AppColors.surface,
                               ),
@@ -1153,9 +1153,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
-                                  onPrimary: Colors.white,
+                                  onPrimary: AppColors.textPrimary,
                                   surface: AppColors.surface,
-                                  onSurface: Colors.white,
+                                  onSurface: AppColors.textPrimary,
                                 ),
                               ),
                               child: child!,

@@ -167,7 +167,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.roomName, style: _outfit(20, FontWeight.w800, Colors.white)),
+            Text(widget.roomName, style: _outfit(20, FontWeight.w800, AppColors.textPrimary)),
             Text('${_webRTC?.activeUsers.length ?? 0} listening', style: _outfit(13, FontWeight.w400, const Color(0xFF10B981))),
           ],
         ),
@@ -176,7 +176,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
           onPressed: () => Navigator.maybePop(context),
         ),
         actions: [
-          IconButton(icon: Icon(Icons.more_vert, color: Colors.white), onPressed: () {}),
+          IconButton(icon: Icon(Icons.more_vert, color: AppColors.textPrimary), onPressed: () {}),
         ],
       ),
       body: _isLoading 
@@ -285,7 +285,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                               children: [
                                 Icon(Icons.pan_tool, color: AppColors.textPrimary, size: 20),
                                 SizedBox(width: 8),
-                                Text('Leave', style: _outfit(16, FontWeight.w700, Colors.white)),
+                                Text('Leave', style: _outfit(16, FontWeight.w700, AppColors.textPrimary)),
                               ],
                             ),
                           ),
@@ -366,10 +366,10 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
               color: isActive ? AppColors.divider : const Color(0xFF374151).withOpacity(0.5),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: isActive ? Colors.white : AppColors.textSecondary, size: 26),
+            child: Icon(icon, color: isActive ? AppColors.textPrimary : AppColors.textSecondary, size: 26),
           ),
           SizedBox(height: 8),
-          Text(label, style: _outfit(12, FontWeight.w500, isActive ? Colors.white : AppColors.textSecondary)),
+          Text(label, style: _outfit(12, FontWeight.w500, isActive ? AppColors.textPrimary : AppColors.textSecondary)),
         ],
       ),
     );
@@ -408,7 +408,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
         SizedBox(height: 8),
         Text(
           name,
-          style: _outfit(14, FontWeight.w600, Colors.white),
+          style: _outfit(14, FontWeight.w600, AppColors.textPrimary),
         ),
       ],
     );

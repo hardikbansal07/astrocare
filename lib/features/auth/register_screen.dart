@@ -549,7 +549,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                    valueColor: AlwaysStoppedAnimation(AppColors.textPrimary),
                   ),
                 )
               : Row(
@@ -560,14 +560,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                       style: GoogleFonts.outfit(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: Colors.white,
                         letterSpacing: 0.3,
                       ),
                     ),
                     SizedBox(width: 8),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       size: 18,
                     ),
                   ],

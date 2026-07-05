@@ -325,7 +325,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               child: Text(
                 'Pada $padaNum',
                 style: GoogleFonts.outfit(
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected ? AppColors.textPrimary : AppColors.textSecondary,
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -494,9 +494,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
-                                  onPrimary: Colors.white,
+                                  onPrimary: AppColors.textPrimary,
                                   surface: AppColors.surface,
-                                  onSurface: Colors.white,
+                                  onSurface: AppColors.textPrimary,
                                 ),
                                 dialogBackgroundColor: AppColors.surface,
                               ),
@@ -549,9 +549,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.dark(
                                   primary: AppColors.accentPurple,
-                                  onPrimary: Colors.white,
+                                  onPrimary: AppColors.textPrimary,
                                   surface: AppColors.surface,
-                                  onSurface: Colors.white,
+                                  onSurface: AppColors.textPrimary,
                                 ),
                               ),
                               child: child!,
@@ -1138,18 +1138,18 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                       SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
-                                        style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white),
+                                        style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                                       ),
                                       SizedBox(height: 8),
                                       Text(
                                         'You and ${user.name} have liked each other.',
                                         textAlign: TextAlign.center,
-                                        style: GoogleFonts.outfit(fontSize: 16, color: Colors.white70),
+                                        style: GoogleFonts.outfit(fontSize: 16, color: AppColors.textSecondary),
                                       ),
                                       SizedBox(height: 24),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.white,
+                                          backgroundColor: AppColors.textPrimary,
                                           foregroundColor: const Color(0xFF7C3AED),
                                           minimumSize: const Size(double.infinity, 48),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1162,7 +1162,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                       ),
                                       TextButton(
                                         onPressed: () => Navigator.pop(ctx),
-                                        child: Text('Keep Swiping', style: GoogleFonts.outfit(color: Colors.white70)),
+                                        child: Text('Keep Swiping', style: GoogleFonts.outfit(color: AppColors.textSecondary)),
                                       ),
                                     ],
                                   ),
@@ -1390,7 +1390,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             child: Text(
               label,
               style: GoogleFonts.outfit(
-                color: isSelected ? Colors.white : AppColors.textSecondary,
+                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -1404,7 +1404,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   SnackBar _snackBar(String msg) => SnackBar(
         content: Text(
           msg,
-          style: GoogleFonts.outfit(color: Colors.white),
+          style: GoogleFonts.outfit(color: AppColors.textPrimary),
         ),
         backgroundColor: AppColors.surfaceLight,
         behavior: SnackBarBehavior.floating,
@@ -1729,7 +1729,7 @@ class _MatchCardState extends State<_MatchCard>
               child: Text(
                 widget.initials,
                 style: GoogleFonts.outfit(
-                  color: Colors.white.withOpacity(0.9),
+                  color: AppColors.textPrimary.withOpacity(0.9),
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 2,
@@ -2118,7 +2118,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                                 interest,
                                 style: GoogleFonts.outfit(
                                   color: selected
-                                      ? Colors.white
+                                      ? AppColors.textPrimary
                                       : AppColors.textSecondary,
                                   fontSize: 13,
                                   fontWeight: selected
@@ -2301,7 +2301,7 @@ class _PatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.06)
+      ..color = AppColors.textPrimary.withOpacity(0.06)
       ..style = PaintingStyle.fill;
 
     const spacing = 18.0;
