@@ -298,7 +298,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 3),
+                                      SizedBox(height: 3),
                                       Row(
                                         children: [
                                           Icon(
@@ -306,7 +306,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                             size: 11,
                                             color: AppColors.textSecondary.withOpacity(0.7),
                                           ),
-                                          const SizedBox(width: 3),
+                                          SizedBox(width: 3),
                                           Text(
                                             '${_formatMembers(community.memberCount)} members',
                                             style: GoogleFonts.outfit(

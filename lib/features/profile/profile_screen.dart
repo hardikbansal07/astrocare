@@ -20,11 +20,13 @@ class ProfileScreen extends StatefulWidget {
     this.user,
     this.compatibilityScore,
     this.isOwnProfile = false,
+    this.isTab = false,
   });
 
   final UserModel? user;
   final double? compatibilityScore;
   final bool isOwnProfile;
+  final bool isTab;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -123,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     // Scroll listener to detect SliverAppBar collapse
     _scrollController = ScrollController()
       ..addListener(() {
-        final collapsed = _scrollController.offset > 260;
+        final collapsed = _scrollController.offset > 160;
         if (collapsed != _appBarCollapsed) {
           setState(() => _appBarCollapsed = collapsed);
         }
@@ -244,6 +246,21 @@ class _ProfileScreenState extends State<ProfileScreen>
         setState(() {
           _user = freshUser;
           _isFollowing = freshUser.isFollowing;
+          _onUserLoaded();
+        });
+      }
+    });
+  }
+
+  void _loadOwnProfileData() {
+    setState(() => _loadingOwnProfile = true);
+    ApiService().fetchUserProfile().then((user) {
+      if (mounted) {
+        setState(() {
+          _loadingOwnProfile = false;
+          if (user != null) {
+            _user = user;
+          }
           _onUserLoaded();
         });
       }
@@ -621,17 +638,19 @@ class _ProfileScreenState extends State<ProfileScreen>
   // ──────────────────────────────────────────────────────────
   SliverAppBar _buildSliverAppBar() {
     return SliverAppBar(
-      expandedHeight: 320,
+      expandedHeight: 230,
       pinned: true,
       stretch: true,
       backgroundColor:
           _appBarCollapsed ? AppColors.background : Colors.transparent,
       elevation: 0,
       automaticallyImplyLeading: false,
-      leading: _buildAppBarIcon(
-        onTap: () => Navigator.maybePop(context),
-        icon: Icons.arrow_back_ios_new_rounded,
-      ),
+      leading: widget.isTab
+          ? null
+          : _buildAppBarIcon(
+              onTap: () => Navigator.maybePop(context),
+              icon: Icons.arrow_back_ios_new_rounded,
+            ),
       actions: [
         if (_isOwnProfileState)
           _buildAppBarIcon(
@@ -1106,19 +1125,19 @@ class _ProfileScreenState extends State<ProfileScreen>
             _buildStat(
               label: 'Followers',
               value: _formatNumber(_user.followers),
-              valueColor: const Color(0xFFFFFFFF),
+              valueColor: AppColors.textPrimary,
             ),
             _buildStatDivider(),
             _buildStat(
               label: 'Following',
               value: _formatNumber(_user.following),
-              valueColor: const Color(0xFFFFFFFF),
+              valueColor: AppColors.textPrimary,
             ),
             _buildStatDivider(),
             _buildStat(
               label: 'Posts',
               value: _user.posts.toString(),
-              valueColor: const Color(0xFFFFFFFF),
+              valueColor: AppColors.textPrimary,
             ),
             _buildStatDivider(),
             _buildStat(
@@ -1481,7 +1500,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               flex: 2,
               child: GestureDetector(
                 onTap: () {
-                  Navigator.pushNamed(context, '/profile-setup');
+                  Navigator.pushNamed(context, '/profile-setup').then((_) {
+                    _loadOwnProfileData();
+                  });
                 },
                 child: Container(
                   height: 52,

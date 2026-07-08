@@ -347,7 +347,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
     if (_selectedNakshatra == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        _snackBar('Please select your Nakshatra'),
+        _snackBar('Please calculate your Nakshatra from Birth Info first.'),
       );
       return;
     }
@@ -811,7 +811,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             SizedBox(height: 10),
             Center(
               child: Text(
-                'Enter your birth details or select your Moon Sign (Nakshatra) and Pada. This enables our Vedic compatibility engine to find matching souls for you.',
+                'Enter your birth details to automatically retrieve your Vedic Moon Star (Nakshatra) and Quarter (Pada) for compatibility matching.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.outfit(
                   color: AppColors.textSecondary,
@@ -821,6 +821,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ),
             SizedBox(height: 30),
+
+            // Gender Input
+            _buildSectionLabel('Gender'),
+            SizedBox(height: 8),
+            _buildGenderDropdown(),
+            SizedBox(height: 24),
 
             // Button to open calculator modal
             GestureDetector(
@@ -849,7 +855,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     Icon(Icons.calculate_rounded, color: AppColors.textPrimary, size: 20),
                     SizedBox(width: 10),
                     Text(
-                      'Calculate from Birth Info',
+                      _selectedNakshatra == null ? 'Calculate from Birth Info' : 'Recalculate Birth Info',
                       style: GoogleFonts.outfit(
                         color: AppColors.textPrimary,
                         fontSize: 15,
@@ -861,53 +867,99 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ),
 
-            SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(child: Divider(color: AppColors.border, thickness: 1)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'OR SELECT MANUALLY',
-                    style: GoogleFonts.outfit(
-                      color: AppColors.textSecondary.withOpacity(0.6),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
+            if (_selectedNakshatra != null) ...[
+              SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Color(0xFF7C3AED).withOpacity(0.15),
+                      Color(0xFFF59E0B).withOpacity(0.05),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Color(0xFF7C3AED).withOpacity(0.3),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0xFF7C3AED).withOpacity(0.05),
+                      blurRadius: 10,
+                      spreadRadius: 2,
                     ),
-                  ),
+                  ],
                 ),
-                Expanded(child: Divider(color: AppColors.border, thickness: 1)),
-              ],
-            ),
-            SizedBox(height: 24),
-
-            _buildSectionLabel('Gender'),
-            SizedBox(height: 8),
-            _buildGenderDropdown(),
-            SizedBox(height: 20),
-
-            _buildSectionLabel('Nakshatra (Moon Sign)'),
-            SizedBox(height: 8),
-            _buildNakshatraDropdown(),
-            SizedBox(height: 20),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildSectionLabel('Pada (Quarter)'),
-                Text(
-                  'Pada ${_selectedPada ?? 1}',
-                  style: GoogleFonts.outfit(
-                    color: AppColors.accentPurple,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.auto_awesome_rounded, color: AppColors.accentAmber, size: 18),
+                        SizedBox(width: 8),
+                        Text(
+                          'Calculated Celestial Profile',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.accentAmber,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Nakshatra:',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          '$_selectedNakshatra. ${_nakshatras[_selectedNakshatra! - 1]}',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Pada (Quarter):',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          'Pada $_selectedPada',
+                          style: GoogleFonts.outfit(
+                            color: AppColors.accentPurpleLight,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            SizedBox(height: 8),
-            _buildPadaSegmented(),
+              ),
+            ],
             SizedBox(height: 36),
 
             // Save & Discover matches button

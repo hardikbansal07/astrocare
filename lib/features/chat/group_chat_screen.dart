@@ -247,7 +247,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                 backgroundColor: AppColors.surface,
                 child: Icon(Icons.groups_rounded, color: AppColors.accentPurple, size: 20),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +256,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                       widget.groupName,
                       style: _outfit(16, FontWeight.w700, AppColors.textPrimary),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       '${_members.length} members • Tap to view',
                       style: _outfit(11, FontWeight.w400, AppColors.textSecondary),
@@ -389,7 +389,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               style: _outfit(14.5, FontWeight.w500, Colors.white),
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
             time,
             style: _outfit(10, FontWeight.w400, AppColors.textMuted),
@@ -413,7 +413,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               style: _outfit(11, FontWeight.w600, AppColors.textPrimary),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -421,7 +421,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                 msg.senderName,
                 style: _outfit(11.5, FontWeight.w600, AppColors.accentAmber),
               ),
-              const SizedBox(height: 3),
+              SizedBox(height: 3),
               Container(
                 constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.65),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -439,7 +439,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   style: _outfit(14.5, FontWeight.w500, AppColors.textPrimary),
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(
                 time,
                 style: _outfit(10, FontWeight.w400, AppColors.textMuted),
@@ -485,7 +485,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           GestureDetector(
             onTap: _sendMessage,
             child: AnimatedContainer(

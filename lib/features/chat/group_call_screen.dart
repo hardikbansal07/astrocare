@@ -169,7 +169,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   @override
   Widget build(BuildContext context) {
     if (_webrtcService == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
           child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.purple)),
@@ -198,7 +198,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                           widget.groupName,
                           style: _outfit(20, FontWeight.w800, Colors.white),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: 3),
                         Text(
                           _webrtcService!.connectionStatus,
                           style: _outfit(13, FontWeight.w500, AppColors.textSecondary),
@@ -251,7 +251,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       return Column(
         children: [
           Expanded(child: _buildLocalViewTile()),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Expanded(child: _buildRemoteViewTile(_remoteRenderers.keys.first, _remoteRenderers.values.first)),
         ],
       );
@@ -320,7 +320,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                       style: _outfit(28, FontWeight.w700, Colors.white),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Text(
                     'You',
                     style: _outfit(14, FontWeight.w600, Colors.white),
@@ -345,8 +345,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                     style: _outfit(11, FontWeight.w600, Colors.white),
                   ),
                   if (_webrtcService!.isMuted) ...[
-                    const SizedBox(width: 4),
-                    const Icon(Icons.mic_off_rounded, color: Colors.redAccent, size: 12),
+                    SizedBox(width: 4),
+                    Icon(Icons.mic_off_rounded, color: Colors.redAccent, size: 12),
                   ]
                 ],
               ),
@@ -393,7 +393,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                       style: _outfit(28, FontWeight.w700, Colors.white),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Text(
                     _getUserName(uid),
                     style: _outfit(14, FontWeight.w600, Colors.white),
@@ -424,7 +424,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Widget _buildControlsBar() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Color(0xFF0F0F14),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(30),

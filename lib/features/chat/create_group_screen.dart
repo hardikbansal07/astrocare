@@ -193,7 +193,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 15),
+                    SizedBox(height: 15),
                     // Group Name Input
                     Row(
                       children: [
@@ -202,7 +202,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                           backgroundColor: AppColors.surface,
                           child: Icon(Icons.groups_rounded, color: AppColors.textSecondary, size: 28),
                         ),
-                        const SizedBox(width: 16),
+                        SizedBox(width: 16),
                         Expanded(
                           child: TextField(
                             controller: _nameController,
@@ -224,12 +224,12 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 35),
+                    SizedBox(height: 35),
                     Text(
                       'Select Group Members',
                       style: _outfit(16, FontWeight.w700, AppColors.textPrimary),
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     // Search bar
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -249,7 +249,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                         onChanged: _onSearchChanged,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
                     if (_isLoading)
                       Center(
                         child: Padding(
@@ -312,7 +312,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                                       style: _outfit(16, FontWeight.w700, AppColors.textPrimary),
                                     ),
                                   ),
-                                  const SizedBox(width: 14),
+                                  SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +321,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                                           user.name,
                                           style: _outfit(15, FontWeight.w600, AppColors.textPrimary),
                                         ),
-                                        const SizedBox(height: 3),
+                                        SizedBox(height: 3),
                                         Text(
                                           user.handle,
                                           style: _outfit(12, FontWeight.w400, AppColors.textSecondary),
@@ -382,7 +382,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     child: Container(
                       alignment: Alignment.center,
                       child: _isCreating
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 24,
                               height: 24,
                               child: CircularProgressIndicator(

@@ -16,6 +16,8 @@ import 'notifications_screen.dart';
 import '../../main.dart';
 import '../chat/create_group_screen.dart';
 import '../chat/group_chat_screen.dart';
+import '../discover/discover_screen.dart';
+import '../profile/profile_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // LOCAL DATA MODELS
@@ -368,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           unreadCount: g.unreadCount,
           isGroup: true,
           isOnline: false,
-          participants: const [],
+          participants: [],
         );
       }).toList();
 
@@ -484,22 +486,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // BUILD
   // ══════════════════════════════════════════════════════════════════════════
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 10),
-            if (_selectedNavIndex == 2) ...[
+  Widget _buildBody() {
+    switch (_selectedNavIndex) {
+      case 1:
+        return const DiscoverScreen();
+      case 3:
+        return const ProfileScreen(isTab: true);
+      case 2:
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 10),
               _buildFilterTabs(),
               SizedBox(height: 26),
               _buildChatListSection(),
-            ] else ...[
+              SizedBox(height: 110),
+            ],
+          ),
+        );
+      case 0:
+      default:
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 10),
               _buildStoriesSection(),
               SizedBox(height: 30),
               _buildPeopleSection(),
@@ -507,11 +521,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _buildCommunitiesSection(),
               SizedBox(height: 30),
               _buildPostFeedSection(),
+              SizedBox(height: 110),
             ],
-            SizedBox(height: 110),
-          ],
-        ),
-      ),
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: (_selectedNavIndex == 1 || _selectedNavIndex == 3) ? null : _buildAppBar(),
+      body: _buildBody(),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -2026,15 +2048,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-              if (i == 1) {
-                Navigator.pushNamed(context, '/discover');
-              } else if (i == 3) {
-                Navigator.pushNamed(context, '/profile');
-              } else {
-                setState(() => _selectedNavIndex = i);
-                if (i == 2) {
-                  _loadChatRooms();
-                }
+              setState(() => _selectedNavIndex = i);
+              if (i == 2) {
+                _loadChatRooms();
               }
             },
             child: SizedBox(

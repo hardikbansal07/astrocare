@@ -833,7 +833,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Continue',
+              'Save Profile',
               style: GoogleFonts.outfit(
                 color: AppColors.textPrimary,
                 fontSize: 16,
