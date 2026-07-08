@@ -187,8 +187,11 @@ class BirthDetailsRequest(BaseModel):
     day: int
     hour: int
     minute: int
-    city: str
-    country_code: str = "IN"
+    city: Optional[str] = None
+    country_code: Optional[str] = "IN"
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    timezone: Optional[str] = None
 
 
 class BirthDetailsResponse(BaseModel):

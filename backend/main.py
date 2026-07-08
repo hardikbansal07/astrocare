@@ -1374,8 +1374,6 @@ def get_birth_details_astrology(data: schemas.BirthDetailsRequest):
                 "day": data.day,
                 "hour": data.hour,
                 "minute": data.minute,
-                "city": data.city,
-                "country_code": data.country_code
             }
         },
         "options": {
@@ -1383,6 +1381,14 @@ def get_birth_details_astrology(data: schemas.BirthDetailsRequest):
             "language": "en"
         }
     }
+    
+    if data.latitude is not None and data.longitude is not None and data.timezone is not None:
+        payload["subject"]["birth_data"]["latitude"] = data.latitude
+        payload["subject"]["birth_data"]["longitude"] = data.longitude
+        payload["subject"]["birth_data"]["timezone"] = data.timezone
+    else:
+        payload["subject"]["birth_data"]["city"] = data.city or "Delhi"
+        payload["subject"]["birth_data"]["country_code"] = data.country_code or "IN"
     
     try:
         req = urllib.request.Request(

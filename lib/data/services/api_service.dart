@@ -209,8 +209,11 @@ class ApiService extends ChangeNotifier {
     required int day,
     required int hour,
     required int minute,
-    required String city,
+    String? city,
     String countryCode = 'IN',
+    double? latitude,
+    double? longitude,
+    String? timezone,
   }) async {
     try {
       final response = await _dio.post(
@@ -222,8 +225,11 @@ class ApiService extends ChangeNotifier {
           'day': day,
           'hour': hour,
           'minute': minute,
-          'city': city,
+          if (city != null) 'city': city,
           'country_code': countryCode,
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+          if (timezone != null) 'timezone': timezone,
         },
       );
 
@@ -234,6 +240,27 @@ class ApiService extends ChangeNotifier {
       debugPrint('Get birth details failed: $e');
     }
     return null;
+  }
+
+  Future<List<dynamic>> searchCities(String query) async {
+    if (query.trim().isEmpty) return [];
+    try {
+      final response = await _dio.get(
+        'https://geocoding-api.open-meteo.com/v1/search',
+        queryParameters: {
+          'name': query,
+          'count': 5,
+          'language': 'en',
+          'format': 'json',
+        },
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        return response.data['results'] as List<dynamic>? ?? [];
+      }
+    } catch (e) {
+      debugPrint('Search cities failed: $e');
+    }
+    return [];
   }
 
   // ----------------- Matching -----------------

@@ -381,7 +381,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     DateTime? selectedDate;
     TimeOfDay? selectedTime;
     final cityController = TextEditingController();
-    final countryController = TextEditingController(text: 'IN');
+    List<dynamic> suggestions = [];
+    Map<String, dynamic>? selectedCityData;
     bool isLoading = false;
     String? errorMessage;
 
@@ -601,13 +602,25 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ),
                       child: TextField(
                         controller: cityController,
+                        onChanged: (val) async {
+                          if (val.trim().length > 2) {
+                            final results = await ApiService().searchCities(val);
+                            setModalState(() {
+                              suggestions = results;
+                            });
+                          } else {
+                            setModalState(() {
+                              suggestions = [];
+                            });
+                          }
+                        },
                         style: GoogleFonts.outfit(
                           color: AppColors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'e.g. Delhi',
+                          hintText: 'Search city (e.g. Delhi)',
                           hintStyle: GoogleFonts.outfit(
                             color: AppColors.textSecondary.withOpacity(0.5),
                             fontSize: 14,
@@ -618,32 +631,56 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         ),
                       ),
                     ),
-                    SizedBox(height: 20),
-
-                    _buildSectionLabel('Country Code'),
-                    SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.inputBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border, width: 1),
-                      ),
-                      child: TextField(
-                        controller: countryController,
-                        style: GoogleFonts.outfit(
-                          color: AppColors.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                    if (suggestions.isNotEmpty) ...[
+                      SizedBox(height: 8),
+                      Container(
+                        constraints: const BoxConstraints(maxHeight: 180),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border, width: 1),
                         ),
-                        decoration: InputDecoration(
-                          hintText: 'e.g. IN',
-                          hintStyle: GoogleFonts.outfit(
-                            color: AppColors.textSecondary.withOpacity(0.5),
-                            fontSize: 14,
-                          ),
-                          prefixIcon: Icon(Icons.flag_rounded, color: AppColors.textSecondary, size: 20),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: suggestions.length,
+                          itemBuilder: (context, index) {
+                            final item = suggestions[index];
+                            final cityName = item['name'] ?? '';
+                            final admin1 = item['admin1'] ?? '';
+                            final country = item['country'] ?? '';
+                            final displayText = '$cityName${admin1.isNotEmpty ? ", $admin1" : ""}, $country';
+                            return ListTile(
+                              dense: true,
+                              title: Text(
+                                displayText,
+                                style: GoogleFonts.outfit(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              onTap: () {
+                                setModalState(() {
+                                  cityController.text = displayText;
+                                  selectedCityData = item;
+                                  suggestions = [];
+                                });
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Text(
+                        'Please select your city from the suggestion list for correct coordinates.',
+                        style: GoogleFonts.outfit(
+                          color: AppColors.accentAmber.withOpacity(0.8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -671,6 +708,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   ? currentUser.name
                                   : 'User';
 
+                              if (selectedCityData == null) {
+                                setModalState(() {
+                                  errorMessage = 'Please search and select a city from the list.';
+                                  isLoading = false;
+                                });
+                                return;
+                              }
+
                               final result = await ApiService().getBirthDetails(
                                 name: name,
                                 year: selectedDate!.year,
@@ -678,8 +723,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 day: selectedDate!.day,
                                 hour: selectedTime!.hour,
                                 minute: selectedTime!.minute,
-                                city: cityController.text.trim(),
-                                countryCode: countryController.text.trim().toUpperCase(),
+                                city: selectedCityData!['name'],
+                                countryCode: selectedCityData!['country_code'] ?? 'IN',
+                                latitude: (selectedCityData!['latitude'] as num?)?.toDouble(),
+                                longitude: (selectedCityData!['longitude'] as num?)?.toDouble(),
+                                timezone: selectedCityData!['timezone'] ?? 'Asia/Kolkata',
                               );
 
                               if (result != null &&
