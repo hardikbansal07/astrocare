@@ -440,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final reels = await ApiService().fetchReels();
       if (mounted) {
         setState(() {
-          _reels = reels;
+          _reels = reels.where((r) => !r.id.startsWith('r') && !r.videoUrl.contains('mixkit.co')).toList();
         });
       }
     } catch (e) {
@@ -988,12 +988,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.photo_library_outlined, size: 48, color: AppColors.textSecondary),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Text(
                 'No posts yet',
                 style: _outfit(16, FontWeight.bold, AppColors.textPrimary),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                 'Be the first one to share a post! ✨',
                 style: _outfit(13, FontWeight.normal, AppColors.textSecondary),
@@ -1036,9 +1036,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       timeAgo = '${diff.inMinutes} minutes ago';
     }
 
-    final creatorName = post.creator?['display_name'] ?? post.creator?['username'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.displayName : 'AstroCare User');
-    final creatorHandle = '@${post.creator?['username'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.username : 'user')}';
-    final creatorAvatar = post.creator?['avatar_url'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.avatarUrl : '');
+    final creatorName = post.creator?['display_name'] ?? post.creator?['name'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.name : 'AstroCare User');
+    String handleStr = post.creator?['username'] ?? post.creator?['handle'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.handle : 'user');
+    final creatorHandle = handleStr.startsWith('@') ? handleStr : '@$handleStr';
+    final creatorAvatar = post.creator?['avatar_url'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.avatarUrl : '') ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -1060,7 +1061,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ? Icon(Icons.person_rounded, color: AppColors.textSecondary, size: 18)
                       : null,
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1153,18 +1154,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${post.likesCount} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 if (post.mediaUrls.isNotEmpty && post.content != null && post.content!.isNotEmpty) ...[
                   RichText(
                     text: TextSpan(
                       style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
                       children: [
-                        TextSpan(text: '$creatorHandle ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        TextSpan(text: '$creatorHandle ', style: TextStyle(fontWeight: FontWeight.bold)),
                         TextSpan(text: post.content!),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                 ],
                 if (post.commentsCount > 0)
                   Text('View all ${post.commentsCount} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),

@@ -334,6 +334,21 @@ class CommunityModel {
         isPrivate: json['is_private'] ?? false,
         inviteCode: json['invite_code'],
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'description': description,
+        'avatar_url': iconUrl,
+        'category': category,
+        'member_count': memberCount,
+        'postCount': postCount,
+        'is_joined': isJoined,
+        'color': color,
+        'owner_id': ownerId,
+        'is_private': isPrivate,
+        'invite_code': inviteCode,
+      };
 }
 
 // ─────────────────────────────────────────────

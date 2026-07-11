@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
+import '../communities/community_detail_screen.dart';
 
 // ─────────────────────────────────────────────────────────────
 //  Profile Screen
@@ -57,6 +58,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   int _selectedTab = 0; // 0: All, 1: Posts, 2: Reels
   List<ReelModel> _userReels = [];
   bool _loadingReels = false;
+  List<CommunityModel> _userCommunities = [];
+  bool _loadingCommunities = false;
+  List<StoryModel> _userStories = [];
+  bool _loadingStories = false;
 
   // ── Fixed mock interests / post colours ───────────────────
   static const List<String> _interests = [
@@ -81,32 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     [Color(0xFFEF4444), Color(0xFF7F1D1D)],
   ];
 
-  static const List<Map<String, dynamic>> _communities = [
-    {
-      'name': 'Design Hub',
-      'members': '12.4K',
-      'colors': [Color(0xFF7C3AED), Color(0xFF4C1D95)],
-      'icon': Icons.palette_outlined,
-    },
-    {
-      'name': 'Art Studio',
-      'members': '8.7K',
-      'colors': [Color(0xFFEF4444), Color(0xFF7F1D1D)],
-      'icon': Icons.brush_outlined,
-    },
-    {
-      'name': 'Wanderlust',
-      'members': '31K',
-      'colors': [Color(0xFF06B6D4), Color(0xFF164E63)],
-      'icon': Icons.flight_outlined,
-    },
-    {
-      'name': 'Music Lounge',
-      'members': '6.3K',
-      'colors': [Color(0xFFF59E0B), Color(0xFF78350F)],
-      'icon': Icons.music_note_outlined,
-    },
-  ];
+
 
   // ── Lifecycle ──────────────────────────────────────────────
   @override
@@ -293,6 +273,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     setState(() {
       _loadingPosts = true;
       _loadingReels = true;
+      _loadingCommunities = true;
+      _loadingStories = true;
     });
 
     ApiService().fetchUserPosts(_user.id).then((list) {
@@ -311,13 +293,39 @@ class _ProfileScreenState extends State<ProfileScreen>
     ApiService().fetchReels(userId: _user.id).then((list) {
       if (mounted) {
         setState(() {
-          _userReels = list;
+          _userReels = list.where((r) => !r.id.startsWith('r') && !r.videoUrl.contains('mixkit.co')).toList();
           _loadingReels = false;
         });
       }
     }).catchError((e) {
       if (mounted) {
         setState(() => _loadingReels = false);
+      }
+    });
+
+    ApiService().fetchCommunities().then((list) {
+      if (mounted) {
+        setState(() {
+          _userCommunities = list.where((c) => c.isJoined || c.ownerId == ApiService().currentUser?.id).toList();
+          _loadingCommunities = false;
+        });
+      }
+    }).catchError((e) {
+      if (mounted) {
+        setState(() => _loadingCommunities = false);
+      }
+    });
+
+    ApiService().fetchActiveStories().then((list) {
+      if (mounted) {
+        setState(() {
+          _userStories = list.where((s) => s.userId == _user.id).toList();
+          _loadingStories = false;
+        });
+      }
+    }).catchError((e) {
+      if (mounted) {
+        setState(() => _loadingStories = false);
       }
     });
   }
@@ -1836,6 +1844,15 @@ class _ProfileScreenState extends State<ProfileScreen>
   //  ⑧ COMMUNITIES SECTION
   // ──────────────────────────────────────────────────────────
   Widget _buildCommunitiesSection() {
+    if (_loadingCommunities) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: CircularProgressIndicator(color: const Color(0xFF7C3AED), strokeWidth: 2),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1843,27 +1860,19 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: _buildSectionHeading('Communities'),
         ),
-        SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.65,
-            ),
-            itemCount: _communities.length,
-            itemBuilder: (context, i) {
-              final c = _communities[i];
-              return _buildCommunityCard(
-                name: c['name'] as String,
-                members: c['members'] as String,
-                colors: c['colors'] as List<Color>,
-                icon: c['icon'] as IconData,
-              );
+        SizedBox(height: 16),
+        SizedBox(
+          height: 100,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: _userCommunities.length + (_isOwnProfileState ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (_isOwnProfileState && index == 0) {
+                return _buildNewCommunityButton();
+              }
+              final c = _userCommunities[_isOwnProfileState ? index - 1 : index];
+              return _buildCommunityHighlightItem(c);
             },
           ),
         ),
@@ -1871,69 +1880,86 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildCommunityCard({
-    required String name,
-    required String members,
-    required List<Color> colors,
-    required IconData icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colors[0].withAlpha(180),
-            colors[1].withAlpha(200),
+  Widget _buildNewCommunityButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.pushNamed(context, '/communities');
+        },
+        child: Column(
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
+                color: AppColors.surface,
+              ),
+              child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
+            ),
+            SizedBox(height: 6),
+            Text('Join', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
           ],
         ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.textPrimary.withAlpha(18)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.textPrimary.withAlpha(25),
-              borderRadius: BorderRadius.circular(8),
+    );
+  }
+
+  Widget _buildCommunityHighlightItem(CommunityModel c) {
+    final colors = [
+      const Color(0xFF7C3AED),
+      const Color(0xFF3B82F6),
+      const Color(0xFFEF4444),
+      const Color(0xFFF59E0B),
+      const Color(0xFF22C55E),
+      const Color(0xFF06B6D4),
+    ];
+    final hash = c.name.hashCode.abs();
+    final itemColors = [colors[hash % colors.length], colors[(hash + 1) % colors.length]];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CommunityDetailScreen(communityData: c.toJson()),
             ),
-            child: Icon(icon, color: AppColors.textPrimary, size: 16),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: GoogleFonts.outfit(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+          );
+        },
+        child: Column(
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: itemColors,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
-              SizedBox(height: 2),
-              Row(
-                children: [
-                  Icon(Icons.people_outline_rounded,
-                      color: Colors.white60, size: 11),
-                  SizedBox(width: 3),
-                  Text(
-                    '$members members',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white60,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
+              child: Center(
+                child: Icon(Icons.groups_outlined, color: Colors.white, size: 26),
               ),
-            ],
-          ),
-        ],
+            ),
+            SizedBox(height: 6),
+            SizedBox(
+              width: 76,
+              child: Text(
+                c.name,
+                style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1945,14 +1971,139 @@ class _ProfileScreenState extends State<ProfileScreen>
   //  STORIES SECTION
   // ──────────────────────────────────────────────────────────────────────────
 
+  void _showAddStoryDialog() {
+    final textController = TextEditingController();
+    Uint8List? selectedImageBytes;
+    String? base64Str;
+
+    Future<void> pickImage(ImageSource source, StateSetter setDialogState) async {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(source: source, imageQuality: 70, maxWidth: 800);
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final ext = file.path.split('.').last.toLowerCase();
+        final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+        final encoded = base64Encode(bytes);
+        setDialogState(() {
+          selectedImageBytes = bytes;
+          base64Str = '[IMAGE] data:$mime;base64,$encoded';
+        });
+      }
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.surface,
+              title: Text(
+                'Create a Story',
+                style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (selectedImageBytes != null)
+                      Container(
+                        height: 150,
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.memory(selectedImageBytes!, fit: BoxFit.cover),
+                        ),
+                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () => pickImage(ImageSource.gallery, setDialogState),
+                          icon: Icon(Icons.photo_library, color: AppColors.textPrimary, size: 18),
+                          label: Text('Gallery', style: TextStyle(color: AppColors.textPrimary)),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => pickImage(ImageSource.camera, setDialogState),
+                          icon: Icon(Icons.camera_alt, color: AppColors.textPrimary, size: 18),
+                          label: Text('Camera', style: TextStyle(color: AppColors.textPrimary)),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16),
+                    TextField(
+                      controller: textController,
+                      maxLines: 3,
+                      style: TextStyle(color: AppColors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: "What's on your mind?",
+                        hintStyle: TextStyle(color: AppColors.textMuted),
+                        filled: true,
+                        fillColor: AppColors.surfaceLight,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () async {
+                    final content = textController.text.trim();
+                    if (content.isNotEmpty || base64Str != null) {
+                      Navigator.pop(context);
+                      final story = await ApiService().uploadStory(
+                        content.isEmpty ? "My new story! 📸" : content,
+                        mediaUrl: base64Str ?? '',
+                      );
+                      if (story != null) {
+                        _loadPosts(); // Refresh profile content (reloads posts, reels, communities, stories)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Story posted successfully!', style: GoogleFonts.outfit()),
+                            backgroundColor: const Color(0xFF059669),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  child: Text('Post', style: TextStyle(color: AppColors.textPrimary)),
+                ),
+              ],
+            );
+          }
+        );
+      },
+    );
+  }
+
   Widget _buildUserStoriesSection() {
-    // Generate some mock stories for the user profile
-    final stories = [
-      {'title': 'Trip ✈️', 'image': 'https://picsum.photos/seed/highlight1/200/200'},
-      {'title': 'Coffee ☕️', 'image': 'https://picsum.photos/seed/highlight2/200/200'},
-      {'title': 'Work 💻', 'image': 'https://picsum.photos/seed/highlight3/200/200'},
-      {'title': 'Food 🍔', 'image': 'https://picsum.photos/seed/highlight4/200/200'},
-    ];
+    if (_loadingStories) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: CircularProgressIndicator(color: const Color(0xFF7C3AED), strokeWidth: 2),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1967,12 +2118,12 @@ class _ProfileScreenState extends State<ProfileScreen>
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: stories.length + 1, // +1 for "New" button
+            itemCount: _userStories.length + (_isOwnProfileState ? 1 : 0),
             itemBuilder: (context, index) {
-              if (index == 0) {
+              if (_isOwnProfileState && index == 0) {
                 return _buildNewStoryButton();
               }
-              final story = stories[index - 1];
+              final story = _userStories[_isOwnProfileState ? index - 1 : index];
               return _buildStoryItem(story);
             },
           ),
@@ -1984,26 +2135,31 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildNewStoryButton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
-              color: AppColors.surface,
+      child: GestureDetector(
+        onTap: _showAddStoryDialog,
+        child: Column(
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.textSecondary, width: 1.5, style: BorderStyle.solid),
+                color: AppColors.surface,
+              ),
+              child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
             ),
-            child: Icon(Icons.add, color: AppColors.textPrimary, size: 28),
-          ),
-          SizedBox(height: 6),
-          Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
-        ],
+            SizedBox(height: 6),
+            Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildStoryItem(Map<String, String> story) {
+  Widget _buildStoryItem(StoryModel story) {
+    final hasImage = story.mediaUrl != null && story.mediaUrl!.startsWith('http');
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
@@ -2014,16 +2170,47 @@ class _ProfileScreenState extends State<ProfileScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.border, width: 1.5),
+              color: AppColors.surfaceLight,
             ),
             child: ClipOval(
-              child: Image.network(
-                story['image']!,
-                fit: BoxFit.cover,
-              ),
+              child: hasImage
+                  ? Image.network(
+                      story.mediaUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: Icon(Icons.broken_image, color: AppColors.textSecondary, size: 20),
+                      ),
+                    )
+                  : Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      alignment: Alignment.center,
+                      child: Text(
+                        story.content.length > 8 ? '${story.content.substring(0, 7)}..' : story.content,
+                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                      ),
+                    ),
             ),
           ),
           SizedBox(height: 6),
-          Text(story['title']!, style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
+          SizedBox(
+            width: 76,
+            child: Text(
+              story.content.length > 10 ? '${story.content.substring(0, 9)}..' : story.content,
+              style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

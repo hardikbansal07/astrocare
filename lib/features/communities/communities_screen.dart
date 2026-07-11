@@ -48,10 +48,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   Future<void> _toggleJoinCommunity(CommunityModel community) async {
-    final commIdInt = int.tryParse(community.id);
-    if (commIdInt == null) return;
-
-    final success = await ApiService().joinCommunity(commIdInt);
+    final success = await ApiService().joinCommunity(community.id);
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -131,6 +128,12 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              actions: [
+                IconButton(
+                  icon: Icon(Icons.add_circle_outline_rounded, color: AppColors.textPrimary, size: 26),
+                  onPressed: _showCreateOrJoinDialog,
+                ),
+              ],
             ),
 
             // â”€â”€ Search input field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -373,6 +376,191 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showCreateOrJoinDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.group_add_rounded, color: AppColors.textPrimary),
+              title: Text('Create a Community', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+              subtitle: Text('Start a new public or private group', style: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 11)),
+              onTap: () {
+                Navigator.pop(context);
+                _showCreateCommunityForm();
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.vpn_key_rounded, color: AppColors.textPrimary),
+              title: Text('Join with Invite Code', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+              subtitle: Text('Enter 8-digit code to join a private group', style: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 11)),
+              onTap: () {
+                Navigator.pop(context);
+                _showJoinPrivateForm();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCreateCommunityForm() {
+    final nameCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    bool isPrivate = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text('Create Community', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  style: TextStyle(color: AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Community Name',
+                    labelStyle: TextStyle(color: AppColors.textSecondary),
+                    hintText: 'e.g. Astro Lovers',
+                    hintStyle: TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+                SizedBox(height: 12),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 2,
+                  style: TextStyle(color: AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Description',
+                    labelStyle: TextStyle(color: AppColors.textSecondary),
+                    hintText: 'What is this community about?',
+                    hintStyle: TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+                SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Private Group', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+                    Switch(
+                      value: isPrivate,
+                      activeColor: const Color(0xFF7C3AED),
+                      onChanged: (val) {
+                        setDialogState(() {
+                          isPrivate = val;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF7C3AED)),
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final desc = descCtrl.text.trim();
+                if (name.isNotEmpty) {
+                  Navigator.pop(context);
+                  final success = await ApiService().createCommunity(name, desc, isPrivate: isPrivate);
+                  if (success) {
+                    _loadCommunities();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Community "$name" created successfully!', style: GoogleFonts.outfit()),
+                        backgroundColor: AppColors.onlineGreen,
+                      ),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to create community', style: GoogleFonts.outfit()),
+                        backgroundColor: AppColors.accentRed,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: Text('Create', style: TextStyle(color: AppColors.textPrimary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showJoinPrivateForm() {
+    final codeCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text('Join Private Group', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: codeCtrl,
+          style: TextStyle(color: AppColors.textPrimary),
+          decoration: InputDecoration(
+            labelText: 'Invite Code',
+            labelStyle: TextStyle(color: AppColors.textSecondary),
+            hintText: 'Enter 8-digit invite code',
+            hintStyle: TextStyle(color: AppColors.textMuted),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF7C3AED)),
+            onPressed: () async {
+              final code = codeCtrl.text.trim();
+              if (code.isNotEmpty) {
+                Navigator.pop(context);
+                final community = await ApiService().joinPrivateCommunity(code);
+                if (community != null) {
+                  _loadCommunities();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Successfully joined private group "${community.name}"!', style: GoogleFonts.outfit()),
+                      backgroundColor: AppColors.onlineGreen,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to join. Please check your invite code.', style: GoogleFonts.outfit()),
+                      backgroundColor: AppColors.accentRed,
+                    ),
+                  );
+                }
+              }
+            },
+            child: Text('Join', style: TextStyle(color: AppColors.textPrimary)),
+          ),
+        ],
       ),
     );
   }

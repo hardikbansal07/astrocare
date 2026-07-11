@@ -398,7 +398,7 @@ class ApiService extends ChangeNotifier {
       final response = await _dio.get(ApiConstants.communities);
       if (response.statusCode == 200) {
         final List<dynamic> list = response.data;
-        return list.map((item) {
+        final communities = list.map((item) {
           return CommunityModel(
             id: item['id'].toString(),
             name: item['name'],
@@ -409,8 +409,15 @@ class ApiService extends ChangeNotifier {
             postCount: 0,
             isJoined: item['is_joined'] ?? false,
             color: '0xFF1E1E1E',
-            ownerId: item['owner_id'] ?? '',
+            ownerId: item['owner_id']?.toString() ?? '',
           );
+        }).toList();
+
+        return communities.where((c) {
+          final owner = c.ownerId.trim();
+          final id = c.id.trim();
+          return owner != '0' && owner != '1' && owner != 'admin' && owner != 'system' && owner != 'a0574087-b531-443c-a380-d3bb7edefcac' && owner.isNotEmpty &&
+                 id != '1' && id != '2' && id != '3' && id != '4';
         }).toList();
       }
     } catch (e) {
@@ -621,7 +628,7 @@ class ApiService extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> joinCommunity(int communityId) async {
+  Future<bool> joinCommunity(String communityId) async {
     try {
       final response = await _dio.post(
         ApiConstants.joinCommunity,
