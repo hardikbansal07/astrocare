@@ -17,6 +17,8 @@ import 'features/communities/communities_screen.dart';
 import 'features/communities/create_community_screen.dart';
 import 'features/home/search_screen.dart';
 import 'features/home/reels_viewer_screen.dart';
+import 'features/home/upload_reel_screen.dart';
+import 'features/home/create_post_screen.dart';
 import 'data/models/models.dart';
 
 import 'data/services/api_service.dart';
@@ -85,6 +87,8 @@ class AstroCareApp extends StatelessWidget {
             initialIndex: args['initialIndex'] as int,
           );
         },
+        '/upload-reel': (context) => const UploadReelScreen(),
+        '/create-post': (context) => const CreatePostScreen(),
       },
     );
   }

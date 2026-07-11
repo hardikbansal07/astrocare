@@ -225,3 +225,25 @@ class Story(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     expires_at = Column(DateTime(timezone=True), nullable=True)
 
+
+class Reel(Base):
+    __tablename__ = "reels"
+
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id = Column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    video_url = Column(Text, nullable=False)
+    thumbnail_url = Column(Text, nullable=True)
+    caption = Column(Text, default="")
+    likes_count = Column(Integer, default=0)
+    views_count = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReelLike(Base):
+    __tablename__ = "reel_likes"
+
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    reel_id = Column(Uuid, ForeignKey("reels.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+

@@ -1,0 +1,375 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/services/api_service.dart';
+
+class UploadReelScreen extends StatefulWidget {
+  const UploadReelScreen({super.key});
+
+  @override
+  State<UploadReelScreen> createState() => _UploadReelScreenState();
+}
+
+class _UploadReelScreenState extends State<UploadReelScreen> {
+  File? _videoFile;
+  VideoPlayerController? _videoController;
+  final TextEditingController _captionController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  
+  bool _isUploading = false;
+  double _uploadProgress = 0.0;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    _captionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickVideo(ImageSource source) async {
+    try {
+      final XFile? file = await _picker.pickVideo(
+        source: source,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (file != null) {
+        final pickedFile = File(file.path);
+        
+        // Initialize video player preview
+        final controller = VideoPlayerController.file(pickedFile);
+        await controller.initialize();
+        
+        setState(() {
+          _videoFile = pickedFile;
+          _videoController?.dispose();
+          _videoController = controller;
+          _errorMessage = null;
+        });
+        
+        controller.setLooping(true);
+        controller.play();
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Failed to pick or initialize video: $e';
+      });
+    }
+  }
+
+  Future<void> _uploadReel() async {
+    if (_videoFile == null || _isUploading) return;
+
+    setState(() {
+      _isUploading = true;
+      _uploadProgress = 0.0;
+      _errorMessage = null;
+    });
+
+    try {
+      final caption = _captionController.text.trim();
+      final result = await ApiService().uploadReel(
+        _videoFile!,
+        caption,
+        onProgress: (sent, total) {
+          if (total > 0) {
+            setState(() {
+              _uploadProgress = sent / total;
+            });
+          }
+        },
+      );
+
+      if (result != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Reel uploaded successfully! ðŸŽ¬âœ¨',
+                style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+              backgroundColor: AppColors.onlineGreen,
+            ),
+          );
+          Navigator.pop(context, true);
+        }
+      } else {
+        setState(() {
+          _isUploading = false;
+          _errorMessage = 'Upload failed. Please try again.';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _isUploading = false;
+        _errorMessage = 'Error: $e';
+      });
+    }
+  }
+
+  TextStyle _outfit(double size, FontWeight weight, Color color) {
+    return GoogleFonts.outfit(fontSize: size, fontWeight: weight, color: color);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Create Reel',
+          style: _outfit(20, FontWeight.w800, AppColors.textPrimary),
+        ),
+        actions: [
+          if (_videoFile != null && !_isUploading)
+            TextButton(
+              onPressed: _uploadReel,
+              child: Text(
+                'Share',
+                style: _outfit(16, FontWeight.w700, const Color(0xFF7C3AED)),
+              ),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Error banner
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentRed.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.accentRed.withOpacity(0.3)),
+                  ),
+                  child: Text(
+                    _errorMessage!,
+                    style: _outfit(14, FontWeight.w500, AppColors.accentRed),
+                  ),
+                ),
+                SizedBox(height: 20),
+              ],
+
+              // Video preview or picker box
+              AspectRatio(
+                aspectRatio: 9 / 16,
+                child: Container(
+                  height: 380,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border, width: 1.5),
+                  ),
+                  clipBehavior: Clip.hardEdge,
+                  child: _videoController != null && _videoController!.value.isInitialized
+                      ? Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                if (_videoController!.value.isPlaying) {
+                                  _videoController!.pause();
+                                } else {
+                                  _videoController!.play();
+                                }
+                                setState(() {});
+                              },
+                              child: VideoPlayer(_videoController!),
+                            ),
+                            if (!_videoController!.value.isPlaying)
+                              IgnorePointer(
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black38,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 40,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            if (!_isUploading)
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _videoFile = null;
+                                      _videoController?.dispose();
+                                      _videoController = null;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.video_library_rounded,
+                              size: 48,
+                              color: AppColors.textSecondary.withOpacity(0.5),
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              'Select a short video to share',
+                              style: _outfit(14, FontWeight.w500, AppColors.textSecondary),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 24),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: AppColors.border),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                  onPressed: () => _pickVideo(ImageSource.gallery),
+                                  icon: Icon(Icons.photo_library_rounded, color: AppColors.textPrimary, size: 18),
+                                  label: Text(
+                                    'Gallery',
+                                    style: _outfit(14, FontWeight.w600, AppColors.textPrimary),
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: AppColors.border),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                  onPressed: () => _pickVideo(ImageSource.camera),
+                                  icon: Icon(Icons.videocam_rounded, color: AppColors.textPrimary, size: 18),
+                                  label: Text(
+                                    'Camera',
+                                    style: _outfit(14, FontWeight.w600, AppColors.textPrimary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+
+              SizedBox(height: 24),
+
+              // Caption input box
+              Text(
+                'Caption',
+                style: _outfit(14, FontWeight.w700, AppColors.textSecondary),
+              ),
+              SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border, width: 1.5),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: TextField(
+                  controller: _captionController,
+                  maxLines: 3,
+                  style: _outfit(14, FontWeight.w500, AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Write a caption, add tags (#vibes, #life)...',
+                    hintStyle: _outfit(14, FontWeight.w400, AppColors.textMuted),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 32),
+
+              // Upload status / Button
+              if (_isUploading)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LinearProgressIndicator(
+                      value: _uploadProgress,
+                      backgroundColor: AppColors.surfaceLight,
+                      color: const Color(0xFF7C3AED),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        'Uploading Reel... ${(_uploadProgress * 100).toInt()}%',
+                        style: _outfit(13, FontWeight.w600, AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                )
+              else if (_videoFile != null)
+                GestureDetector(
+                  onTap: _uploadReel,
+                  child: Container(
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF7C3AED).withOpacity(0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        'UPLOAD REEL ðŸŽ¬',
+                        style: _outfit(15, FontWeight.w700, AppColors.textPrimary),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

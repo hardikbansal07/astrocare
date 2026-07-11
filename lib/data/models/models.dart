@@ -763,6 +763,7 @@ class PostModel {
   final int sharesCount;
   final DateTime createdAt;
   final List<String> mediaUrls;
+  final Map<String, dynamic>? creator;
 
   const PostModel({
     required this.id,
@@ -775,6 +776,7 @@ class PostModel {
     required this.sharesCount,
     required this.createdAt,
     required this.mediaUrls,
+    this.creator,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) => PostModel(
@@ -790,6 +792,7 @@ class PostModel {
         mediaUrls: json['media_urls'] != null
             ? List<String>.from(json['media_urls'])
             : [],
+        creator: json['user'] as Map<String, dynamic>?,
       );
 }
 

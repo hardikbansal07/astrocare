@@ -4,7 +4,8 @@ import uuid
 import urllib.request
 import urllib.error
 import ssl
-from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, UploadFile, File, Form, Request
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -65,6 +66,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Mount static upload folder for reels
+os.makedirs("data/uploads/reels", exist_ok=True)
+app.mount("/api/v1/uploads", StaticFiles(directory="data/uploads"), name="uploads")
 
 # ----------------- Database Seeding -----------------
 @app.on_event("startup")
@@ -1106,6 +1111,28 @@ def upload_avatar(token: str, data: dict, db: Session = Depends(get_db)):
         db.commit()
     return {"avatar_url": avatar_url, "status": "updated"}
 
+@app.post("/api/v1/upload/file")
+async def upload_file(
+    request: Request,
+    file: UploadFile = File(...),
+    token: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    current_user = get_current_user(token, db)
+    
+    os.makedirs("data/uploads/files", exist_ok=True)
+    file_ext = os.path.splitext(file.filename)[1] or ".jpg"
+    filename = f"{uuid.uuid4()}{file_ext}"
+    filepath = os.path.join("data", "uploads", "files", filename)
+    
+    with open(filepath, "wb") as buffer:
+        buffer.write(await file.read())
+        
+    base_url = f"{request.url.scheme}://{request.url.netloc}"
+    file_url = f"{base_url}/api/v1/uploads/files/{filename}"
+    
+    return {"url": file_url, "filename": filename, "status": "uploaded"}
+
 # ----------------- 6. MATCHMAKING MODULE -----------------
 @app.get("/api/v1/match/find")
 def find_matches(token: str, match_type: str = "life_partner", db: Session = Depends(get_db)):
@@ -1191,108 +1218,166 @@ def get_compatibility(token: str, other_user_id: uuid.UUID, match_type: str = "l
 
 
 @app.get("/api/v1/reels", response_model=List[schemas.ReelResponse])
-def get_reels(token: str, db: Session = Depends(get_db)):
+def get_reels(token: str, user_id: Optional[str] = None, db: Session = Depends(get_db)):
     current_user = get_current_user(token, db)
     
-    raw_reels = [
-        {
-            "id": "reel_1",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-lit-city-street-43034-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=1",
-            "caption": "Night walks in the neon city 🌃✨ #neon #citylife #aesthetic",
-            "likes_count": 1243,
-            "creator_username": "priya"
-        },
-        {
-            "id": "reel_2",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-woman-dancing-in-front-of-a-neon-sign-43026-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=2",
-            "caption": "Dancing to the rhythm of the neon lights 💃🔥 #dance #neonlights #vibes",
-            "likes_count": 892,
-            "creator_username": "zara"
-        },
-        {
-            "id": "reel_3",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-waves-breaking-in-the-ocean-1527-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=3",
-            "caption": "Chasing the infinite blue waves 🌊💙 #ocean #travel #nature",
-            "likes_count": 2341,
-            "creator_username": "rohan"
-        },
-        {
-            "id": "reel_4",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-forest-stream-in-the-sunlight-529-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=4",
-            "caption": "Finding peace in the gentle forest streams 🍃☀️ #nature #serenity #meditation",
-            "likes_count": 512,
-            "creator_username": "ananya"
-        },
-        {
-            "id": "reel_5",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-in-wind-48865-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=5",
-            "caption": "Spring wind and yellow blooms 🌸🍃 #spring #flowers #calm",
-            "likes_count": 765,
-            "creator_username": "arjun"
-        },
-        {
-            "id": "reel_6",
-            "video_url": "https://assets.mixkit.co/videos/preview/mixkit-dramatic-waterfall-in-a-sunny-forest-43015-large.mp4",
-            "thumbnail_url": "https://picsum.photos/400/800?random=6",
-            "caption": "Nature's powerful flow 💧🌲 #waterfall #adventure #explore",
-            "likes_count": 1530,
-            "creator_username": "dev"
-        }
-    ]
+    # Query reels from db
+    if user_id:
+        try:
+            user_uuid = uuid.UUID(user_id)
+            reels_list = db.query(models.Reel).filter(models.Reel.user_id == user_uuid).all()
+        except ValueError:
+            reels_list = []
+    else:
+        reels_list = db.query(models.Reel).all()
+    
+    # If empty, auto-seed
+    if not reels_list:
+        default_reels = [
+            ("Night walks in the neon city 🌃✨ #neon #citylife #aesthetic", "https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-sign-lit-city-street-43034-large.mp4", "priya"),
+            ("Dancing to the rhythm of the neon lights 💃🔥 #dance #neonlights #vibes", "https://assets.mixkit.co/videos/preview/mixkit-woman-dancing-in-front-of-a-neon-sign-43026-large.mp4", "zara"),
+            ("Chasing the infinite blue waves 🌊💙 #ocean #travel #nature", "https://assets.mixkit.co/videos/preview/mixkit-waves-breaking-in-the-ocean-1527-large.mp4", "rohan"),
+            ("Finding peace in the gentle forest streams 🍃☀️ #nature #serenity #meditation", "https://assets.mixkit.co/videos/preview/mixkit-forest-stream-in-the-sunlight-529-large.mp4", "ananya"),
+            ("Spring wind and yellow blooms 🌸🍃 #spring #flowers #calm", "https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-in-wind-48865-large.mp4", "arjun"),
+            ("Nature's powerful flow 💧🌲 #waterfall #adventure #explore", "https://assets.mixkit.co/videos/preview/mixkit-dramatic-waterfall-in-a-sunny-forest-43015-large.mp4", "dev")
+        ]
+        for cap, url, username in default_reels:
+            creator_user = db.query(models.User).filter(models.User.username == username).first()
+            creator_id = creator_user.id if creator_user else current_user.id
+            db_reel = models.Reel(
+                user_id=creator_id,
+                video_url=url,
+                thumbnail_url="https://picsum.photos/400/800?random=" + str(uuid.uuid4().int % 100),
+                caption=cap,
+                likes_count=100 + (uuid.uuid4().int % 2000),
+                views_count=1000 + (uuid.uuid4().int % 5000)
+            )
+            db.add(db_reel)
+        db.commit()
+        reels_list = db.query(models.Reel).all()
 
-    profiles_map = {}
-    usernames = [x["creator_username"] for x in raw_reels]
-    creators = db.query(models.User).filter(models.User.username.in_(usernames)).all()
-    for u in creators:
-        p = db.query(models.UserProfile).filter(models.UserProfile.user_id == u.id).first()
-        if p:
-            follow_record = db.query(models.Follower).filter(
-                models.Follower.follower_id == current_user.id,
-                models.Follower.following_id == u.id
-            ).first()
-            setattr(p, 'username', u.username)
-            setattr(p, 'is_online', u.id in ws_active_registry)
-            setattr(p, 'is_following', follow_record is not None)
-            profiles_map[u.username] = p
+    # Sort descending by created_at
+    reels_list = sorted(reels_list, key=lambda x: x.created_at or datetime.now(), reverse=True)
 
-    available_profiles = list(profiles_map.values())
-    if not available_profiles:
-        all_profiles = db.query(models.UserProfile).all()
-        for p in all_profiles:
-            u = db.query(models.User).filter(models.User.id == p.user_id).first()
-            if u:
-                follow_record = db.query(models.Follower).filter(
-                    models.Follower.follower_id == current_user.id,
-                    models.Follower.following_id == u.id
-                ).first()
-                setattr(p, 'username', u.username)
-                setattr(p, 'is_online', u.id in ws_active_registry)
-                setattr(p, 'is_following', follow_record is not None)
-                profiles_map[u.username] = p
-        available_profiles = list(profiles_map.values())
+    result = []
+    for r in reels_list:
+        creator_user = db.query(models.User).filter(models.User.id == r.user_id).first()
+        if not creator_user:
+            continue
+        
+        creator_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == r.user_id).first()
+        if not creator_profile:
+            continue
 
-    if not available_profiles:
-        raise HTTPException(status_code=404, detail="No creators or user profiles found in the database")
+        follow_record = db.query(models.Follower).filter(
+            models.Follower.follower_id == current_user.id,
+            models.Follower.following_id == r.user_id
+        ).first()
 
-    reels = []
-    for item in raw_reels:
-        username = item["creator_username"]
-        creator_profile = profiles_map.get(username, available_profiles[0])
-        reels.append({
-            "id": item["id"],
-            "video_url": item["video_url"],
-            "thumbnail_url": item["thumbnail_url"],
-            "caption": item["caption"],
-            "likes_count": item["likes_count"],
-            "is_liked": False,
+        # Add transient fields
+        setattr(creator_profile, 'username', creator_user.username)
+        setattr(creator_profile, 'is_online', creator_user.id in ws_active_registry)
+        setattr(creator_profile, 'is_following', follow_record is not None)
+
+        is_liked = db.query(models.ReelLike).filter(
+            models.ReelLike.reel_id == r.id,
+            models.ReelLike.user_id == current_user.id
+        ).first() is not None
+
+        result.append({
+            "id": str(r.id),
+            "video_url": r.video_url,
+            "thumbnail_url": r.thumbnail_url or "https://picsum.photos/400/800?random=1",
+            "caption": r.caption or "",
+            "likes_count": r.likes_count or 0,
+            "is_liked": is_liked,
             "creator": creator_profile
         })
-    return reels
+
+    return result
+
+@app.post("/api/v1/reels/upload", response_model=schemas.ReelResponse)
+async def upload_reel(
+    request: Request,
+    token: str = Form(...),
+    caption: str = Form(""),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    current_user = get_current_user(token, db)
+    
+    # Save the file
+    file_ext = os.path.splitext(file.filename)[1] or ".mp4"
+    filename = f"{uuid.uuid4()}{file_ext}"
+    filepath = os.path.join("data", "uploads", "reels", filename)
+    
+    with open(filepath, "wb") as buffer:
+        buffer.write(await file.read())
+        
+    base_url = f"{request.url.scheme}://{request.url.netloc}"
+    video_url = f"{base_url}/api/v1/uploads/reels/{filename}"
+    
+    # Create reel in database
+    db_reel = models.Reel(
+        user_id=current_user.id,
+        video_url=video_url,
+        thumbnail_url="https://picsum.photos/400/800?random=" + str(uuid.uuid4().int % 100),
+        caption=caption,
+        likes_count=0,
+        views_count=0
+    )
+    db.add(db_reel)
+    db.commit()
+    db.refresh(db_reel)
+    
+    creator_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == current_user.id).first()
+    setattr(creator_profile, 'username', current_user.username)
+    setattr(creator_profile, 'is_online', True)
+    setattr(creator_profile, 'is_following', False)
+    
+    return {
+        "id": str(db_reel.id),
+        "video_url": db_reel.video_url,
+        "thumbnail_url": db_reel.thumbnail_url,
+        "caption": db_reel.caption,
+        "likes_count": 0,
+        "is_liked": False,
+        "creator": creator_profile
+    }
+
+@app.post("/api/v1/reels/{reel_id}/like")
+def like_reel(reel_id: str, token: str, db: Session = Depends(get_db)):
+    current_user = get_current_user(token, db)
+    
+    try:
+        reel_uuid = uuid.UUID(reel_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid reel ID format")
+        
+    reel = db.query(models.Reel).filter(models.Reel.id == reel_uuid).first()
+    if not reel:
+        raise HTTPException(status_code=404, detail="Reel not found")
+        
+    like = db.query(models.ReelLike).filter(
+        models.ReelLike.reel_id == reel_uuid,
+        models.ReelLike.user_id == current_user.id
+    ).first()
+    
+    if like:
+        db.delete(like)
+        reel.likes_count = max(0, (reel.likes_count or 0) - 1)
+        is_liked = False
+    else:
+        new_like = models.ReelLike(
+            reel_id=reel_uuid,
+            user_id=current_user.id
+        )
+        db.add(new_like)
+        reel.likes_count = (reel.likes_count or 0) + 1
+        is_liked = True
+        
+    db.commit()
+    return {"status": "ok", "likes_count": reel.likes_count, "is_liked": is_liked}
 
 
 @app.post("/api/v1/stories", response_model=schemas.StoryResponse)

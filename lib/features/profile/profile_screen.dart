@@ -54,6 +54,9 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _showCompatibility = false;
   List<PostModel> _posts = [];
   bool _loadingPosts = false;
+  int _selectedTab = 0; // 0: All, 1: Posts, 2: Reels
+  List<ReelModel> _userReels = [];
+  bool _loadingReels = false;
 
   // ── Fixed mock interests / post colours ───────────────────
   static const List<String> _interests = [
@@ -287,7 +290,11 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _loadPosts() {
     if (_user.id.isEmpty) return;
-    setState(() => _loadingPosts = true);
+    setState(() {
+      _loadingPosts = true;
+      _loadingReels = true;
+    });
+
     ApiService().fetchUserPosts(_user.id).then((list) {
       if (mounted) {
         setState(() {
@@ -298,6 +305,19 @@ class _ProfileScreenState extends State<ProfileScreen>
     }).catchError((e) {
       if (mounted) {
         setState(() => _loadingPosts = false);
+      }
+    });
+
+    ApiService().fetchReels(userId: _user.id).then((list) {
+      if (mounted) {
+        setState(() {
+          _userReels = list;
+          _loadingReels = false;
+        });
+      }
+    }).catchError((e) {
+      if (mounted) {
+        setState(() => _loadingReels = false);
       }
     });
   }
@@ -1535,18 +1555,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
             ),
-            SizedBox(width: 12),
+            SizedBox(width: 8),
             Expanded(
               flex: 1,
               child: GestureDetector(
                 onTap: () {
-                  // Mock Adding Post
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Adding real posts coming soon! 📸', style: GoogleFonts.outfit()),
-                      backgroundColor: AppColors.surfaceLight,
-                    ),
-                  );
+                  Navigator.pushNamed(context, '/create-post').then((uploaded) {
+                    if (uploaded == true) {
+                      _loadPosts();
+                    }
+                  });
                 },
                 child: Container(
                   height: 52,
@@ -1560,7 +1578,38 @@ class _ProfileScreenState extends State<ProfileScreen>
                       '+ POST',
                       style: GoogleFonts.outfit(
                         color: AppColors.textPrimary,
-                        fontSize: 15,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              flex: 1,
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.pushNamed(context, '/upload-reel').then((uploaded) {
+                    if (uploaded == true) {
+                      _loadOwnProfileData();
+                    }
+                  });
+                },
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border, width: 1.5),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '+ REEL',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1980,43 +2029,263 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildPostsSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  List<dynamic> get _allMedia {
+    final list = <dynamic>[];
+    int pIndex = 0;
+    int rIndex = 0;
+    while (pIndex < _posts.length || rIndex < _userReels.length) {
+      if (pIndex < _posts.length) {
+        list.add(_posts[pIndex++]);
+      }
+      if (rIndex < _userReels.length) {
+        list.add(_userReels[rIndex++]);
+      }
+    }
+    return list;
+  }
+
+  Widget _buildRealReelCard(ReelModel reel, int index) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          '/reels-viewer',
+          arguments: {
+            'reels': [reel],
+            'initialIndex': 0,
+          },
+        ).then((_) => _loadPosts());
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(
+              reel.thumbnailUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: Colors.black87,
+                child: Icon(Icons.video_library_rounded, color: Colors.white24, size: 28),
+              ),
+            ),
+            Positioned(
+              right: 6,
+              top: 6,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.black45,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCreateCard({required String type}) {
+    return GestureDetector(
+      onTap: () {
+        if (type == 'post') {
+          Navigator.pushNamed(context, '/create-post').then((uploaded) {
+            if (uploaded == true) {
+              _loadPosts();
+            }
+          });
+        } else if (type == 'reel') {
+          Navigator.pushNamed(context, '/upload-reel').then((uploaded) {
+            if (uploaded == true) {
+              _loadPosts();
+            }
+          });
+        } else {
+          showModalBottomSheet(
+            context: context,
+            backgroundColor: AppColors.background,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.add_photo_alternate_rounded, color: AppColors.textPrimary),
+                    title: Text('Create Post', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/create-post').then((uploaded) {
+                        if (uploaded == true) {
+                          _loadPosts();
+                        }
+                      });
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.video_call_rounded, color: AppColors.textPrimary),
+                    title: Text('Create Reel', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/upload-reel').then((uploaded) {
+                        if (uploaded == true) {
+                          _loadPosts();
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppColors.border.withOpacity(0.5), width: 1),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              type == 'post'
+                  ? Icons.add_photo_alternate_outlined
+                  : type == 'reel'
+                      ? Icons.video_call_outlined
+                      : Icons.add_circle_outline_rounded,
+              color: AppColors.textSecondary,
+              size: 28,
+            ),
+            SizedBox(height: 6),
+            Text(
+              type == 'post'
+                  ? 'Create Post'
+                  : type == 'reel'
+                      ? 'Create Reel'
+                      : 'Create New',
+              style: GoogleFonts.outfit(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabButton(int index, String title, {required int itemsCount}) {
+    final selected = _selectedTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? const Color(0xFF7C3AED) : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Column(
             children: [
-              _buildSectionHeading('Posts'),
               Text(
-                'View all',
+                title,
                 style: GoogleFonts.outfit(
-                  color: const Color(0xFF7C3AED),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                '($itemsCount)',
+                style: GoogleFonts.outfit(
+                  color: selected ? const Color(0xFF7C3AED) : AppColors.textMuted,
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
             ],
           ),
         ),
-        SizedBox(height: 14),
-        if (_loadingPosts)
+      ),
+    );
+  }
+
+  Widget _buildPostsSection() {
+    List<dynamic> items = [];
+    String cardType = 'all';
+    bool isLoading = false;
+    
+    if (_selectedTab == 0) {
+      items = _allMedia;
+      cardType = 'all';
+      isLoading = _loadingPosts || _loadingReels;
+    } else if (_selectedTab == 1) {
+      items = _posts;
+      cardType = 'post';
+      isLoading = _loadingPosts;
+    } else {
+      items = _userReels;
+      cardType = 'reel';
+      isLoading = _loadingReels;
+    }
+
+    final totalCount = _isOwnProfileState ? items.length + 1 : items.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+            ),
+            child: Row(
+              children: [
+                _buildTabButton(0, 'All', itemsCount: _posts.length + _userReels.length),
+                _buildTabButton(1, 'Posts', itemsCount: _posts.length),
+                _buildTabButton(2, 'Reels', itemsCount: _userReels.length),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 12),
+
+        if (isLoading)
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
+            padding: const EdgeInsets.symmetric(vertical: 40),
             child: Center(
               child: CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF7C3AED)),
               ),
             ),
           )
-        else if (_posts.isEmpty)
+        else if (totalCount == 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
             child: Center(
               child: Text(
-                'No posts yet',
+                'No content yet',
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   color: Colors.grey,
@@ -2032,12 +2301,31 @@ class _ProfileScreenState extends State<ProfileScreen>
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
-                mainAxisSpacing: 3,
-                crossAxisSpacing: 3,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 4,
                 childAspectRatio: 1,
               ),
-              itemCount: _posts.length,
-              itemBuilder: (context, i) => _buildRealPostCard(_posts[i], i),
+              itemCount: totalCount,
+              itemBuilder: (context, i) {
+                if (_isOwnProfileState) {
+                  if (i == 0) {
+                    return _buildCreateCard(type: cardType);
+                  }
+                  final item = items[i - 1];
+                  if (item is PostModel) {
+                    return _buildRealPostCard(item, i - 1);
+                  } else {
+                    return _buildRealReelCard(item as ReelModel, i - 1);
+                  }
+                } else {
+                  final item = items[i];
+                  if (item is PostModel) {
+                    return _buildRealPostCard(item, i);
+                  } else {
+                    return _buildRealReelCard(item as ReelModel, i);
+                  }
+                }
+              },
             ),
           ),
       ],

@@ -159,6 +159,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isLoadingStories = false;
   int _unreadNotifCount = 0;
   List<String> _seenStoryIds = [];
+  List<PostModel> _feedPosts = [];
+  bool _loadingFeed = false;
 
   StreamSubscription? _globalCallSubscription;
 
@@ -171,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadReels();
     _loadStories();
     _loadUnreadNotifCount();
+    _loadAllFeedPosts();
 
     // Connect WebSocket globally so this user is online to receive calls/messages
     final currentUserId = ApiService().currentUser?.id ?? '0';
@@ -451,6 +454,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _loadAllFeedPosts() async {
+    if (!mounted) return;
+    setState(() {
+      _loadingFeed = true;
+    });
+    try {
+      final posts = await ApiService().fetchAllPosts();
+      if (mounted) {
+        setState(() {
+          _feedPosts = posts;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading feed posts: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingFeed = false;
+        });
+      }
+    }
+  }
+
   Future<void> _loadStories() async {
     if (!mounted) return;
     setState(() { _isLoadingStories = true; });
@@ -556,6 +582,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         style: _outfit(28, FontWeight.w800, AppColors.textPrimary),
       ),
       actions: [
+        if (_selectedNavIndex == 0)
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: IconButton(
+              icon: Icon(Icons.add_box_rounded, color: AppColors.textPrimary, size: 22),
+              onPressed: () {
+                Navigator.pushNamed(context, '/create-post').then((shared) {
+                  if (shared == true) {
+                    _loadAllFeedPosts();
+                  }
+                });
+              },
+              splashRadius: 22,
+            ),
+          ),
         if (_selectedNavIndex == 2)
           Container(
             margin: const EdgeInsets.only(right: 8),
@@ -922,39 +968,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildPostFeedSection() {
-    // Generate some mock posts for the Instagram style feed
-    final mockPosts = [
-      {
-        'id': 'p1',
-        'user': {'name': 'Priya Sharma', 'handle': '@priya', 'avatar': 'https://picsum.photos/seed/user1/100'},
-        'image': 'https://picsum.photos/seed/post1/600/600',
-        'caption': 'Loving the new UI design! 🎨✨ What do you guys think?',
-        'likes': 124,
-        'comments': 12,
-        'time': '2 hours ago',
-        'isLiked': true,
-      },
-      {
-        'id': 'p2',
-        'user': {'name': 'Arjun Mehta', 'handle': '@arjun', 'avatar': 'https://picsum.photos/seed/user2/100'},
-        'image': 'https://picsum.photos/seed/post2/600/600',
-        'caption': 'Late night coding session... coffee is my only friend right now. ☕💻',
-        'likes': 89,
-        'comments': 5,
-        'time': '5 hours ago',
-        'isLiked': false,
-      },
-      {
-        'id': 'p3',
-        'user': {'name': 'Zara Khan', 'handle': '@zara', 'avatar': 'https://picsum.photos/seed/user3/100'},
-        'image': 'https://picsum.photos/seed/post3/600/600',
-        'caption': 'Exploring the city streets today. So much inspiration everywhere! 🏙️📸',
-        'likes': 256,
-        'comments': 34,
-        'time': '1 day ago',
-        'isLiked': true,
-      },
-    ];
+    if (_loadingFeed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: const Color(0xFF7C3AED),
+            strokeWidth: 2.5,
+          ),
+        ),
+      );
+    }
+
+    if (_feedPosts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 20),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.photo_library_outlined, size: 48, color: AppColors.textSecondary),
+              const SizedBox(height: 16),
+              Text(
+                'No posts yet',
+                style: _outfit(16, FontWeight.bold, AppColors.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Be the first one to share a post! ✨',
+                style: _outfit(13, FontWeight.normal, AppColors.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -966,17 +1015,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: mockPosts.length,
+          itemCount: _feedPosts.length,
           itemBuilder: (context, index) {
-            final post = mockPosts[index];
-            return _buildPostItem(post);
+            final post = _feedPosts[index];
+            return _buildRealPostItem(post);
           },
         ),
       ],
     );
   }
 
-  Widget _buildPostItem(Map<String, dynamic> post) {
+  Widget _buildRealPostItem(PostModel post) {
+    String timeAgo = 'Just now';
+    final diff = DateTime.now().difference(post.createdAt);
+    if (diff.inDays > 0) {
+      timeAgo = '${diff.inDays} days ago';
+    } else if (diff.inHours > 0) {
+      timeAgo = '${diff.inHours} hours ago';
+    } else if (diff.inMinutes > 0) {
+      timeAgo = '${diff.inMinutes} minutes ago';
+    }
+
+    final creatorName = post.creator?['display_name'] ?? post.creator?['username'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.displayName : 'AstroCare User');
+    final creatorHandle = '@${post.creator?['username'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.username : 'user')}';
+    final creatorAvatar = post.creator?['avatar_url'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.avatarUrl : '');
+
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -989,15 +1052,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundImage: NetworkImage(post['user']['avatar']),
+                  backgroundColor: AppColors.surface,
+                  backgroundImage: creatorAvatar.startsWith('http')
+                      ? NetworkImage(creatorAvatar)
+                      : (creatorAvatar.isNotEmpty ? AssetImage(creatorAvatar) as ImageProvider : null),
+                  child: creatorAvatar.isEmpty
+                      ? Icon(Icons.person_rounded, color: AppColors.textSecondary, size: 18)
+                      : null,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(post['user']['name'], style: _outfit(14, FontWeight.bold, AppColors.textPrimary)),
-                      Text(post['time'], style: _outfit(11, FontWeight.normal, AppColors.textMuted)),
+                      Text(creatorName ?? 'AstroCare User', style: _outfit(14, FontWeight.bold, AppColors.textPrimary)),
+                      Text(timeAgo, style: _outfit(11, FontWeight.normal, AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -1009,15 +1078,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
           
-          // Post Image
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxHeight: 400),
-            child: Image.network(
-              post['image'],
-              fit: BoxFit.cover,
+          // Post Content (Image or Gradient Text box)
+          if (post.mediaUrls.isNotEmpty)
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 400),
+              child: Image.network(
+                post.mediaUrls.first,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  height: 200,
+                  color: AppColors.surface,
+                  child: Center(child: Icon(Icons.broken_image, color: AppColors.textSecondary)),
+                ),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [const Color(0xFF7C3AED).withOpacity(0.85), const Color(0xFFF59E0B).withOpacity(0.85)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Text(
+                post.content ?? '',
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
           
           // Post Actions
           Padding(
@@ -1026,8 +1123,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 IconButton(
                   icon: Icon(
-                    post['isLiked'] ? Icons.favorite : Icons.favorite_border,
-                    color: post['isLiked'] ? const Color(0xFFB91C1C) : AppColors.textPrimary,
+                    Icons.favorite_border,
+                    color: AppColors.textPrimary,
                     size: 26,
                   ),
                   onPressed: () {},
@@ -1055,19 +1152,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${post['likes']} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
-                SizedBox(height: 4),
-                RichText(
-                  text: TextSpan(
-                    style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
-                    children: [
-                      TextSpan(text: '${post['user']['handle']} ', style: TextStyle(fontWeight: FontWeight.bold)),
-                      TextSpan(text: post['caption']),
-                    ],
+                Text('${post.likesCount} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
+                const SizedBox(height: 4),
+                if (post.mediaUrls.isNotEmpty && post.content != null && post.content!.isNotEmpty) ...[
+                  RichText(
+                    text: TextSpan(
+                      style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
+                      children: [
+                        TextSpan(text: '$creatorHandle ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        TextSpan(text: post.content!),
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(height: 4),
-                Text('View all ${post['comments']} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),
+                  const SizedBox(height: 4),
+                ],
+                if (post.commentsCount > 0)
+                  Text('View all ${post.commentsCount} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),
               ],
             ),
           ),
@@ -1225,6 +1325,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
               ),
               const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  Navigator.pushNamed(context, '/upload-reel').then((uploaded) {
+                    if (uploaded == true) {
+                      _loadReels();
+                    }
+                  });
+                },
+                child: Row(
+                  children: [
+                    Icon(Icons.add_circle_outline_rounded, size: 14, color: AppColors.textPrimary),
+                    SizedBox(width: 4),
+                    Text('Add Reel', style: _outfit(13, FontWeight.w600, AppColors.textPrimary)),
+                  ],
+                ),
+              ),
+              SizedBox(width: 16),
               GestureDetector(
                 onTap: () {
                   if (_reels.isNotEmpty) {

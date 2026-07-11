@@ -240,6 +240,20 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
       }
     });
 
+    // Call API in the background to persist the like on server
+    ApiService().likeReel(widget.reel.id, _localLiked).then((serverLiked) {
+      if (serverLiked != _localLiked && mounted) {
+        setState(() {
+          _localLiked = serverLiked;
+          if (_localLiked) {
+            _localLikesCount = widget.reel.likesCount + (widget.reel.isLiked ? 0 : 1);
+          } else {
+            _localLikesCount = widget.reel.likesCount - (widget.reel.isLiked ? 1 : 0);
+          }
+        });
+      }
+    });
+
     widget.onReelUpdated(
       ReelModel(
         id: widget.reel.id,

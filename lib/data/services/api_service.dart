@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'websocket_service.dart';
 import '../../../core/constants/api_constants.dart';
 import '../models/models.dart';
+import '../../core/utils/crypto_utils.dart';
 
 class ApiService extends ChangeNotifier {
   static final ApiService _instance = ApiService._internal();
@@ -24,6 +26,7 @@ class ApiService extends ChangeNotifier {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           if (_token != null) {
+            options.headers['Authorization'] = 'Bearer $_token';
             options.queryParameters['token'] = _token;
           }
           return handler.next(options);
@@ -47,7 +50,11 @@ class ApiService extends ChangeNotifier {
   // Initialize service, check if we have a saved token
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('auth_token');
+    final savedToken = prefs.getString('auth_token');
+    if (savedToken != null) {
+      _token = CryptoUtils.decrypt(savedToken);
+      if (_token == '') _token = null;
+    }
     
     if (_token != null) {
       final user = await fetchUserProfile();
@@ -75,7 +82,8 @@ class ApiService extends ChangeNotifier {
         
         // Save to Shared Preferences
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _token!);
+        final encryptedToken = CryptoUtils.encrypt(_token!);
+        await prefs.setString('auth_token', encryptedToken);
 
         // Parse User
         final userJson = data['user'];
@@ -118,7 +126,8 @@ class ApiService extends ChangeNotifier {
         _token = data['token'];
         
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _token!);
+        final encryptedToken = CryptoUtils.encrypt(_token!);
+        await prefs.setString('auth_token', encryptedToken);
 
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
@@ -821,9 +830,13 @@ class ApiService extends ChangeNotifier {
   }
 
   // --- Fetch Reels API ---
-  Future<List<ReelModel>> fetchReels() async {
+  Future<List<ReelModel>> fetchReels({String? userId}) async {
     try {
-      final response = await _dio.get('/reels');
+      final queryParams = <String, dynamic>{};
+      if (userId != null) {
+        queryParams['user_id'] = userId;
+      }
+      final response = await _dio.get('/reels', queryParameters: queryParams);
       if (response.statusCode == 200) {
         final List<dynamic> list = response.data;
         return list.map((item) => ReelModel.fromJson(item)).toList();
@@ -832,6 +845,48 @@ class ApiService extends ChangeNotifier {
       debugPrint('Fetch reels failed: $e');
     }
     return [];
+  }
+
+  // --- Upload Reel API ---
+  Future<ReelModel?> uploadReel(File videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
+    try {
+      final fileName = videoFile.path.split('/').last;
+      final formData = FormData.fromMap({
+        'caption': caption,
+        'file': await MultipartFile.fromFile(
+          videoFile.path,
+          filename: fileName,
+        ),
+      });
+
+      final response = await _dio.post(
+        '/reels/upload',
+        data: formData,
+        onSendProgress: onProgress,
+      );
+
+      if (response.statusCode == 200) {
+        return ReelModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Upload reel failed: $e');
+    }
+    return null;
+  }
+
+  // --- Like Reel API ---
+  Future<bool> likeReel(String reelId, bool isLiked) async {
+    try {
+      final response = await _dio.post(
+        '/reels/$reelId/like',
+      );
+      if (response.statusCode == 200) {
+        return response.data['is_liked'] ?? isLiked;
+      }
+    } catch (e) {
+      debugPrint('Like reel failed: $e');
+    }
+    return isLiked;
   }
 
   // --- Stories API ---
@@ -977,7 +1032,6 @@ class ApiService extends ChangeNotifier {
     return false;
   }
 
-  // --- Posts & Feeds ---
   Future<List<PostModel>> fetchUserPosts(String userId) async {
     try {
       final response = await _dio.get('/users/$userId/posts');
@@ -989,6 +1043,44 @@ class ApiService extends ChangeNotifier {
       debugPrint('Fetch user posts failed: $e');
     }
     return [];
+  }
+
+  Future<List<PostModel>> fetchAllPosts() async {
+    try {
+      final response = await _dio.get('/posts');
+      if (response.statusCode == 200) {
+        final list = response.data as List;
+        return list.map((e) => PostModel.fromJson(e)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch all posts failed: $e');
+    }
+    return [];
+  }
+
+  // --- Upload Generic File API ---
+  Future<String?> uploadFile(File file) async {
+    try {
+      final fileName = file.path.split('/').last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(
+          file.path,
+          filename: fileName,
+        ),
+      });
+
+      final response = await _dio.post(
+        '/upload/file',
+        data: formData,
+      );
+
+      if (response.statusCode == 200) {
+        return response.data['url'] as String?;
+      }
+    } catch (e) {
+      debugPrint('Upload file failed: $e');
+    }
+    return null;
   }
 
   Future<PostModel?> createPost(String content, {List<String>? mediaUrls}) async {
