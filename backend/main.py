@@ -670,7 +670,17 @@ def get_user_posts(user_id: uuid.UUID, db: Session = Depends(get_db)):
 @app.post("/api/v1/communities/{slug}/join")
 def join_community(slug: str, token: str, db: Session = Depends(get_db)):
     user = get_current_user(token, db)
-    comm = db.query(models.Community).filter(models.Community.slug == slug).first()
+    
+    comm = None
+    try:
+        comm_id = uuid.UUID(slug)
+        comm = db.query(models.Community).filter(models.Community.id == comm_id).first()
+    except ValueError:
+        pass
+        
+    if not comm:
+        comm = db.query(models.Community).filter(models.Community.slug == slug).first()
+        
     if not comm:
         raise HTTPException(status_code=404, detail="Community not found")
 

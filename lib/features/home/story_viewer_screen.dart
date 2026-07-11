@@ -40,7 +40,6 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
   final TextEditingController _replyCtrl = TextEditingController();
   bool _isPaused = false;
-  bool _isReplying = false;
 
   static const List<List<Color>> _gradients = [
     [Color(0xFF7C3AED), Color(0xFF4C1D95)],
@@ -369,7 +368,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                           );
                           if (confirm == true) {
                             await ApiService().deleteStory(story.id);
-                            if (mounted) Navigator.pop(context, true);
+                            if (context.mounted) Navigator.pop(context, true);
                           } else {
                             _resume();
                           }
@@ -411,7 +410,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       child: TextField(
                         controller: _replyCtrl,
                         style: GoogleFonts.outfit(color: Colors.white, fontSize: 15),
-                        onTap: () { _pause(); setState(() => _isReplying = true); },
+                        onTap: () { _pause(); },
                         decoration: InputDecoration(
                           hintText: 'Reply to ${creator.name.split(' ')[0]}...',
                           hintStyle: GoogleFonts.outfit(color: Colors.white54, fontSize: 15),

@@ -631,8 +631,7 @@ class ApiService extends ChangeNotifier {
   Future<bool> joinCommunity(String communityId) async {
     try {
       final response = await _dio.post(
-        ApiConstants.joinCommunity,
-        queryParameters: {'community_id': communityId},
+        '/communities/$communityId/join',
       );
       if (response.statusCode == 200) {
         return true;

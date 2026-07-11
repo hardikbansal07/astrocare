@@ -642,7 +642,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                           trailing: Switch.adaptive(
                             value: themeProvider.isDarkMode,
-                            activeColor: AppColors.accentPurple,
+                            activeThumbColor: AppColors.accentPurple,
                             onChanged: (value) {
                               themeProvider.toggleTheme(value);
                             },
