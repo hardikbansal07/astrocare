@@ -18,8 +18,9 @@ import 'features/home/search_screen.dart';
 import 'features/home/reels_viewer_screen.dart';
 import 'features/home/upload_reel_screen.dart';
 import 'features/home/create_post_screen.dart';
+import 'features/home/landing_screen.dart';
 import 'data/models/models.dart';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'data/services/api_service.dart';
 
 void main() async {
@@ -88,6 +89,7 @@ class AstroCareApp extends StatelessWidget {
         },
         '/upload-reel': (context) => const UploadReelScreen(),
         '/create-post': (context) => const CreatePostScreen(),
+        '/landing': (context) => const LandingScreen(),
       },
     );
   }
@@ -113,7 +115,11 @@ class _AuthGateState extends State<AuthGate> {
       if (ApiService().isAuthenticated) {
         Navigator.pushReplacementNamed(context, '/home');
       } else {
-        Navigator.pushReplacementNamed(context, '/login');
+        if (kIsWeb) {
+          Navigator.pushReplacementNamed(context, '/landing');
+        } else {
+          Navigator.pushReplacementNamed(context, '/login');
+        }
       }
     }
   }

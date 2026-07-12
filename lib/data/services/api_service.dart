@@ -856,6 +856,27 @@ class ApiService extends ChangeNotifier {
   // --- Upload Reel API ---
   Future<ReelModel?> uploadReel(File videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
     try {
+      // 1. Try SAS direct storage upload first
+      final directVideoUrl = await uploadFileDirectToStorage(videoFile);
+      if (directVideoUrl != null) {
+        // Send register metadata request with video_url
+        final response = await _dio.post(
+          '/reels/upload',
+          data: FormData.fromMap({
+            'caption': caption,
+            'video_url': directVideoUrl,
+          }),
+        );
+        if (response.statusCode == 200) {
+          return ReelModel.fromJson(response.data);
+        }
+      }
+    } catch (e) {
+      debugPrint('Direct storage upload failed for reel, falling back to standard upload: $e');
+    }
+
+    // Fallback: Standard upload directly to backend API
+    try {
       final fileName = videoFile.path.split('/').last;
       final formData = FormData.fromMap({
         'caption': caption,
@@ -1064,8 +1085,70 @@ class ApiService extends ChangeNotifier {
     return [];
   }
 
+  // --- Direct Storage Upload (SAS Token Pattern) ---
+  Future<String?> uploadFileDirectToStorage(File file) async {
+    try {
+      final fileName = file.path.split('/').last;
+      
+      // 1. Get SAS token from backend
+      final response = await _dio.get(
+        '/upload/sas-token',
+        queryParameters: {'filename': fileName},
+      );
+      
+      if (response.statusCode != 200 || response.data['status'] != 'success') {
+        debugPrint('Failed to get upload SAS token, falling back to direct backend upload.');
+        return null;
+      }
+      
+      final uploadUrl = response.data['upload_url'] as String;
+      final publicUrl = response.data['public_url'] as String;
+      
+      // 2. Upload file directly to Azure Blob Storage
+      final azureDio = Dio();
+      final fileBytes = await file.readAsBytes();
+      
+      // Detect content type
+      String contentType = 'application/octet-stream';
+      final fileExtension = fileName.split('.').last.toLowerCase();
+      if (fileExtension == 'mp4') {
+        contentType = 'video/mp4';
+      } else if (fileExtension == 'jpg' || fileExtension == 'jpeg') {
+        contentType = 'image/jpeg';
+      } else if (fileExtension == 'png') {
+        contentType = 'image/png';
+      }
+      
+      final uploadResponse = await azureDio.put(
+        uploadUrl,
+        data: Stream.fromIterable([fileBytes]),
+        options: Options(
+          headers: {
+            'x-ms-blob-type': 'BlockBlob',
+            'Content-Type': contentType,
+          },
+        ),
+      );
+      
+      if (uploadResponse.statusCode == 201 || uploadResponse.statusCode == 200) {
+        debugPrint('File uploaded directly to Azure Storage: $publicUrl');
+        return publicUrl;
+      }
+    } catch (e) {
+      debugPrint('Direct storage upload failed: $e');
+    }
+    return null;
+  }
+
   // --- Upload Generic File API ---
   Future<String?> uploadFile(File file) async {
+    // Try SAS Direct Upload first
+    final directUrl = await uploadFileDirectToStorage(file);
+    if (directUrl != null) {
+      return directUrl;
+    }
+    
+    // Fallback to uploading to backend
     try {
       final fileName = file.path.split('/').last;
       final formData = FormData.fromMap({

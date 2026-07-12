@@ -5,9 +5,9 @@ class ApiConstants {
   ApiConstants._();
 
   // Toggle this to true to use the deployed production server
-  static const bool useProduction = false;
-  // Replace this with your actual Render URL domain once deployed
-  static const String productionDomain = 'astrocare-backend.onrender.com';
+  static const bool useProduction = true;
+  // Replace this with your actual Azure URL domain once deployed
+  static const String productionDomain = 'astrocare-backend-aza4a6hab4hpgtfx.centralindia-01.azurewebsites.net';
 
   static String get baseUrl {
     if (useProduction) {
