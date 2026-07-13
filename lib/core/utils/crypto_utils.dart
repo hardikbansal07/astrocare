@@ -1,7 +1,7 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 class CryptoUtils {
-  static const String _key = 'AstroCareSecureKey_2026';
+  static const String _key = 'Cerebr00SecureKey_2026';
 
   static String encrypt(String input) {
     final List<int> bytes = utf8.encode(input);

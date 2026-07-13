@@ -206,7 +206,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               icon: Icon(Icons.share_rounded, color: AppColors.textPrimary),
               tooltip: 'Copy Invite Link',
               onPressed: () {
-                final link = 'https://astrocare.app/join-community?code=${_community!.inviteCode}';
+                final link = 'https://cerebr00.com/join-community?code=${_community!.inviteCode}';
                 Clipboard.setData(ClipboardData(text: link));
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text('Invite link copied!', style: GoogleFonts.outfit()),

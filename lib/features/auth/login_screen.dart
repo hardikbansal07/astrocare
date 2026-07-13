@@ -322,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         SizedBox(width: 10),
         Text(
-          'AstroCare',
+          'Cerebr00',
           style: GoogleFonts.outfit(
             fontSize: 18,
             fontWeight: FontWeight.w700,

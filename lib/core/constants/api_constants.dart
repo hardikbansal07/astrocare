@@ -73,7 +73,7 @@ class ApiConstants {
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'AstroCare';
+  static const String appName = 'Cerebr00';
   static const String appTagline = 'Find your perfect match';
   static const String appVersion = '1.0.0';
 

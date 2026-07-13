@@ -183,7 +183,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                   child: Column(
                     children: [
                       Text(
-                        'ASTROCARE CALL',
+                        'CEREBR00 CALL',
                         style: TextStyle(
                           color: AppColors.textHint,
                           fontSize: 12,

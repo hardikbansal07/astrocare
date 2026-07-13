@@ -275,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         ),
         SizedBox(width: 8),
         Text(
-          'AstroCare',
+          'Cerebr00',
           style: GoogleFonts.outfit(
             fontSize: 17,
             fontWeight: FontWeight.w700,

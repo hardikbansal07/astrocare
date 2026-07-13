@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -87,7 +87,7 @@ class LandingScreen extends StatelessWidget {
 
                   // Title
                   Text(
-                    'AstroCare',
+                    'Cerebr00',
                     style: _outfit(38, FontWeight.w900, AppColors.textPrimary),
                   ),
                   const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class LandingScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          'AstroCare Web Application',
+                          'Cerebr00 Web Application',
                           style: _outfit(20, FontWeight.w700, AppColors.textPrimary),
                         ),
                         const SizedBox(height: 8),

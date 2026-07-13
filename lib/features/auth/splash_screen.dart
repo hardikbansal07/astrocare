@@ -239,7 +239,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Column(
                       children: [
                         Text(
-                          'AstroCare',
+                          'Cerebr00',
                           style: GoogleFonts.outfit(
                             fontSize: 36,
                             fontWeight: FontWeight.w700,

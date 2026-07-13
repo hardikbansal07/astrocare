@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               id: senderId,
               name: senderName,
               handle: '@' + senderName.toLowerCase().replaceAll(' ', ''),
-              bio: 'AstroCare User',
+              bio: 'Cerebr00 User',
               quote: '',
               location: '',
               interests: [],
@@ -305,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       id: senderId,
                       name: senderName,
                       handle: '@' + senderName.toLowerCase().replaceAll(' ', ''),
-                      bio: 'AstroCare User',
+                      bio: 'Cerebr00 User',
                       quote: '',
                       location: '',
                       interests: [],
@@ -1036,7 +1036,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       timeAgo = '${diff.inMinutes} minutes ago';
     }
 
-    final creatorName = post.creator?['display_name'] ?? post.creator?['name'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.name : 'AstroCare User');
+    final creatorName = post.creator?['display_name'] ?? post.creator?['name'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.name : 'Cerebr00 User');
     String handleStr = post.creator?['username'] ?? post.creator?['handle'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.handle : 'user');
     final creatorHandle = handleStr.startsWith('@') ? handleStr : '@$handleStr';
     final creatorAvatar = post.creator?['avatar_url'] ?? (post.userId == ApiService().currentUser?.id ? ApiService().currentUser?.avatarUrl : '') ?? '';
@@ -1066,7 +1066,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(creatorName ?? 'AstroCare User', style: _outfit(14, FontWeight.bold, AppColors.textPrimary)),
+                      Text(creatorName ?? 'Cerebr00 User', style: _outfit(14, FontWeight.bold, AppColors.textPrimary)),
                       Text(timeAgo, style: _outfit(11, FontWeight.normal, AppColors.textMuted)),
                     ],
                   ),

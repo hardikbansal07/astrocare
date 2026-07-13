@@ -61,7 +61,7 @@ class AstroCareApp extends StatelessWidget {
     return MaterialApp(
       scaffoldMessengerKey: messengerKey,
       navigatorKey: navigatorKey,
-      title: 'AstroCare',
+      title: 'Cerebr00',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
