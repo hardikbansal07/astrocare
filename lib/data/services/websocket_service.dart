@@ -24,10 +24,12 @@ class WebSocketService {
   bool get isConnected => _isConnected;
   String? activeChatUserId;
   bool get isChatScreenActive => activeChatUserId != null;
+  bool _manuallyDisconnected = false;
 
   // Connect to the WebSocket server
   void connect(String userId) {
     if (_isConnected) return;
+    _manuallyDisconnected = false;
 
     final wsUriStr = '${ApiConstants.wsUrl}/$userId';
     debugPrint('Connecting to WebSocket: $wsUriStr');
@@ -105,7 +107,7 @@ class WebSocketService {
   void _reconnect(String userId) {
     _heartbeatTimer?.cancel();
     Future.delayed(const Duration(seconds: 5), () {
-      if (!_isConnected) {
+      if (!_isConnected && !_manuallyDisconnected) {
         debugPrint('Attempting to reconnect WebSocket...');
         connect(userId);
       }
@@ -140,6 +142,7 @@ class WebSocketService {
 
   // Disconnect WebSocket
   void disconnect() {
+    _manuallyDisconnected = true;
     _heartbeatTimer?.cancel();
     _channel?.sink.close();
     _channel = null;
