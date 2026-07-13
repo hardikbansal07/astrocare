@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'websocket_service.dart';
 import '../../../core/constants/api_constants.dart';
@@ -11,6 +12,8 @@ import '../../core/utils/crypto_utils.dart';
 class ApiService extends ChangeNotifier {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
+
+  static const _secureStorage = FlutterSecureStorage();
 
   ApiService._internal() {
     _dio = Dio(
@@ -31,7 +34,11 @@ class ApiService extends ChangeNotifier {
           }
           return handler.next(options);
         },
-        onError: (DioException e, handler) {
+        onError: (DioException e, handler) async {
+          if (e.response?.statusCode == 401) {
+            debugPrint('Unauthorized API call detected (401), logging out...');
+            await logout();
+          }
           debugPrint('API Error: ${e.response?.data ?? e.message}');
           return handler.next(e);
         },
@@ -49,8 +56,7 @@ class ApiService extends ChangeNotifier {
 
   // Initialize service, check if we have a saved token
   Future<void> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedToken = prefs.getString('auth_token');
+    final savedToken = await _secureStorage.read(key: 'auth_token');
     if (savedToken != null) {
       _token = CryptoUtils.decrypt(savedToken);
       if (_token == '') _token = null;
@@ -80,10 +86,9 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
-        // Save to Shared Preferences
-        final prefs = await SharedPreferences.getInstance();
+        // Save to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
-        await prefs.setString('auth_token', encryptedToken);
+        await _secureStorage.write(key: 'auth_token', value: encryptedToken);
 
         // Parse User
         final userJson = data['user'];
@@ -125,9 +130,8 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
-        final prefs = await SharedPreferences.getInstance();
         final encryptedToken = CryptoUtils.encrypt(_token!);
-        await prefs.setString('auth_token', encryptedToken);
+        await _secureStorage.write(key: 'auth_token', value: encryptedToken);
 
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
@@ -186,10 +190,9 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
-        // Save to Shared Preferences
-        final prefs = await SharedPreferences.getInstance();
+        // Save to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
-        await prefs.setString('auth_token', encryptedToken);
+        await _secureStorage.write(key: 'auth_token', value: encryptedToken);
 
         // Parse User
         final userJson = data['user'];
@@ -222,8 +225,7 @@ class ApiService extends ChangeNotifier {
     _token = null;
     _currentUser = null;
     WebSocketService().disconnect();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('auth_token');
+    await _secureStorage.delete(key: 'auth_token');
     notifyListeners();
   }
 
