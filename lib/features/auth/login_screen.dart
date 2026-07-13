@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,6 +19,9 @@ class _LoginScreenState extends State<LoginScreen>
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
 
   late final AnimationController _fadeController;
   late final Animation<double> _fadeAnimation;
@@ -48,6 +52,67 @@ class _LoginScreenState extends State<LoginScreen>
     _passwordController.dispose();
     _fadeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    try {
+      setState(() => _isGoogleLoading = true);
+
+      // Sign out first so the user always sees the account picker
+      await _googleSignIn.signOut();
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User cancelled the picker
+        setState(() => _isGoogleLoading = false);
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        setState(() => _isGoogleLoading = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to get Google token. Please try again.',
+                  style: GoogleFonts.outfit()),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return;
+      }
+
+      final error = await ApiService().loginWithGoogle(idToken);
+
+      if (mounted) {
+        setState(() => _isGoogleLoading = false);
+        if (error == null) {
+          Navigator.pushReplacementNamed(context, '/home');
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(error, style: GoogleFonts.outfit()),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isGoogleLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Google Sign-In error: $e',
+                style: GoogleFonts.outfit()),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
   }
 
   void _handleSignIn() async {
@@ -527,7 +592,7 @@ class _LoginScreenState extends State<LoginScreen>
   // ── Google sign-in button ─────────────────────────────────────────────────
   Widget _buildGoogleButton() {
     return GestureDetector(
-      onTap: () {},
+      onTap: _isGoogleLoading ? null : _handleGoogleSignIn,
       child: Container(
         width: double.infinity,
         height: 56,
@@ -536,7 +601,13 @@ class _LoginScreenState extends State<LoginScreen>
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.border, width: 1.2),
         ),
-        child: Row(
+        child: _isGoogleLoading
+            ? const SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            : Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // Google 'G' icon approximation
@@ -572,6 +643,7 @@ class _LoginScreenState extends State<LoginScreen>
       ),
     );
   }
+
 
   // ── Register link ─────────────────────────────────────────────────────────
   Widget _buildRegisterLink() {

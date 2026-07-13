@@ -84,6 +84,42 @@ class ApiService extends ChangeNotifier {
 
   // ----------------- Auth -----------------
 
+  Future<String?> loginWithGoogle(String idToken) async {
+    try {
+      final response = await _dio.post(
+        '/auth/google',
+        data: {'id_token': idToken},
+      );
+      if (response.statusCode == 200) {
+        final data = response.data;
+        _token = data['token'];
+
+        final encryptedToken = CryptoUtils.encrypt(_token!);
+        await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+
+        final userJson = data['user'];
+        _currentUser = _parseUserResponse(userJson);
+
+        await fetchUserProfile();
+        notifyListeners();
+        return null; // null = success
+      }
+    } on DioException catch (e) {
+      debugPrint('Google login failed: $e');
+      if (e.response != null && e.response!.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          return data['detail'].toString();
+        }
+      }
+      return 'Google Sign-In verification failed. Please try again.';
+    } catch (e) {
+      debugPrint('Google login error: $e');
+      return 'An unexpected error occurred. Please try again.';
+    }
+    return 'Google Sign-In failed.';
+  }
+
   Future<String?> login(String email, String password) async {
     try {
       final response = await _dio.post(
