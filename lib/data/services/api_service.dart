@@ -144,6 +144,80 @@ class ApiService extends ChangeNotifier {
     return false;
   }
 
+  Future<String?> sendOtp(String email) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.sendOtp,
+        data: {
+          'email': email,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return null;
+      }
+    } on DioException catch (e) {
+      debugPrint('Send OTP failed: $e');
+      if (e.response != null && e.response!.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          return data['detail'].toString();
+        }
+      }
+      return 'Failed to send verification code. Please check your network connection.';
+    } catch (e) {
+      debugPrint('Send OTP failed: $e');
+      return 'An unexpected error occurred. Please try again.';
+    }
+    return 'Failed to send verification code. Please try again.';
+  }
+
+  Future<String?> verifyOtp(String email, String otpCode) async {
+    try {
+      final response = await _dio.post(
+        ApiConstants.verifyOtp,
+        data: {
+          'email': email,
+          'otp_code': otpCode,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        _token = data['token'];
+        
+        // Save to Shared Preferences
+        final prefs = await SharedPreferences.getInstance();
+        final encryptedToken = CryptoUtils.encrypt(_token!);
+        await prefs.setString('auth_token', encryptedToken);
+
+        // Parse User
+        final userJson = data['user'];
+        _currentUser = _parseUserResponse(userJson);
+
+        // Fetch full profile info to initialize display_name correctly
+        await fetchUserProfile();
+
+        notifyListeners();
+        return null;
+      }
+    } on DioException catch (e) {
+      debugPrint('Verify OTP failed: $e');
+      if (e.response != null && e.response!.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          return data['detail'].toString();
+        }
+      }
+      return 'Verification failed. Please check your network connection.';
+    } catch (e) {
+      debugPrint('Verify OTP failed: $e');
+      return 'An unexpected error occurred. Please try again.';
+    }
+    return 'Verification failed. Please try again.';
+  }
+
+
   Future<void> logout() async {
     _token = null;
     _currentUser = null;
