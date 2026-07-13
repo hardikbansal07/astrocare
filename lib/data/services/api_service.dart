@@ -70,6 +70,18 @@ class ApiService extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> fetchAppConfig() async {
+    try {
+      final response = await _dio.get(ApiConstants.appConfig);
+      if (response.statusCode == 200) {
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('Error fetching app config: $e');
+    }
+    return null;
+  }
+
   // ----------------- Auth -----------------
 
   Future<String?> login(String email, String password) async {

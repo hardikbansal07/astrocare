@@ -26,6 +26,7 @@ class ApiConstants {
   static const String refreshToken = '/auth/refresh';
   static const String sendOtp = '/auth/send-otp';
   static const String verifyOtp = '/auth/verify-otp';
+  static const String appConfig = '/app/config';
 
 
   // User endpoints

@@ -22,6 +22,7 @@ import 'features/home/landing_screen.dart';
 import 'data/models/models.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'data/services/api_service.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -110,6 +111,29 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _checkAuth() async {
+    // 1. Handshake with /api/v1/app/config to check forced updates/maintenance
+    final config = await ApiService().fetchAppConfig();
+    if (config != null) {
+      final forceUpdate = config['force_update'] as bool? ?? false;
+      final maintenanceMode = config['maintenance_mode'] as bool? ?? false;
+      
+      if (maintenanceMode && mounted) {
+        _showBlockingDialog(
+          title: 'Under Maintenance',
+          message: 'Cerebr00 is currently undergoing maintenance. Please try again later.',
+        );
+        return;
+      }
+      
+      if (forceUpdate && mounted) {
+        _showBlockingDialog(
+          title: 'Update Required',
+          message: 'A new version of Cerebr00 is available. Please update to continue.',
+        );
+        return;
+      }
+    }
+
     await ApiService().init();
     if (mounted) {
       if (ApiService().isAuthenticated) {
@@ -122,6 +146,27 @@ class _AuthGateState extends State<AuthGate> {
         }
       }
     }
+  }
+
+  void _showBlockingDialog({required String title, required String message}) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => WillPopScope(
+        onWillPop: () async => false,
+        child: AlertDialog(
+          backgroundColor: const Color(0xFF16161D),
+          title: Text(
+            title, 
+            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            message, 
+            style: GoogleFonts.outfit(color: Colors.white70),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
