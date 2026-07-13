@@ -144,7 +144,7 @@ class LandingScreen extends StatelessWidget {
                             ),
                             child: Center(
                               child: Text(
-                                'Launch Web App ðŸš€',
+                                'Launch Web App 🚀',
                                 style: _outfit(15, FontWeight.w700, AppColors.textPrimary),
                               ),
                             ),

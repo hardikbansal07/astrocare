@@ -88,7 +88,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Reel uploaded successfully! ðŸŽ¬âœ¨',
+                'Reel uploaded successfully! 🎬✨',
                 style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600),
               ),
               backgroundColor: AppColors.onlineGreen,
@@ -360,7 +360,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                     ),
                     child: Center(
                       child: Text(
-                        'UPLOAD REEL ðŸŽ¬',
+                        'UPLOAD REEL 🎬',
                         style: _outfit(15, FontWeight.w700, AppColors.textPrimary),
                       ),
                     ),

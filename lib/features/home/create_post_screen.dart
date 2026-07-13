@@ -85,7 +85,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Post shared successfully! ðŸ“¸âœ¨',
+                'Post shared successfully! 📸✨',
                 style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600),
               ),
               backgroundColor: AppColors.onlineGreen,
@@ -335,7 +335,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                     child: Center(
                       child: Text(
-                        'SHARE POST ðŸ“¸',
+                        'SHARE POST 📸',
                         style: _outfit(15, FontWeight.w700, AppColors.textPrimary),
                       ),
                     ),
