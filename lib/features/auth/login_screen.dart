@@ -21,7 +21,10 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isLoading = false;
   bool _isGoogleLoading = false;
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
+    scopes: ['email'],
+  );
 
   late final AnimationController _fadeController;
   late final Animation<double> _fadeAnimation;

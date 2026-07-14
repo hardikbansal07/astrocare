@@ -292,7 +292,10 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
+    scopes: ['email'],
+  );
 
   @override
   void dispose() {
