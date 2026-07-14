@@ -27,12 +27,18 @@ class WebSocketService {
   bool _manuallyDisconnected = false;
 
   // Connect to the WebSocket server
-  void connect(String userId) {
+  // SECURITY: The WebSocket server now requires a valid JWT token for authentication.
+  // The token is sent as a URL query parameter only for the initial WS handshake
+  // (HTTP upgrade request). This is standard practice for WebSocket auth since
+  // browsers cannot set custom headers on WebSocket connections.
+  // After the handshake, the token is not retransmitted in the message stream.
+  void connect(String token) {
     if (_isConnected) return;
     _manuallyDisconnected = false;
 
-    final wsUriStr = '${ApiConstants.wsUrl}/$userId';
-    debugPrint('Connecting to WebSocket: $wsUriStr');
+    // Token is passed as query param for the WS handshake (not for REST requests)
+    final wsUriStr = '${ApiConstants.wsUrl}?token=${Uri.encodeQueryComponent(token)}';
+    debugPrint('Connecting to authenticated WebSocket');
 
     try {
       _channel = WebSocketChannel.connect(Uri.parse(wsUriStr));
@@ -42,24 +48,23 @@ class WebSocketService {
       _channel!.stream.listen(
         (data) {
           try {
-            debugPrint('WebSocket Received: $data');
             final parsedData = jsonDecode(data);
             
             _rawStreamController.add(parsedData);
 
             if (parsedData['call_event'] != null) {
-              return; // Bypass MessageModel mapping for call signaling
+              return;
             }
 
             if (parsedData['type'] == 'ping') {
-              return; // Ignore ping messages
+              return;
             }
 
             final message = MessageModel(
               id: parsedData['id'].toString(),
               senderId: parsedData['sender_id'].toString(),
               receiverId: parsedData['receiver_id']?.toString() ?? '',
-              senderName: parsedData['sender_name'] ?? (parsedData['sender_id'].toString() == userId ? 'Me' : 'User'),
+              senderName: parsedData['sender_name'] ?? 'User',
               content: parsedData['content'] ?? '',
               type: MessageType.text,
               timestamp: parsedData['timestamp'] != null
@@ -73,20 +78,20 @@ class WebSocketService {
           }
         },
         onError: (error) {
-          debugPrint('WebSocket Error: $error');
+          debugPrint('WebSocket error: $error');
           _isConnected = false;
-          _reconnect(userId);
+          _reconnect(token);
         },
         onDone: () {
-          debugPrint('WebSocket Connection Closed');
+          debugPrint('WebSocket connection closed');
           _isConnected = false;
-          _reconnect(userId);
+          _reconnect(token);
         },
       );
     } catch (e) {
-      debugPrint('WebSocket Connection failed: $e');
+      debugPrint('WebSocket connection failed: $e');
       _isConnected = false;
-      _reconnect(userId);
+      _reconnect(token);
     }
   }
 
@@ -104,12 +109,12 @@ class WebSocketService {
   }
 
   // Reconnection logic
-  void _reconnect(String userId) {
+  void _reconnect(String token) {
     _heartbeatTimer?.cancel();
     Future.delayed(const Duration(seconds: 5), () {
       if (!_isConnected && !_manuallyDisconnected) {
         debugPrint('Attempting to reconnect WebSocket...');
-        connect(userId);
+        connect(token);
       }
     });
   }

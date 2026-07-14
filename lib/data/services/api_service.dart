@@ -24,13 +24,20 @@ class ApiService extends ChangeNotifier {
       ),
     );
 
-    // Add interceptor to append authorization token
+    // Add interceptor to send authorization token via Bearer header ONLY.
+    // SECURITY: Tokens MUST NOT be sent as URL query parameters (?token=...)
+    // because query params are recorded in:
+    //   - Server access logs (uvicorn, nginx, Azure App Service)
+    //   - Browser history and address bar
+    //   - HTTP Referer headers sent to third-party services
+    //   - CDN and proxy logs
+    // RFC 6750 mandates Bearer token transmission via Authorization header only.
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           if (_token != null) {
+            // ONLY set Authorization header — never set query param token
             options.headers['Authorization'] = 'Bearer $_token';
-            options.queryParameters['token'] = _token;
           }
           return handler.next(options);
         },
@@ -39,7 +46,8 @@ class ApiService extends ChangeNotifier {
             debugPrint('Unauthorized API call detected (401), logging out...');
             await logout();
           }
-          debugPrint('API Error: ${e.response?.data ?? e.message}');
+          // FIX: Do not log full error response — may contain sensitive details
+          debugPrint('API Error: ${e.response?.statusCode} ${e.requestOptions.path}');
           return handler.next(e);
         },
       ),
