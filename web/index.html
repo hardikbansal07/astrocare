@@ -34,6 +34,19 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+  <!-- Firebase Web SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUsn-ci1oZQbPeO5qM8OAJAbKyeV02xAo",
+      authDomain: "cerebr00.firebaseapp.com",
+      projectId: "cerebr00",
+      storageBucket: "cerebr00.firebasestorage.app",
+      messagingSenderId: "244935281495",
+      appId: "1:244935281495:web:281be028dce8f7271f8c12"
+    };
+    initializeApp(firebaseConfig);
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
