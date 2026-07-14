@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "244935281495",
+    "project_id": "cerebr00",
+    "storage_bucket": "cerebr00.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:244935281495:android:35e13b702f0582aa1f8c12",
+        "android_client_info": {
+          "package_name": "com.astrocare.astrocare_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJuzBg1wOW7VmCZw6fJnyHp_uxhELRvgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
