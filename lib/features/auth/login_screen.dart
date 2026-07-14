@@ -5,6 +5,7 @@ import '../../data/services/api_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/services/biometric_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:url_launcher/url_launcher.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -215,6 +216,8 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      // ── Web-only download banner at top ──────────────────────────────────
+      bottomNavigationBar: kIsWeb ? _buildWebDownloadBanner() : null,
       body: Stack(
         children: [
           // ── Subtle red top glow ──────────────────────────────────────────
@@ -773,6 +776,109 @@ class _LoginScreenState extends State<LoginScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ── Web Download Banner ───────────────────────────────────────────────────
+  Widget _buildWebDownloadBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0F0F13), Color(0xFF1A1A24)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        border: Border(
+          top: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // App icon
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+              ),
+            ),
+            child: const Center(
+              child: Text('C', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Get the Cerebr00 app for a better experience!',
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                color: Colors.white70,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Android Download button
+          GestureDetector(
+            onTap: () async {
+              final uri = Uri.parse(
+                'https://github.com/hardikbansal07/app/releases/latest/download/app-release.apk',
+              );
+              if (await canLaunchUrl(uri)) launchUrl(uri);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.android, color: Colors.white, size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Download APK',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // iOS Coming Soon
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.white24),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.apple, color: Colors.white38, size: 16),
+                const SizedBox(width: 6),
+                Text(
+                  'Coming Soon',
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    color: Colors.white38,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
