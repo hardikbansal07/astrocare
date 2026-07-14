@@ -12,7 +12,20 @@
           "package_name": "com.astrocare.astrocare_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "244935281495-1m6mus9b9304s16cii3o4u10s924c58g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.astrocare.astrocare_app",
+            "certificate_hash": "d3b544466878f469a8b3497c1dc2384614ee9d87"
+          }
+        },
+        {
+          "client_id": "244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCJuzBg1wOW7VmCZw6fJnyHp_uxhELRvgM"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
