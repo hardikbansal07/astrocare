@@ -52,3 +52,7 @@ app.*.map.json
 .env
 backend/astrocare.db
 /backend/
+
+# APK files - distribute separately, not via Git
+*.apk
+*.aab
