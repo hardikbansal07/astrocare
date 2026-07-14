@@ -139,11 +139,7 @@ class _AuthGateState extends State<AuthGate> {
       if (ApiService().isAuthenticated) {
         Navigator.pushReplacementNamed(context, '/home');
       } else {
-        if (kIsWeb) {
-          Navigator.pushReplacementNamed(context, '/landing');
-        } else {
-          Navigator.pushReplacementNamed(context, '/login');
-        }
+        Navigator.pushReplacementNamed(context, '/login');
       }
     }
   }
