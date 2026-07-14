@@ -62,6 +62,28 @@ class ApiService extends ChangeNotifier {
   UserModel? get currentUser => _currentUser;
   bool get isAuthenticated => _token != null;
 
+  /// Returns true if a saved (encrypted) token exists in secure storage
+  /// Used to decide whether to show the fingerprint button
+  bool get hasStoredToken => _token != null;
+
+  /// Restores the existing session (used after biometric auth success)
+  /// Returns true if session is still valid, false if expired
+  Future<bool> restoreSession() async {
+    if (_token == null) {
+      final savedToken = await _secureStorage.read(key: 'auth_token');
+      if (savedToken == null) return false;
+      _token = CryptoUtils.decrypt(savedToken);
+      if (_token == '') { _token = null; return false; }
+    }
+    // Validate the token against the server
+    final user = await fetchUserProfile();
+    if (user == null) {
+      await logout();
+      return false;
+    }
+    return true;
+  }
+
   // Initialize service, check if we have a saved token
   Future<void> init() async {
     final savedToken = await _secureStorage.read(key: 'auth_token');

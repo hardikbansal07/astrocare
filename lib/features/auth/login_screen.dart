@@ -3,6 +3,8 @@ import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../../core/services/biometric_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,6 +22,9 @@ class _LoginScreenState extends State<LoginScreen>
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  bool _isBiometricAvailable = false;
+  String _biometricLabel = 'Fingerprint';
+  final BiometricService _biometricService = BiometricService();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     clientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
@@ -47,6 +52,55 @@ class _LoginScreenState extends State<LoginScreen>
       begin: const Offset(0, 0.08),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
+
+    // Check biometric availability on startup (not on web)
+    if (!kIsWeb) _checkBiometrics();
+  }
+
+  Future<void> _checkBiometrics() async {
+    // Only show fingerprint if user has a saved session token
+    final isLoggedInBefore = ApiService().hasStoredToken;
+    final available = await _biometricService.isAvailable();
+    final label = await _biometricService.getBiometricLabel();
+    if (mounted) {
+      setState(() {
+        _isBiometricAvailable = available && isLoggedInBefore;
+        _biometricLabel = label;
+      });
+    }
+  }
+
+  Future<void> _handleBiometricLogin() async {
+    final success = await _biometricService.authenticate(
+      reason: 'Cerebr00 me login karne ke liye apni identity verify karein',
+    );
+    if (!success) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Biometric authentication failed. Please try again.',
+                style: GoogleFonts.outfit()),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+    // Biometric success — restore session from secure storage
+    final restored = await ApiService().restoreSession();
+    if (mounted) {
+      if (restored) {
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Session expired. Please login with your password.',
+                style: GoogleFonts.outfit()),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -342,6 +396,12 @@ class _LoginScreenState extends State<LoginScreen>
 
                         // ── Google button ────────────────────────────────
                         _buildGoogleButton(),
+
+                        // ── Fingerprint button (shows only if biometrics available) ──
+                        if (_isBiometricAvailable) ...[
+                          SizedBox(height: 16),
+                          _buildBiometricButton(),
+                        ],
 
                         SizedBox(height: 40),
 
@@ -671,6 +731,47 @@ class _LoginScreenState extends State<LoginScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  // ── Biometric / Fingerprint button ────────────────────────────────────────
+  Widget _buildBiometricButton() {
+    return GestureDetector(
+      onTap: _handleBiometricLogin,
+      child: Container(
+        width: double.infinity,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C3AED).withOpacity(0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.fingerprint, color: Colors.white, size: 26),
+            const SizedBox(width: 12),
+            Text(
+              'Login with $_biometricLabel',
+              style: GoogleFonts.outfit(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ),
       ),
     );
