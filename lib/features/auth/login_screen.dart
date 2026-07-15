@@ -28,11 +28,10 @@ class _LoginScreenState extends State<LoginScreen>
   final BiometricService _biometricService = BiometricService();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    // Web clientId (used on Flutter Web)
-    clientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
-    // serverClientId: tells Android which audience the idToken should be signed for
-    // Must match GOOGLE_CLIENT_ID in the backend .env
-    serverClientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
+    // Web clientId — Firebase project (cerebr00) web OAuth client
+    clientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
+    // serverClientId — same web client, tells Android to generate idToken for this audience
+    serverClientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
     scopes: ['email'],
   );
 
