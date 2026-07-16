@@ -57,7 +57,11 @@ class _LoginScreenState extends State<LoginScreen>
     ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
 
     // Check biometric availability on startup (not on web)
-    if (!kIsWeb) _checkBiometrics();
+    if (!kIsWeb) {
+      _checkBiometrics();
+    } else {
+      _showWebInstallNotification();
+    }
   }
 
   Future<void> _checkBiometrics() async {
@@ -812,15 +816,56 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   // ── Web Download Banner ───────────────────────────────────────────────────
+  void _showWebInstallNotification() {
+    if (!kIsWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.android_rounded, color: Color(0xFF10B981), size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Android mobile par aap app download karke install kar sakte hain!',
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          action: SnackBarAction(
+            label: 'Install Now',
+            textColor: const Color(0xFFF59E0B),
+            onPressed: () async {
+              final uri = Uri.parse(
+                'https://github.com/hardikbansal07/app/releases/latest/download/app-release.apk',
+              );
+              if (await canLaunchUrl(uri)) launchUrl(uri);
+            },
+          ),
+          duration: const Duration(seconds: 8),
+          backgroundColor: const Color(0xFF1A1A24),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Colors.white10),
+          ),
+        ),
+      );
+    });
+  }
+
+  // ── Web Download Banner ───────────────────────────────────────────────────
   Widget _buildWebDownloadBanner() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F0F13), Color(0xFF1A1A24)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
+        color: const Color(0xFF0F0F13),
         border: Border(
           top: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
         ),
@@ -845,7 +890,7 @@ class _LoginScreenState extends State<LoginScreen>
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Get the Cerebr00 app for a better experience!',
+              'Android mobile par aap app download karke install kar sakte hain.',
               style: GoogleFonts.outfit(
                 fontSize: 13,
                 color: Colors.white70,
@@ -863,7 +908,7 @@ class _LoginScreenState extends State<LoginScreen>
               if (await canLaunchUrl(uri)) launchUrl(uri);
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
@@ -875,7 +920,7 @@ class _LoginScreenState extends State<LoginScreen>
                   const Icon(Icons.android, color: Colors.white, size: 16),
                   const SizedBox(width: 6),
                   Text(
-                    'Download APK',
+                    'Install Now',
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       color: Colors.white,
@@ -884,29 +929,6 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // iOS Coming Soon
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.white24),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.apple, color: Colors.white38, size: 16),
-                const SizedBox(width: 6),
-                Text(
-                  'Coming Soon',
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    color: Colors.white38,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
             ),
           ),
         ],

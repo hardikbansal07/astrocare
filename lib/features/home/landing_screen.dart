@@ -183,32 +183,22 @@ class _LandingScreenState extends State<LandingScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 40),
-
-                  // Mobile Download Section Header
-                  Text(
-                    'Download Mobile Applications',
-                    style: _outfit(15, FontWeight.w700, AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Buttons Row
-                  isMobileWidth
-                      ? Column(
-                          children: [
-                            _buildAndroidButton(context),
-                            const SizedBox(height: 12),
-                            _buildIosButton(),
-                          ],
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Expanded(child: _buildAndroidButton(context)),
-                            const SizedBox(width: 16),
-                            Expanded(child: _buildIosButton()),
-                          ],
-                        ),
+                   const SizedBox(height: 40),
+ 
+                   // Mobile Download Section Header
+                   Text(
+                     'Download Mobile Application',
+                     style: _outfit(15, FontWeight.w700, AppColors.textSecondary),
+                   ),
+                   const SizedBox(height: 16),
+ 
+                   // Android Download Button
+                   Center(
+                     child: SizedBox(
+                       width: double.infinity,
+                       child: _buildAndroidButton(context),
+                     ),
+                   ),
                 ],
               ),
             ),
@@ -246,32 +236,6 @@ class _LandingScreenState extends State<LandingScreen> {
     );
   }
 
-  Widget _buildIosButton() {
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        side: BorderSide(color: AppColors.border.withOpacity(0.5), width: 1.5),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-        backgroundColor: AppColors.surface.withOpacity(0.5),
-      ),
-      onPressed: null, // Disabled placeholder
-      icon: Icon(Icons.apple_rounded, color: AppColors.textMuted, size: 24),
-      label: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'COMING SOON ON',
-            style: GoogleFonts.outfit(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.textMuted),
-          ),
-          Text(
-            'Apple iOS',
-            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textMuted),
-          ),
-        ],
-      ),
-    );
   }
 }
 
