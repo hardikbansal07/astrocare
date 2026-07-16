@@ -239,8 +239,6 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      // ── Web-only download banner at top ──────────────────────────────────
-      bottomNavigationBar: kIsWeb ? _buildWebDownloadBanner() : null,
       body: Stack(
         children: [
           // ── Subtle red top glow ──────────────────────────────────────────
@@ -827,7 +825,7 @@ class _LoginScreenState extends State<LoginScreen>
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Android mobile par aap app download karke install kar sakte hain!',
+                  'Cerebr00 is available for Android mobile devices! You can download and install the app for the best experience.',
                   style: GoogleFonts.outfit(
                     fontSize: 14,
                     color: Colors.white,
@@ -858,81 +856,5 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       );
     });
-  }
-
-  // ── Web Download Banner ───────────────────────────────────────────────────
-  Widget _buildWebDownloadBanner() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F0F13),
-        border: Border(
-          top: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // App icon
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
-              ),
-            ),
-            child: const Center(
-              child: Text('C', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Android mobile par aap app download karke install kar sakte hain.',
-              style: GoogleFonts.outfit(
-                fontSize: 13,
-                color: Colors.white70,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          // Android Download button
-          GestureDetector(
-            onTap: () async {
-              final uri = Uri.parse(
-                'https://github.com/hardikbansal07/app/releases/latest/download/app-release.apk',
-              );
-              if (await canLaunchUrl(uri)) launchUrl(uri);
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
-                ),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.android, color: Colors.white, size: 16),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Install Now',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
