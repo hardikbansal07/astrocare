@@ -28,9 +28,8 @@ class _LoginScreenState extends State<LoginScreen>
   final BiometricService _biometricService = BiometricService();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    // Web clientId — Firebase project (cerebr00) web OAuth client
+    // This must match ApiService._googleClientId — single source of truth
     clientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
-    // serverClientId — same web client, tells Android to generate idToken for this audience
     serverClientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
     scopes: ['email'],
   );
@@ -62,8 +61,8 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Future<void> _checkBiometrics() async {
-    // Only show fingerprint if user has a saved session token
-    final isLoggedInBefore = ApiService().hasStoredToken;
+    // Correctly check PERSISTENT secure storage (not just in-memory _token)
+    final isLoggedInBefore = await ApiService().hasStoredToken();
     final available = await _biometricService.isAvailable();
     final label = await _biometricService.getBiometricLabel();
     if (mounted) {
@@ -378,12 +377,24 @@ class _LoginScreenState extends State<LoginScreen>
                                           backgroundColor: const Color(0xFF7C3AED),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                         ),
-                                        onPressed: () {
+                                        onPressed: () async {
+                                          final email = resetEmailController.text.trim();
+                                          if (email.isEmpty) return;
                                           Navigator.pop(ctx);
+                                          // Show loading while sending
+                                          final error = await ApiService().sendPasswordResetEmail(email);
+                                          if (!mounted) return;
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
-                                              content: Text('Password reset link sent to ${resetEmailController.text}!', style: GoogleFonts.outfit()),
-                                              backgroundColor: const Color(0xFF059669),
+                                              content: Text(
+                                                error == null
+                                                    ? 'OTP sent to $email. Use it to verify and set a new password.'
+                                                    : error,
+                                                style: GoogleFonts.outfit(),
+                                              ),
+                                              backgroundColor: error == null
+                                                  ? const Color(0xFF059669)
+                                                  : Colors.redAccent,
                                             ),
                                           );
                                         },

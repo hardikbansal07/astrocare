@@ -63,9 +63,18 @@ class ApiService extends ChangeNotifier {
   UserModel? get currentUser => _currentUser;
   bool get isAuthenticated => _token != null;
 
-  /// Returns true if a saved (encrypted) token exists in secure storage
-  /// Used to decide whether to show the fingerprint button
-  bool get hasStoredToken => _token != null;
+  // The single canonical Google OAuth clientId used across the entire app.
+  // Must match the clientId used in login_screen.dart and landing_screen.dart.
+  static const String _googleClientId =
+      '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com';
+
+  /// Returns true if a saved session token exists in PERSISTENT secure storage.
+  /// Uses async check so it works even before init() has been called.
+  /// Used to decide whether to show the fingerprint/biometric button on login.
+  Future<bool> hasStoredToken() async {
+    final saved = await _secureStorage.read(key: 'auth_token');
+    return saved != null && saved.isNotEmpty;
+  }
 
   /// Restores the existing session (used after biometric auth success)
   /// Returns true if session is still valid, false if expired
@@ -305,6 +314,27 @@ class ApiService extends ChangeNotifier {
   }
 
 
+  /// Sends a password reset OTP to the given email address.
+  /// Returns null on success, or an error message string on failure.
+  Future<String?> sendPasswordResetEmail(String email) async {
+    if (email.trim().isEmpty) return 'Please enter your email address.';
+    try {
+      final response = await _dio.post(
+        '/auth/send-otp',
+        data: {'email': email.trim(), 'purpose': 'password_reset'},
+      );
+      if (response.statusCode == 200) return null; // success
+      return response.data['detail'] ?? 'Failed to send reset email.';
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 429) {
+        return 'Too many requests. Please wait 2 minutes before trying again.';
+      }
+      return e.response?.data?['detail'] ?? 'Network error. Please try again.';
+    } catch (e) {
+      return 'An unexpected error occurred.';
+    }
+  }
+
   Future<void> logout() async {
     _token = null;
     _currentUser = null;
@@ -312,7 +342,7 @@ class ApiService extends ChangeNotifier {
     await _secureStorage.delete(key: 'auth_token');
     try {
       final googleSignIn = GoogleSignIn(
-        clientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
+        clientId: _googleClientId,
         scopes: ['email'],
       );
       await googleSignIn.signOut();

@@ -292,7 +292,8 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
   bool _isGoogleLoading = false;
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    clientId: '143385138414-iguomgiehi6h6slakthlvkjl89c3lgsh.apps.googleusercontent.com',
+    // Must match ApiService._googleClientId — single source of truth for Google OAuth
+    clientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
     scopes: ['email'],
   );
 
@@ -647,12 +648,23 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                                 backgroundColor: const Color(0xFF7C3AED),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
-                              onPressed: () {
+                              onPressed: () async {
+                                final email = resetEmailController.text.trim();
+                                if (email.isEmpty) return;
                                 Navigator.pop(ctx);
+                                final error = await ApiService().sendPasswordResetEmail(email);
+                                if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('Password reset link sent to ${resetEmailController.text}!', style: GoogleFonts.outfit()),
-                                    backgroundColor: const Color(0xFF059669),
+                                    content: Text(
+                                      error == null
+                                          ? 'OTP sent to $email. Use it to verify and reset your password.'
+                                          : error,
+                                      style: GoogleFonts.outfit(),
+                                    ),
+                                    backgroundColor: error == null
+                                        ? const Color(0xFF059669)
+                                        : Colors.redAccent,
                                   ),
                                 );
                               },
