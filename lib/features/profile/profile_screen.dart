@@ -648,6 +648,90 @@ class _ProfileScreenState extends State<ProfileScreen>
                             },
                           ),
                         ),
+                        Divider(color: AppColors.border, height: 1),
+                        ListTile(
+                          onTap: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                backgroundColor: AppColors.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  side: Border.all(color: AppColors.border, width: 0.5),
+                                ),
+                                title: Text(
+                                  'Logout',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                content: Text(
+                                  'Are you sure you want to log out of your account?',
+                                  style: GoogleFonts.outfit(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: Text(
+                                      'Cancel',
+                                      style: GoogleFonts.outfit(
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    child: Text(
+                                      'Logout',
+                                      style: GoogleFonts.outfit(
+                                        color: AppColors.accentRed,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+
+                            if (confirm == true && context.mounted) {
+                              await ApiService().logout();
+                              if (context.mounted) {
+                                Navigator.pushNamedAndRemoveUntil(
+                                  context,
+                                  '/login',
+                                  (route) => false,
+                                );
+                              }
+                            }
+                          },
+                          leading: Icon(
+                            Icons.logout_rounded,
+                            color: AppColors.accentRed,
+                          ),
+                          title: Text(
+                            'Logout',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.accentRed,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Sign out of your account safely',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 14,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
