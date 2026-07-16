@@ -657,7 +657,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 backgroundColor: AppColors.surface,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
-                                  side: Border.all(color: AppColors.border, width: 0.5),
+                                  side: BorderSide(color: AppColors.border, width: 0.5),
                                 ),
                                 title: Text(
                                   'Logout',
