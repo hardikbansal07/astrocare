@@ -17,13 +17,17 @@ class ApiService extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
 
   ApiService._internal() {
-    _dio = Dio(
-      BaseOptions(
-        baseUrl: ApiConstants.baseUrl,
-        connectTimeout: const Duration(milliseconds: ApiConstants.connectTimeout),
-        receiveTimeout: const Duration(milliseconds: ApiConstants.receiveTimeout),
-      ),
+    // Base options shared by both Dio instances
+    final baseOpts = BaseOptions(
+      baseUrl: ApiConstants.baseUrl,
+      connectTimeout: const Duration(milliseconds: ApiConstants.connectTimeout),
+      receiveTimeout: const Duration(milliseconds: ApiConstants.receiveTimeout),
     );
+
+    _dio = Dio(baseOpts);
+
+    // Separate clean Dio for refresh calls — no interceptor to avoid loops.
+    _refreshDio = Dio(baseOpts);
 
     // Add interceptor to send authorization token via Bearer header ONLY.
     // SECURITY: Tokens MUST NOT be sent as URL query parameters (?token=...)
@@ -43,9 +47,23 @@ class ApiService extends ChangeNotifier {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401) {
-            debugPrint('Unauthorized API call detected (401), logging out...');
-            await logout();
+          if (e.response?.statusCode == 401 && !_isRefreshing) {
+            // Attempt a silent token refresh before giving up and logging out.
+            final refreshed = await _tryRefreshToken();
+            if (refreshed) {
+              // Retry the original request with the new token.
+              final opts = e.requestOptions;
+              opts.headers['Authorization'] = 'Bearer $_token';
+              try {
+                final retryResponse = await _dio.fetch(opts);
+                return handler.resolve(retryResponse);
+              } catch (retryErr) {
+                debugPrint('Retry after refresh failed: $retryErr');
+              }
+            } else {
+              debugPrint('Token refresh failed, logging out...');
+              await logout();
+            }
           }
           // FIX: Do not log full error response — may contain sensitive details
           debugPrint('API Error: ${e.response?.statusCode} ${e.requestOptions.path}');
@@ -55,9 +73,59 @@ class ApiService extends ChangeNotifier {
     );
   }
 
+  /// Silently refreshes the access token using the stored refresh token.
+  /// Returns true if a new token was successfully obtained, false otherwise.
+  Future<bool> _tryRefreshToken() async {
+    if (_isRefreshing) return false;
+    _isRefreshing = true;
+    try {
+      // Read the refresh token from secure storage (handles app restarts)
+      final storedRefreshToken = _refreshToken ?? await _secureStorage.read(key: 'refresh_token');
+      if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
+        debugPrint('No refresh token available.');
+        return false;
+      }
+
+      // Use the clean _refreshDio (no auth interceptor) to avoid loops.
+      // Backend expects refresh_token as a query parameter.
+      final response = await _refreshDio.post(
+        '/auth/refresh',
+        queryParameters: {'refresh_token': storedRefreshToken},
+      );
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        _token = data['token'];
+        final newRefreshToken = data['refresh_token'];
+
+        // Persist the new tokens
+        if (_token != null) {
+          final encryptedToken = CryptoUtils.encrypt(_token!);
+          await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+        }
+        if (newRefreshToken != null) {
+          _refreshToken = newRefreshToken;
+          await _secureStorage.write(key: 'refresh_token', value: newRefreshToken);
+        }
+        debugPrint('Token refreshed successfully.');
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Token refresh error: $e');
+    } finally {
+      _isRefreshing = false;
+    }
+    return false;
+  }
+
   late final Dio _dio;
+  // Separate Dio instance for token refresh — bypasses the auth interceptor
+  // to avoid infinite retry loops when refreshing.
+  late final Dio _refreshDio;
   String? _token;
+  String? _refreshToken;
   UserModel? _currentUser;
+  bool _isRefreshing = false;
 
   String? get token => _token;
   UserModel? get currentUser => _currentUser;
@@ -139,8 +207,16 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
 
+        // Save access token to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
         await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+
+        // Save refresh token for silent re-authentication
+        final refreshToken = data['refresh_token'];
+        if (refreshToken != null) {
+          _refreshToken = refreshToken;
+          await _secureStorage.write(key: 'refresh_token', value: refreshToken);
+        }
 
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
@@ -179,9 +255,16 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
-        // Save to Secure Storage
+        // Save access token to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
         await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+
+        // Save refresh token for silent re-authentication
+        final refreshToken = data['refresh_token'];
+        if (refreshToken != null) {
+          _refreshToken = refreshToken;
+          await _secureStorage.write(key: 'refresh_token', value: refreshToken);
+        }
 
         // Parse User
         final userJson = data['user'];
@@ -224,8 +307,16 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
+        // Save access token to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
         await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+
+        // Save refresh token for silent re-authentication
+        final refreshToken = data['refresh_token'];
+        if (refreshToken != null) {
+          _refreshToken = refreshToken;
+          await _secureStorage.write(key: 'refresh_token', value: refreshToken);
+        }
 
         final userJson = data['user'];
         _currentUser = _parseUserResponse(userJson);
@@ -304,9 +395,16 @@ class ApiService extends ChangeNotifier {
         final data = response.data;
         _token = data['token'];
         
-        // Save to Secure Storage
+        // Save access token to Secure Storage
         final encryptedToken = CryptoUtils.encrypt(_token!);
         await _secureStorage.write(key: 'auth_token', value: encryptedToken);
+
+        // Save refresh token for silent re-authentication
+        final refreshToken = data['refresh_token'];
+        if (refreshToken != null) {
+          _refreshToken = refreshToken;
+          await _secureStorage.write(key: 'refresh_token', value: refreshToken);
+        }
 
         // Parse User
         final userJson = data['user'];
@@ -383,9 +481,12 @@ class ApiService extends ChangeNotifier {
 
   Future<void> logout() async {
     _token = null;
+    _refreshToken = null;
     _currentUser = null;
+    _isRefreshing = false;
     WebSocketService().disconnect();
     await _secureStorage.delete(key: 'auth_token');
+    await _secureStorage.delete(key: 'refresh_token');
     try {
       final googleSignIn = GoogleSignIn(
         clientId: _googleClientId,

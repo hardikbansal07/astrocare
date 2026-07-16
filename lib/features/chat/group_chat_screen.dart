@@ -123,9 +123,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _controller.clear();
 
     if (!WebSocketService().isConnected) {
-      // Reconnect if socket closed
-      final currentUserId = ApiService().currentUser?.id ?? '0';
-      WebSocketService().connect(currentUserId);
+      // Reconnect if socket closed using JWT token for authentication
+      final jwtToken = ApiService().token;
+      if (jwtToken != null) WebSocketService().connect(jwtToken);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Reconnecting to server... Please try sending again.', style: _outfit(14, FontWeight.w500, Colors.white)),

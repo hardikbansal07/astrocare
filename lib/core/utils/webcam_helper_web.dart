@@ -1,4 +1,4 @@
-import 'dart:convert';
+// ignore: avoid_web_libraries_in_flutter
 import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
@@ -19,9 +19,9 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
   html.MediaStream? localStream;
 
   // Register the element view factory
-  ui_web.platformViewRegistry.registerCustomPanelFactory(
+  ui_web.platformViewRegistry.registerViewFactory(
     viewId,
-    (cb) => videoElement,
+    (int id) => videoElement,
   );
 
   // Attempt to request webcam access
@@ -168,7 +168,7 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
   );
 
   // Stop camera tracks to turn off camera light
-  localStream.getTracks().forEach((track) {
+  localStream?.getTracks().forEach((track) {
     track.stop();
   });
 

@@ -244,7 +244,10 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
 
   void _setupWebSocket() {
     final currentUserId = ApiService().currentUser?.id ?? '0';
-    WebSocketService().connect(currentUserId);
+    final jwtToken = ApiService().token;
+    if (jwtToken != null) {
+      WebSocketService().connect(jwtToken);
+    }
     
     _wsSubscription?.cancel();
     _wsSubscription = WebSocketService().messagesStream.listen((msg) {
@@ -625,8 +628,8 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     
     if (!WebSocketService().isConnected) {
       _showSnack('Not connected. Reconnecting to chat server... Please try again.');
-      final currentUserId = ApiService().currentUser?.id ?? '0';
-      WebSocketService().connect(currentUserId);
+      final jwtToken = ApiService().token;
+      if (jwtToken != null) WebSocketService().connect(jwtToken);
       return;
     }
 

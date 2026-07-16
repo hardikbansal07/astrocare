@@ -175,9 +175,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadUnreadNotifCount();
     _loadAllFeedPosts();
 
-    // Connect WebSocket globally so this user is online to receive calls/messages
-    final currentUserId = ApiService().currentUser?.id ?? '0';
-    WebSocketService().connect(currentUserId);
+    // Connect WebSocket using the JWT access token for authentication
+    final jwtToken = ApiService().token;
+    if (jwtToken != null) {
+      WebSocketService().connect(jwtToken);
+    }
 
     // Listen to call invites globally and auto-open ChatScreen if not already in it
     _globalCallSubscription = WebSocketService().rawStream.listen((parsed) {
@@ -335,9 +337,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      final currentUserId = ApiService().currentUser?.id ?? '0';
-      if (currentUserId != '0') {
-        WebSocketService().connect(currentUserId);
+      final jwtToken = ApiService().token;
+      if (jwtToken != null) {
+        WebSocketService().connect(jwtToken);
       }
       _loadChatRooms(silent: true);
       _loadStories();
