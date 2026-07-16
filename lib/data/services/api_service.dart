@@ -453,14 +453,29 @@ class ApiService extends ChangeNotifier {
   Future<List<dynamic>> searchCities(String query) async {
     if (query.trim().isEmpty) return [];
     try {
-      final response = await _dio.get(
-        '/geocoding/search',
-        queryParameters: {
-          'query': query,
-        },
-      );
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data as List<dynamic>? ?? [];
+      if (kIsWeb) {
+        // On Flutter Web: use the Vercel serverless proxy at /api/geocoding
+        // This avoids CORS since the request stays on the same origin (app-eta-livid-28.vercel.app)
+        final proxyDio = Dio(BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ));
+        final response = await proxyDio.get(
+          'https://app-eta-livid-28.vercel.app/api/geocoding',
+          queryParameters: {'query': query},
+        );
+        if (response.statusCode == 200 && response.data != null) {
+          return response.data as List<dynamic>? ?? [];
+        }
+      } else {
+        // On mobile: call backend proxy directly (no CORS restriction on mobile)
+        final response = await _dio.get(
+          '/geocoding/search',
+          queryParameters: {'query': query},
+        );
+        if (response.statusCode == 200 && response.data != null) {
+          return response.data as List<dynamic>? ?? [];
+        }
       }
     } catch (e) {
       debugPrint('Search cities failed: $e');
