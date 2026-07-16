@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/utils/webcam_helper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
 
@@ -40,6 +42,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   Future<void> _pickImage(ImageSource source) async {
     try {
+      if (source == ImageSource.camera && kIsWeb) {
+        final dataUrl = await captureWebcamPhoto(context);
+        if (dataUrl != null) {
+          final base64Str = dataUrl.split(',').last;
+          final bytes = base64Decode(base64Str);
+          setState(() {
+            _pickedImage = XFile.fromData(bytes, mimeType: 'image/jpeg');
+            _pickedImageBytes = bytes;
+          });
+        }
+        return;
+      }
+
       final picker = ImagePicker();
       final image = await picker.pickImage(
         source: source,

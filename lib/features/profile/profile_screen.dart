@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/webcam_helper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../data/models/models.dart';
@@ -1015,9 +1017,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _pickAndUploadAvatar() async {
-    final picker = ImagePicker();
     // Show source selection
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -1034,12 +1035,12 @@ class _ProfileScreenState extends State<ProfileScreen>
               ListTile(
                 leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF7C3AED).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.camera_alt_rounded, color: Color(0xFF7C3AED))),
                 title: Text('Camera', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
-                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                onTap: () => Navigator.pop(ctx, 'camera'),
               ),
               ListTile(
                 leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(Icons.photo_library_rounded, color: Color(0xFFB91C1C))),
                 title: Text('Gallery', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 16)),
-                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
               ),
               SizedBox(height: 8),
             ],
@@ -1049,21 +1050,41 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
     if (source == null) return;
     try {
-      final file = await picker.pickImage(source: source, imageQuality: 80, maxWidth: 800);
-      if (file == null) return;
-      // Convert to base64 data URL
-      final bytes = await file.readAsBytes();
-      final ext = file.path.split('.').last.toLowerCase();
-      final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
-      final base64Str = base64Encode(bytes);
-      final dataUrl = 'data:$mime;base64,$base64Str';
+      String? dataUrl;
+      if (source == 'camera') {
+        if (kIsWeb) {
+          dataUrl = await captureWebcamPhoto(context);
+        } else {
+          final picker = ImagePicker();
+          final file = await picker.pickImage(source: ImageSource.camera, imageQuality: 80, maxWidth: 800);
+          if (file != null) {
+            final bytes = await file.readAsBytes();
+            final ext = file.path.split('.').last.toLowerCase();
+            final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+            final base64Str = base64Encode(bytes);
+            dataUrl = 'data:$mime;base64,$base64Str';
+          }
+        }
+      } else {
+        final picker = ImagePicker();
+        final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 800);
+        if (file != null) {
+          final bytes = await file.readAsBytes();
+          final ext = file.path.split('.').last.toLowerCase();
+          final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+          final base64Str = base64Encode(bytes);
+          dataUrl = 'data:$mime;base64,$base64Str';
+        }
+      }
+
+      if (dataUrl == null) return;
       // Upload
       final ok = await ApiService().updateAvatarUrl(dataUrl);
       if (ok && mounted) {
         setState(() {
           _user = UserModel(
             id: _user.id, name: _user.name, handle: _user.handle,
-            avatarUrl: dataUrl, bio: _user.bio, quote: _user.quote,
+            avatarUrl: dataUrl!, bio: _user.bio, quote: _user.quote,
             location: _user.location, interests: _user.interests, tags: _user.tags,
             followers: _user.followers, following: _user.following, posts: _user.posts,
             gender: _user.gender, nakshatra: _user.nakshatra, pada: _user.pada,
