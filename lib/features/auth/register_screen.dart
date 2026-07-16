@@ -350,7 +350,12 @@ class _RegisterScreenState extends State<RegisterScreen>
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.trim().isEmpty) return 'Please enter your name';
-        if (v.trim().length < 2) return 'Name must be at least 2 characters';
+        final val = v.trim();
+        if (val.length < 3) return 'Name must be at least 3 characters';
+        if (val.length > 50) return 'Name must be under 50 characters';
+        if (!RegExp(r'^[a-zA-Z\s\-]+$').hasMatch(val)) {
+          return 'Name can only contain letters, spaces, and hyphens';
+        }
         return null;
       },
       decoration: _inputDecoration(
