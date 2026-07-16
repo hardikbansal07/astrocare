@@ -114,11 +114,16 @@ class ApiService extends ChangeNotifier {
 
   // ----------------- Auth -----------------
 
-  Future<String?> loginWithGoogle(String idToken) async {
+  Future<String?> loginWithGoogle({String? idToken, String? accessToken}) async {
     try {
+      // Build payload — send whichever token is available
+      final Map<String, dynamic> payload = {};
+      if (idToken != null) payload['id_token'] = idToken;
+      if (accessToken != null) payload['access_token'] = accessToken;
+
       final response = await _dio.post(
         '/auth/google',
-        data: {'id_token': idToken},
+        data: payload,
       );
       if (response.statusCode == 200) {
         final data = response.data;

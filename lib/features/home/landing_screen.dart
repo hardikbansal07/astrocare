@@ -316,8 +316,9 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
+      final String? accessToken = googleAuth.accessToken;
 
-      if (idToken == null) {
+      if (idToken == null && accessToken == null) {
         setState(() => _isGoogleLoading = false);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -330,7 +331,8 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
         return;
       }
 
-      final error = await ApiService().loginWithGoogle(idToken);
+      final error = await ApiService().loginWithGoogle(idToken: idToken, accessToken: accessToken);
+
 
       if (mounted) {
         setState(() => _isGoogleLoading = false);

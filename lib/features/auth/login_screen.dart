@@ -132,8 +132,11 @@ class _LoginScreenState extends State<LoginScreen>
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
+      final String? accessToken = googleAuth.accessToken;
 
-      if (idToken == null) {
+      // On Flutter Web, google_sign_in_web returns accessToken (not idToken)
+      // On Android/iOS, idToken is returned
+      if (idToken == null && accessToken == null) {
         setState(() => _isGoogleLoading = false);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -147,7 +150,11 @@ class _LoginScreenState extends State<LoginScreen>
         return;
       }
 
-      final error = await ApiService().loginWithGoogle(idToken);
+      final error = await ApiService().loginWithGoogle(
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+
 
       if (mounted) {
         setState(() => _isGoogleLoading = false);
