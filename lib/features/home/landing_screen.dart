@@ -45,7 +45,7 @@ class _LandingScreenState extends State<LandingScreen> {
   Future<void> _downloadApk(BuildContext context) async {
     // APK hosted on GitHub Releases
     final apkUrl = Uri.parse(
-      'https://astrocarestorage.blob.core.windows.net/downloads/app-release.apk',
+      'https://github.com/hardikbansal07/astrocare-releases/raw/main/app-release.apk',
     );
 
     try {
