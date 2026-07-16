@@ -1064,7 +1064,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
             if (!v.contains(RegExp(r'[A-Z]'))) return 'Must contain an uppercase letter';
             if (!v.contains(RegExp(r'[a-z]'))) return 'Must contain a lowercase letter';
             if (!v.contains(RegExp(r'[0-9]'))) return 'Must contain a digit';
-            if (!v.contains(RegExp(r'[@#$!%*?&]'))) return 'Must contain a special symbol (@#$!%*?&)';
+            if (!v.contains(RegExp(r'[@#$!%*?&]'))) return r'Must contain a special symbol (@#$!%*?&)';
             return null;
           },
           decoration: _inputDecoration(

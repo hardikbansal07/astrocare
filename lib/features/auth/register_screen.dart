@@ -357,7 +357,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         if (!v.contains(RegExp(r'[A-Z]'))) return 'Must contain at least one uppercase letter';
         if (!v.contains(RegExp(r'[a-z]'))) return 'Must contain at least one lowercase letter';
         if (!v.contains(RegExp(r'[0-9]'))) return 'Must contain at least one digit';
-        if (!v.contains(RegExp(r'[@#$!%*?&]'))) return 'Must contain at least one special character (@#$!%*?&)';
+        if (!v.contains(RegExp(r'[@#$!%*?&]'))) return r'Must contain at least one special character (@#$!%*?&)';
         return null;
       },
       decoration: _inputDecoration(
@@ -514,7 +514,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         ),
         const SizedBox(height: 6),
         Text(
-          'Password must be at least 10 characters long and contain uppercase, lowercase, digit, and special symbol (@#$!%*?&).',
+          r'Password must be at least 10 characters long and contain uppercase, lowercase, digit, and special symbol (@#$!%*?&).',
           style: GoogleFonts.outfit(
             fontSize: 11,
             color: AppColors.textSecondary.withOpacity(0.7),
