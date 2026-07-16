@@ -803,7 +803,7 @@ class _LoginScreenState extends State<LoginScreen>
             textColor: const Color(0xFFF59E0B),
             onPressed: () async {
               final uri = Uri.parse(
-                'https://github.com/hardikbansal07/app/releases/latest/download/app-release.apk',
+                'https://astrocarestorage.blob.core.windows.net/downloads/app-release.apk',
               );
               if (await canLaunchUrl(uri)) launchUrl(uri);
             },
