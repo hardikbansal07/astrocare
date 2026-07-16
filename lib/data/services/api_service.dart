@@ -424,16 +424,13 @@ class ApiService extends ChangeNotifier {
     if (query.trim().isEmpty) return [];
     try {
       final response = await _dio.get(
-        'https://geocoding-api.open-meteo.com/v1/search',
+        '/geocoding/search',
         queryParameters: {
-          'name': query,
-          'count': 5,
-          'language': 'en',
-          'format': 'json',
+          'query': query,
         },
       );
       if (response.statusCode == 200 && response.data != null) {
-        return response.data['results'] as List<dynamic>? ?? [];
+        return response.data as List<dynamic>? ?? [];
       }
     } catch (e) {
       debugPrint('Search cities failed: $e');
