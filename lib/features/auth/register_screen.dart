@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/api_service.dart';
@@ -26,6 +27,9 @@ class _RegisterScreenState extends State<RegisterScreen>
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
 
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +47,9 @@ class _RegisterScreenState extends State<RegisterScreen>
       begin: const Offset(0, 0.08),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
+
+    _termsRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Terms of Service', _termsText);
+    _privacyRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Privacy Policy', _privacyText);
   }
 
   @override
@@ -52,6 +59,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _fadeController.dispose();
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -581,19 +590,23 @@ class _RegisterScreenState extends State<RegisterScreen>
                       text: 'By creating an account, you agree to our '),
                   TextSpan(
                     text: 'Terms of Service',
+                    recognizer: _termsRecognizer,
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       color: const Color(0xFF7C3AED),
                       fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
                     ),
                   ),
                   const TextSpan(text: ' and '),
                   TextSpan(
                     text: 'Privacy Policy',
+                    recognizer: _privacyRecognizer,
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       color: const Color(0xFF7C3AED),
                       fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
                     ),
                   ),
                   const TextSpan(text: '.'),
@@ -605,6 +618,120 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
   }
+
+  void _showDocumentDialog(BuildContext context, String title, String content) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF0F0F13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ],
+          ),
+          content: Container(
+            width: double.maxFinite,
+            constraints: const BoxConstraints(maxHeight: 400),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Text(
+                content,
+                style: GoogleFonts.outfit(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'Close',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF7C3AED),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static const String _termsText = '''
+Welcome to Cerebr00 (also referred to as "AstroCare"). By accessing or using our mobile application and web services (collectively, the "Service"), you agree to be bound by these Terms of Service ("Terms"). Please read them carefully.
+
+1. Acceptance of Terms
+By creating an account, registering, or using Cerebr00, you agree to comply with and be bound by these Terms, our Privacy Policy, and any additional guidelines provided. If you do not agree, you must not use the Service.
+
+2. User Accounts & Verification
+- To access certain features, you must register by providing a valid email address and verified OTP.
+- You are responsible for maintaining the confidentiality of your account credentials (passwords and authentication tokens).
+- You agree to provide accurate and complete registration info, including birth details (Date, Time, and Location) which are necessary for chart calculation.
+
+3. Nature of Astrological Services & Disclaimers
+- Astrological calculations, matchmaking compatibilities, and charts are generated based on astronomical algorithms and parameters.
+- These calculations and insights are provided for personal self-reflection, awareness, and entertainment purposes. We make no guarantees regarding the absolute accuracy, future predictions, or outcomes of compatibilities.
+- The Service does not constitute professional psychological, relationship, financial, or medical advice.
+
+4. User Conduct & Community Rules
+- You agree not to post harmful, abusive, harassing, defamatory, or obscene content in communities or messages.
+- You will not attempt to bypass security, reverse engineer the application, or scrape user profiles.
+- Any violation of these guidelines may result in immediate suspension or termination of your account.
+
+5. Modifications to the Service
+We reserve the right to modify, suspend, or terminate the Service or any part of it at any time without notice. We are not liable to you or any third party for such modifications.
+
+6. Governing Law
+These Terms shall be governed by and construed in accordance with the laws applicable to the jurisdiction where Cerebr00 operates, without regard to conflict of law principles.
+''';
+
+  static const String _privacyText = '''
+At Cerebr00, your privacy is our top priority. This Privacy Policy describes how we collect, use, store, and protect your personal information when you use our web and mobile applications.
+
+1. Information We Collect
+To provide accurate astrological charts and compatibility matching, we collect the following:
+- Account Data: Email address and authentication credentials.
+- Astrological Details: Date of Birth, Time of Birth, and Gender.
+- Location Coordinates: City and geographical coordinates (Latitude and Longitude) to identify exact local birth time zones and nakshatra calculations.
+- Profile Details: Name, biography, avatar picture, and optional user posts.
+
+2. How We Use Your Information
+We use the collected data to:
+- Perform precise chart calculations, nakshatra, and pada evaluations.
+- Match profiles based on astrological criteria and compatibility algorithms.
+- Deliver secure authentication via OTP and session tokens.
+- Securely retrieve city matching and geocoding details using our backend proxy.
+
+3. Privacy Controls & Data Sharing
+- Privacy Settings: You have full control over your profile visibility. You can toggle your account to "Private" in Settings to require follow approval before others can view your profile details.
+- Public Sharing: Public posts and details inside communities are visible to other members.
+- We do not sell, rent, or trade your personal birth data or private credentials to third-party advertisers.
+
+4. Security of Data
+- We implement industry-standard encryption, including SSL/HTTPS transport and secure password hashing algorithms (Bcrypt).
+- User authentication tokens are stored securely using device-level secure storage (Keychain/Keystore) on mobile or browser secure storage.
+
+5. Data Retention & Account Deletion
+We retain your personal data only as long as your account is active. You may request complete account deletion at any time through the profile settings, which will permanently purge your email, credentials, and astrological coordinates from our databases.
+''';
 
   // ── Create Account button ─────────────────────────────────────────────────
   Widget _buildCreateAccountButton() {
