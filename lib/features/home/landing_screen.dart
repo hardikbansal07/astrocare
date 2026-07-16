@@ -43,14 +43,11 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Future<void> _downloadApk(BuildContext context) async {
-    // Get server base URL dynamically by removing "/api/v1" suffix
-    final apiBase = ApiConstants.baseUrl;
-    final serverBase = apiBase.endsWith('/api/v1') 
-        ? apiBase.substring(0, apiBase.length - 7)
-        : apiBase;
-        
-    final apkUrl = Uri.parse('$serverBase/api/v1/uploads/app/app-release.apk');
-    
+    // APK hosted on GitHub Releases
+    final apkUrl = Uri.parse(
+      'https://github.com/hardikbansal07/app/releases/latest/download/app-release.apk',
+    );
+
     try {
       if (await canLaunchUrl(apkUrl)) {
         await launchUrl(apkUrl, mode: LaunchMode.externalApplication);
@@ -58,12 +55,14 @@ class _LandingScreenState extends State<LandingScreen> {
         throw 'Could not launch $apkUrl';
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Download failed: Please ensure server is active.', style: GoogleFonts.outfit()),
-          backgroundColor: AppColors.accentRed,
-        ),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Download failed. Please try again.', style: GoogleFonts.outfit()),
+            backgroundColor: AppColors.accentRed,
+          ),
+        );
+      }
     }
   }
 
