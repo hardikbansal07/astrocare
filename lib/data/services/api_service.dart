@@ -209,13 +209,14 @@ class ApiService extends ChangeNotifier {
     return 'Login failed. Please try again.';
   }
 
-  Future<bool> register(String email, String password) async {
+  Future<bool> register(String email, String password, {String acceptedTermsVersion = '1.0'}) async {
     try {
       final response = await _dio.post(
         ApiConstants.register,
         data: {
           'email': email,
           'password': password,
+          'accepted_terms_version': acceptedTermsVersion,
         },
       );
 
@@ -239,6 +240,26 @@ class ApiService extends ChangeNotifier {
       debugPrint('Registration failed: $e');
     }
     return false;
+  }
+
+  /// Fetches legal documents (Terms and Privacy) from the backend.
+  /// Returns a Map containing {'terms': '...', 'privacy': '...', 'terms_version': '...', 'privacy_version': '...'} or null on failure.
+  Future<Map<String, String>?> fetchLegalDocuments() async {
+    try {
+      final response = await _dio.get('/legal/documents');
+      if (response.statusCode == 200) {
+        final data = response.data;
+        return {
+          'terms': data['terms']['content'] ?? '',
+          'terms_version': data['terms']['version'] ?? '1.0',
+          'privacy': data['privacy']['content'] ?? '',
+          'privacy_version': data['privacy']['version'] ?? '1.0',
+        };
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch legal documents: $e');
+    }
+    return null;
   }
 
   Future<String?> sendOtp(String email) async {

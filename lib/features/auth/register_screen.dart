@@ -24,6 +24,10 @@ class _RegisterScreenState extends State<RegisterScreen>
   bool _isLoading = false;
   bool _acceptedTerms = false;
 
+  String _fetchedTerms = '';
+  String _fetchedPrivacy = '';
+  String _termsVersion = '1.0';
+
   late final AnimationController _fadeController;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
@@ -49,8 +53,21 @@ class _RegisterScreenState extends State<RegisterScreen>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeOut));
 
-    _termsRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Terms of Service', _termsText);
-    _privacyRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Privacy Policy', _privacyText);
+    _termsRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Terms of Service', _fetchedTerms.isNotEmpty ? _fetchedTerms : _termsText);
+    _privacyRecognizer = TapGestureRecognizer()..onTap = () => _showDocumentDialog(context, 'Privacy Policy', _fetchedPrivacy.isNotEmpty ? _fetchedPrivacy : _privacyText);
+    
+    _loadLegalDocuments();
+  }
+
+  void _loadLegalDocuments() async {
+    final docs = await ApiService().fetchLegalDocuments();
+    if (docs != null && mounted) {
+      setState(() {
+        _fetchedTerms = docs['terms'] ?? '';
+        _fetchedPrivacy = docs['privacy'] ?? '';
+        _termsVersion = docs['terms_version'] ?? '1.0';
+      });
+    }
   }
 
   @override
@@ -84,6 +101,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     final success = await ApiService().register(
       _emailController.text.trim(),
       _passwordController.text.trim(),
+      acceptedTermsVersion: _termsVersion,
     );
 
     if (mounted) {
