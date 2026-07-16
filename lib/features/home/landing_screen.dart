@@ -338,7 +338,12 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
         setState(() => _isGoogleLoading = false);
         if (error == null) {
           Navigator.pop(context); // Close dialog
-          Navigator.pushReplacementNamed(context, '/home');
+          final currentUser = ApiService().currentUser;
+          if (currentUser != null && (currentUser.gender == null || currentUser.nakshatra == null)) {
+            Navigator.pushReplacementNamed(context, '/profile-setup');
+          } else {
+            Navigator.pushReplacementNamed(context, '/home');
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

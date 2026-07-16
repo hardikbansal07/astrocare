@@ -70,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         if (_nameController.text.trim().isNotEmpty) {
           await ApiService().updateProfile(fullName: _nameController.text.trim());
         }
-        Navigator.pushReplacementNamed(context, '/home');
+        Navigator.pushReplacementNamed(context, '/profile-setup');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
