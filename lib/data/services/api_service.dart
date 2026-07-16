@@ -8,6 +8,7 @@ import 'websocket_service.dart';
 import '../../../core/constants/api_constants.dart';
 import '../models/models.dart';
 import '../../core/utils/crypto_utils.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class ApiService extends ChangeNotifier {
   static final ApiService _instance = ApiService._internal();
@@ -309,6 +310,15 @@ class ApiService extends ChangeNotifier {
     _currentUser = null;
     WebSocketService().disconnect();
     await _secureStorage.delete(key: 'auth_token');
+    try {
+      final googleSignIn = GoogleSignIn(
+        clientId: '244935281495-0mq302ug1hj1b9af2cokn7iqaovkqreo.apps.googleusercontent.com',
+        scopes: ['email'],
+      );
+      await googleSignIn.signOut();
+    } catch (e) {
+      debugPrint('Google SignOut failed during logout: $e');
+    }
     notifyListeners();
   }
 
