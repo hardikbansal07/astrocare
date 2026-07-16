@@ -235,8 +235,6 @@ class _LandingScreenState extends State<LandingScreen> {
       ),
     );
   }
-
-  }
 }
 
 class LoginDialogContent extends StatefulWidget {
