@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../core/constants/api_constants.dart';
 import '../models/models.dart';
+import 'api_service.dart';
 
 class WebSocketService {
   static final WebSocketService _instance = WebSocketService._internal();
@@ -13,6 +15,9 @@ class WebSocketService {
 
   WebSocketChannel? _channel;
   Timer? _heartbeatTimer;
+  Timer? _reconnectTimer;
+  int _reconnectAttempts = 0;
+  static const int _maxReconnectDelay = 40; // seconds
   final StreamController<MessageModel> _messageStreamController =
       StreamController<MessageModel>.broadcast();
   final StreamController<Map<String, dynamic>> _rawStreamController =
@@ -35,6 +40,7 @@ class WebSocketService {
   void connect(String token) {
     if (_isConnected) return;
     _manuallyDisconnected = false;
+    _reconnectAttempts = 0; // Reset backoff counter on fresh connect
 
     // Token is passed as query param for the WS handshake (not for REST requests)
     final wsUriStr = '${ApiConstants.wsUrl}?token=${Uri.encodeQueryComponent(token)}';
@@ -80,18 +86,18 @@ class WebSocketService {
         onError: (error) {
           debugPrint('WebSocket error: $error');
           _isConnected = false;
-          _reconnect(token);
+          _reconnect();
         },
         onDone: () {
           debugPrint('WebSocket connection closed');
           _isConnected = false;
-          _reconnect(token);
+          _reconnect();
         },
       );
     } catch (e) {
       debugPrint('WebSocket connection failed: $e');
       _isConnected = false;
-      _reconnect(token);
+      _reconnect();
     }
   }
 
@@ -108,13 +114,30 @@ class WebSocketService {
     });
   }
 
-  // Reconnection logic
-  void _reconnect(String token) {
+  // Reconnection logic with exponential backoff to prevent battery drain
+  // and server hammering when the server is temporarily unavailable.
+  void _reconnect() {
     _heartbeatTimer?.cancel();
-    Future.delayed(const Duration(seconds: 5), () {
+    _reconnectTimer?.cancel();
+
+    if (_manuallyDisconnected) return;
+
+    _reconnectAttempts++;
+    // Exponential backoff: 5s, 10s, 20s, 40s (max)
+    final delaySec = min(_maxReconnectDelay, 5 * pow(2, _reconnectAttempts - 1).toInt());
+    debugPrint('WebSocket reconnect attempt #$_reconnectAttempts in ${delaySec}s...');
+
+    _reconnectTimer = Timer(Duration(seconds: delaySec), () {
       if (!_isConnected && !_manuallyDisconnected) {
-        debugPrint('Attempting to reconnect WebSocket...');
-        connect(token);
+        // Always use the CURRENT token from ApiService — the old token
+        // may have expired during the connection lifetime (15 min JWT).
+        final freshToken = ApiService().token;
+        if (freshToken != null) {
+          debugPrint('WebSocket reconnecting with fresh token...');
+          connect(freshToken);
+        } else {
+          debugPrint('WebSocket reconnect skipped: no valid token.');
+        }
       }
     });
   }
@@ -149,14 +172,17 @@ class WebSocketService {
   void disconnect() {
     _manuallyDisconnected = true;
     _heartbeatTimer?.cancel();
+    _reconnectTimer?.cancel();
     _channel?.sink.close();
     _channel = null;
     _isConnected = false;
+    _reconnectAttempts = 0;
     debugPrint('WebSocket Disconnected manually');
   }
 
   void dispose() {
     disconnect();
     _messageStreamController.close();
+    _rawStreamController.close();
   }
 }

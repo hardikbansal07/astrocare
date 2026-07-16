@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -47,9 +48,11 @@ class ApiService extends ChangeNotifier {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401 && !_isRefreshing) {
+          if (e.response?.statusCode == 401) {
             // Attempt a silent token refresh before giving up and logging out.
             final refreshed = await _tryRefreshToken();
+            // Reset completer so next 401 can start a fresh refresh cycle.
+            _refreshCompleter = null;
             if (refreshed) {
               // Retry the original request with the new token.
               final opts = e.requestOptions;
@@ -74,23 +77,31 @@ class ApiService extends ChangeNotifier {
   }
 
   /// Silently refreshes the access token using the stored refresh token.
+  /// Uses a Completer lock so that multiple concurrent 401s only trigger ONE
+  /// refresh call — all others await the same result.
   /// Returns true if a new token was successfully obtained, false otherwise.
   Future<bool> _tryRefreshToken() async {
-    if (_isRefreshing) return false;
-    _isRefreshing = true;
+    // If a refresh is already in-flight, wait for it instead of starting another.
+    if (_refreshCompleter != null) {
+      return _refreshCompleter!.future;
+    }
+
+    _refreshCompleter = Completer<bool>();
     try {
-      // Read the refresh token from secure storage (handles app restarts)
+      // Read the refresh token from memory or secure storage (handles app restarts)
       final storedRefreshToken = _refreshToken ?? await _secureStorage.read(key: 'refresh_token');
       if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
         debugPrint('No refresh token available.');
+        _refreshCompleter!.complete(false);
         return false;
       }
 
       // Use the clean _refreshDio (no auth interceptor) to avoid loops.
-      // Backend expects refresh_token as a query parameter.
+      // SECURITY: refresh_token is sent in the JSON body, NOT as a query
+      // parameter, to prevent leakage in server access logs and Referer headers.
       final response = await _refreshDio.post(
         '/auth/refresh',
-        queryParameters: {'refresh_token': storedRefreshToken},
+        data: {'refresh_token': storedRefreshToken},
       );
 
       if (response.statusCode == 200) {
@@ -108,13 +119,14 @@ class ApiService extends ChangeNotifier {
           await _secureStorage.write(key: 'refresh_token', value: newRefreshToken);
         }
         debugPrint('Token refreshed successfully.');
+        _refreshCompleter!.complete(true);
         return true;
       }
     } catch (e) {
       debugPrint('Token refresh error: $e');
-    } finally {
-      _isRefreshing = false;
     }
+
+    _refreshCompleter!.complete(false);
     return false;
   }
 
@@ -125,7 +137,11 @@ class ApiService extends ChangeNotifier {
   String? _token;
   String? _refreshToken;
   UserModel? _currentUser;
-  bool _isRefreshing = false;
+
+  // Completer-based lock prevents multiple concurrent 401 requests from each
+  // triggering a separate refresh call. The first 401 starts the refresh;
+  // all others wait for the same Completer to resolve.
+  Completer<bool>? _refreshCompleter;
 
   String? get token => _token;
   UserModel? get currentUser => _currentUser;
@@ -153,6 +169,13 @@ class ApiService extends ChangeNotifier {
       _token = CryptoUtils.decrypt(savedToken);
       if (_token == '') { _token = null; return false; }
     }
+    // Also restore refresh token if not already in memory
+    if (_refreshToken == null) {
+      final savedRefreshToken = await _secureStorage.read(key: 'refresh_token');
+      if (savedRefreshToken != null && savedRefreshToken.isNotEmpty) {
+        _refreshToken = savedRefreshToken;
+      }
+    }
     // Validate the token against the server
     final user = await fetchUserProfile();
     if (user == null) {
@@ -164,16 +187,31 @@ class ApiService extends ChangeNotifier {
 
   // Initialize service, check if we have a saved token
   Future<void> init() async {
+    // Load both access token and refresh token from secure storage
     final savedToken = await _secureStorage.read(key: 'auth_token');
+    final savedRefreshToken = await _secureStorage.read(key: 'refresh_token');
+
     if (savedToken != null) {
       _token = CryptoUtils.decrypt(savedToken);
       if (_token == '') _token = null;
     }
-    
+    if (savedRefreshToken != null && savedRefreshToken.isNotEmpty) {
+      _refreshToken = savedRefreshToken;
+    }
+
     if (_token != null) {
       final user = await fetchUserProfile();
       if (user == null) {
-        await logout();
+        // Access token may be expired — try silent refresh before logging out
+        debugPrint('init: access token invalid, attempting silent refresh...');
+        _token = null; // Clear so _tryRefreshToken uses the stored refresh token
+        final refreshed = await _tryRefreshToken();
+        _refreshCompleter = null;
+        if (refreshed) {
+          await fetchUserProfile();
+        } else {
+          await logout();
+        }
       }
     }
   }
@@ -482,8 +520,8 @@ class ApiService extends ChangeNotifier {
   Future<void> logout() async {
     _token = null;
     _refreshToken = null;
+    _refreshCompleter = null;
     _currentUser = null;
-    _isRefreshing = false;
     WebSocketService().disconnect();
     await _secureStorage.delete(key: 'auth_token');
     await _secureStorage.delete(key: 'refresh_token');
