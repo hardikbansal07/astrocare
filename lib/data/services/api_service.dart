@@ -335,6 +335,31 @@ class ApiService extends ChangeNotifier {
     }
   }
 
+  /// Resets the user's password using the OTP verification code.
+  /// Returns null on success, or an error message string on failure.
+  Future<String?> resetPassword({
+    required String email,
+    required String otpCode,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/auth/reset-password',
+        data: {
+          'email': email.trim(),
+          'otp_code': otpCode.trim(),
+          'new_password': newPassword.trim(),
+        },
+      );
+      if (response.statusCode == 200) return null; // success
+      return response.data['detail'] ?? 'Failed to reset password.';
+    } on DioException catch (e) {
+      return e.response?.data?['detail'] ?? 'Network error. Please try again.';
+    } catch (e) {
+      return 'An unexpected error occurred.';
+    }
+  }
+
   Future<void> logout() async {
     _token = null;
     _currentUser = null;

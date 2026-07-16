@@ -342,67 +342,26 @@ class _LoginScreenState extends State<LoginScreen>
                             onTap: () {
                               showDialog(
                                 context: context,
+                                barrierDismissible: false,
                                 builder: (ctx) {
-                                  final resetEmailController = TextEditingController(text: _emailController.text);
-                                  return AlertDialog(
-                                    backgroundColor: AppColors.surface,
-                                    title: Text('Reset Password', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-                                    content: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Enter your email address and we will send you a link to reset your password.', style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 14)),
-                                        SizedBox(height: 16),
-                                        TextField(
-                                          controller: resetEmailController,
-                                          style: TextStyle(color: AppColors.textPrimary),
-                                          decoration: InputDecoration(
-                                            hintText: 'you@example.com',
-                                            hintStyle: TextStyle(color: AppColors.textMuted),
-                                            filled: true,
-                                            fillColor: AppColors.surfaceLight,
-                                            border: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(12),
-                                              borderSide: BorderSide.none,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(ctx),
-                                        child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
-                                      ),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF7C3AED),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        ),
-                                        onPressed: () async {
-                                          final email = resetEmailController.text.trim();
-                                          if (email.isEmpty) return;
-                                          Navigator.pop(ctx);
-                                          // Show loading while sending
-                                          final error = await ApiService().sendPasswordResetEmail(email);
-                                          if (!mounted) return;
+                                  return StatefulBuilder(
+                                    builder: (context, setState) {
+                                      return _ForgotPasswordWizard(
+                                        initialEmail: _emailController.text,
+                                        onSuccess: (email) {
+                                          _emailController.text = email;
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(
-                                                error == null
-                                                    ? 'OTP sent to $email. Use it to verify and set a new password.'
-                                                    : error,
+                                                'Password reset successfully! You can now log in.',
                                                 style: GoogleFonts.outfit(),
                                               ),
-                                              backgroundColor: error == null
-                                                  ? const Color(0xFF059669)
-                                                  : Colors.redAccent,
+                                              backgroundColor: const Color(0xFF059669),
                                             ),
                                           );
                                         },
-                                        child: Text('Send Link', style: TextStyle(color: AppColors.textPrimary)),
-                                      ),
-                                    ],
+                                      );
+                                    },
                                   );
                                 },
                               );
@@ -515,6 +474,8 @@ class _LoginScreenState extends State<LoginScreen>
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
@@ -534,6 +495,8 @@ class _LoginScreenState extends State<LoginScreen>
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscurePassword,
+      textInputAction: TextInputAction.done,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
@@ -858,3 +821,326 @@ class _LoginScreenState extends State<LoginScreen>
     });
   }
 }
+
+class _ForgotPasswordWizard extends StatefulWidget {
+  final String initialEmail;
+  final Function(String email) onSuccess;
+
+  const _ForgotPasswordWizard({
+    required this.initialEmail,
+    required this.onSuccess,
+  });
+
+  @override
+  State<_ForgotPasswordWizard> createState() => _ForgotPasswordWizardState();
+}
+
+class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailController;
+  final _otpController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
+  int _step = 1; // 1 = Enter Email, 2 = Enter OTP & New Password
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _otpController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _sendOtp() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorMessage = 'Please enter a valid email address.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final error = await ApiService().sendPasswordResetEmail(email);
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        if (error == null) {
+          _step = 2;
+        } else {
+          _errorMessage = error;
+        }
+      });
+    }
+  }
+
+  void _resetPassword() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final email = _emailController.text.trim();
+    final otp = _otpController.text.trim();
+    final newPassword = _passwordController.text.trim();
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final error = await ApiService().resetPassword(
+      email: email,
+      otpCode: otp,
+      newPassword: newPassword,
+    );
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+      if (error == null) {
+        Navigator.pop(context);
+        widget.onSuccess(email);
+      } else {
+        setState(() => _errorMessage = error);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xFF0F0F13),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            _step == 1 ? 'Reset Password' : 'Verify OTP',
+            style: GoogleFonts.outfit(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+          if (!_isLoading)
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+              onPressed: () => Navigator.pop(context),
+            ),
+        ],
+      ),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7F1D1D),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (_step == 1) _buildStep1() else _buildStep2(),
+          ],
+        ),
+      ),
+      actions: _isLoading
+          ? []
+          : [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white54)),
+              ),
+              if (_step == 1)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: _sendOtp,
+                  child: Text('Send OTP', style: GoogleFonts.outfit(color: Colors.white)),
+                )
+              else
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: _resetPassword,
+                  child: Text('Reset Password', style: GoogleFonts.outfit(color: Colors.white)),
+                ),
+            ],
+    );
+  }
+
+  Widget _buildStep1() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Enter your email address to receive a verification OTP code.',
+          style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _emailController,
+          style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
+          decoration: _inputDecoration(
+            hint: 'you@example.com',
+            icon: Icons.email_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStep2() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'An OTP has been sent to ${_emailController.text}. Enter the OTP code and set your new password.',
+          style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
+        ),
+        const SizedBox(height: 16),
+        
+        // OTP Field
+        TextFormField(
+          controller: _otpController,
+          keyboardType: TextInputType.number,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
+          validator: (v) {
+            if (v == null || v.trim().isEmpty) return 'Enter the verification OTP';
+            if (v.trim().length < 4) return 'OTP must be at least 4 digits';
+            return null;
+          },
+          decoration: _inputDecoration(
+            hint: 'Enter OTP Code',
+            icon: Icons.pin_outlined,
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // New Password Field
+        TextFormField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
+          validator: (v) {
+            if (v == null || v.isEmpty) return 'Enter your new password';
+            if (v.length < 10) return 'Password must be at least 10 characters';
+            if (!v.contains(RegExp(r'[A-Z]'))) return 'Must contain an uppercase letter';
+            if (!v.contains(RegExp(r'[a-z]'))) return 'Must contain a lowercase letter';
+            if (!v.contains(RegExp(r'[0-9]'))) return 'Must contain a digit';
+            if (!v.contains(RegExp(r'[@#$!%*?&]'))) return 'Must contain a special symbol (@#$!%*?&)';
+            return null;
+          },
+          decoration: _inputDecoration(
+            hint: 'New Password',
+            icon: Icons.lock_outline,
+            suffix: IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: Colors.white38,
+                size: 18,
+              ),
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Confirm Password Field
+        TextFormField(
+          controller: _confirmPasswordController,
+          obscureText: _obscureConfirmPassword,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
+          validator: (v) {
+            if (v == null || v.isEmpty) return 'Confirm your new password';
+            if (v != _passwordController.text) return 'Passwords do not match';
+            return null;
+          },
+          decoration: _inputDecoration(
+            hint: 'Confirm Password',
+            icon: Icons.lock_outline,
+            suffix: IconButton(
+              icon: Icon(
+                _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: Colors.white38,
+                size: 18,
+              ),
+              onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecoration({required String hint, required IconData icon, Widget? suffix}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.outfit(color: Colors.white38, fontSize: 14),
+      prefixIcon: Icon(icon, color: Colors.white54, size: 18),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFF1E1B4B).withOpacity(0.3),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.white12),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.white12),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+      ),
+      errorStyle: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 11),
+    );
+  }
+}
+

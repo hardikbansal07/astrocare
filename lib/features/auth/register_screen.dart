@@ -187,6 +187,8 @@ class _RegisterScreenState extends State<RegisterScreen>
                         _buildLabel('Password'),
                         SizedBox(height: 8),
                         _buildPasswordField(),
+                        SizedBox(height: 8),
+                        _buildPasswordStrengthMeter(),
 
                         SizedBox(height: 20),
 
@@ -194,13 +196,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                         _buildLabel('Confirm Password'),
                         SizedBox(height: 8),
                         _buildConfirmPasswordField(),
+                        SizedBox(height: 8),
+                        _buildPasswordMatchIndicator(),
 
-                        SizedBox(height: 12),
-
-                        // ── Password strength hint ───────────────────────
-                        _buildPasswordHint(),
-
-                        SizedBox(height: 36),
+                        SizedBox(height: 28),
 
                         // ── Terms notice ─────────────────────────────────
                         _buildTermsNotice(),
@@ -305,6 +304,8 @@ class _RegisterScreenState extends State<RegisterScreen>
       controller: _nameController,
       keyboardType: TextInputType.name,
       textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
@@ -324,6 +325,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
@@ -343,11 +346,18 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscurePassword,
+      textInputAction: TextInputAction.next,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      onChanged: (_) => setState(() {}),
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
         if (v == null || v.isEmpty) return 'Please enter a password';
-        if (v.length < 8) return 'Password must be at least 8 characters';
+        if (v.length < 10) return 'Password must be at least 10 characters';
+        if (!v.contains(RegExp(r'[A-Z]'))) return 'Must contain at least one uppercase letter';
+        if (!v.contains(RegExp(r'[a-z]'))) return 'Must contain at least one lowercase letter';
+        if (!v.contains(RegExp(r'[0-9]'))) return 'Must contain at least one digit';
+        if (!v.contains(RegExp(r'[@#$!%*?&]'))) return 'Must contain at least one special character (@#$!%*?&)';
         return null;
       },
       decoration: _inputDecoration(
@@ -372,6 +382,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     return TextFormField(
       controller: _confirmPasswordController,
       obscureText: _obscureConfirmPassword,
+      textInputAction: TextInputAction.done,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      onChanged: (_) => setState(() {}),
       style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 15),
       cursorColor: const Color(0xFF7C3AED),
       validator: (v) {
@@ -442,21 +455,95 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
-  // ── Password strength hint ────────────────────────────────────────────────
-  Widget _buildPasswordHint() {
+  // ── Password strength hint & meter ────────────────────────────────────────
+  double _calculatePasswordStrength(String pwd) {
+    if (pwd.isEmpty) return 0.0;
+    double score = 0.0;
+    if (pwd.length >= 10) score += 0.2;
+    if (pwd.contains(RegExp(r'[A-Z]'))) score += 0.2;
+    if (pwd.contains(RegExp(r'[a-z]'))) score += 0.2;
+    if (pwd.contains(RegExp(r'[0-9]'))) score += 0.2;
+    if (pwd.contains(RegExp(r'[@#$!%*?&]'))) score += 0.2;
+    return score;
+  }
+
+  Widget _buildPasswordStrengthMeter() {
+    final pwd = _passwordController.text;
+    if (pwd.isEmpty) return const SizedBox.shrink();
+    
+    final strength = _calculatePasswordStrength(pwd);
+    Color color;
+    String label;
+    if (strength <= 0.4) {
+      color = const Color(0xFFEF4444); // Red
+      label = 'Weak';
+    } else if (strength <= 0.8) {
+      color = const Color(0xFFF59E0B); // Orange
+      label = 'Medium';
+    } else {
+      color = const Color(0xFF10B981); // Green
+      label = 'Strong';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: strength,
+                  backgroundColor: Colors.white12,
+                  color: color,
+                  minHeight: 5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Password must be at least 10 characters long and contain uppercase, lowercase, digit, and special symbol (@#$!%*?&).',
+          style: GoogleFonts.outfit(
+            fontSize: 11,
+            color: AppColors.textSecondary.withOpacity(0.7),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPasswordMatchIndicator() {
+    final pwd = _passwordController.text;
+    final confirm = _confirmPasswordController.text;
+    if (confirm.isEmpty) return const SizedBox.shrink();
+
+    final matches = pwd == confirm;
+    final color = matches ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+    final icon = matches ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded;
+    final text = matches ? 'Passwords match' : 'Passwords do not match';
+
     return Row(
       children: [
-        Icon(
-          Icons.info_outline_rounded,
-          color: AppColors.textSecondary,
-          size: 14,
-        ),
-        SizedBox(width: 6),
+        Icon(icon, color: color, size: 14),
+        const SizedBox(width: 6),
         Text(
-          'Must be at least 8 characters long',
+          text,
           style: GoogleFonts.outfit(
-            fontSize: 12,
-            color: AppColors.textSecondary,
+            fontSize: 11,
+            color: color,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
