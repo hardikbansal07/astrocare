@@ -36,6 +36,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   XFile? _pickedImage;
   Uint8List? _pickedImageBytes;
+  List<dynamic> _locationSuggestions = [];
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -386,11 +387,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
                     _buildSectionLabel('Location'),
                     SizedBox(height: 8),
-                    _buildTextField(
-                      controller: _locationController,
-                      hint: 'e.g. Mumbai, India',
-                      icon: Icons.location_on_outlined,
-                    ),
+                    _buildLocationField(),
                     SizedBox(height: 20),
 
                     // --- Gender Selection ---
@@ -632,6 +629,93 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         ),
         cursorColor: AppColors.accentPurple,
       ),
+    );
+  }
+
+  Widget _buildLocationField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.inputBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border, width: 1),
+          ),
+          child: TextField(
+            controller: _locationController,
+            onChanged: (val) async {
+              if (val.trim().length > 2) {
+                final results = await ApiService().searchCities(val);
+                setState(() {
+                  _locationSuggestions = results;
+                });
+              } else {
+                setState(() {
+                  _locationSuggestions = [];
+                });
+              }
+            },
+            style: GoogleFonts.outfit(
+              color: AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: 'e.g. Mumbai, India',
+              hintStyle: GoogleFonts.outfit(
+                color: AppColors.textSecondary.withOpacity(0.5),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+              ),
+              prefixIcon: Icon(Icons.location_on_outlined, color: AppColors.textSecondary, size: 20),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            ),
+            cursorColor: AppColors.accentPurple,
+          ),
+        ),
+        if (_locationSuggestions.isNotEmpty) ...[
+          SizedBox(height: 8),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 180),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLight,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: _locationSuggestions.length,
+              itemBuilder: (context, index) {
+                final item = _locationSuggestions[index];
+                final cityName = item['name'] ?? '';
+                final admin1 = item['admin1'] ?? '';
+                final country = item['country'] ?? '';
+                final displayText = '$cityName${admin1.isNotEmpty ? ", $admin1" : ""}, $country';
+                return ListTile(
+                  dense: true,
+                  title: Text(
+                    displayText,
+                    style: GoogleFonts.outfit(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _locationController.text = displayText;
+                      _locationSuggestions = [];
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 
