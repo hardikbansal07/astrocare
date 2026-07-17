@@ -2224,7 +2224,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     if (content.isNotEmpty || base64Str != null) {
                       Navigator.pop(context);
                       final story = await ApiService().uploadStory(
-                        content.isEmpty ? "My new story! 📸" : content,
+                        content,
                         mediaUrl: base64Str ?? '',
                       );
                       if (story != null) {

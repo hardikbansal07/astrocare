@@ -802,12 +802,7 @@ class ApiService extends ChangeNotifier {
           );
         }).toList();
 
-        return communities.where((c) {
-          final owner = c.ownerId.trim();
-          final id = c.id.trim();
-          return owner != '0' && owner != '1' && owner != 'admin' && owner != 'system' && owner != 'a0574087-b531-443c-a380-d3bb7edefcac' && owner.isNotEmpty &&
-                 id != '1' && id != '2' && id != '3' && id != '4';
-        }).toList();
+        return communities;
       }
     } catch (e) {
       debugPrint('Fetch communities failed: $e');
@@ -1269,6 +1264,7 @@ class ApiService extends ChangeNotifier {
       final fileName = videoFile.name;
       final fileBytes = await videoFile.readAsBytes();
       final formData = FormData.fromMap({
+        'token': token ?? '',
         'caption': caption,
         'file': MultipartFile.fromBytes(
           fileBytes,
@@ -1543,6 +1539,7 @@ class ApiService extends ChangeNotifier {
       final fileName = file.name;
       final fileBytes = await file.readAsBytes();
       final formData = FormData.fromMap({
+        'token': token ?? '',
         'file': MultipartFile.fromBytes(
           fileBytes,
           filename: fileName,
