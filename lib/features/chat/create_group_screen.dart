@@ -175,6 +175,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     }
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,

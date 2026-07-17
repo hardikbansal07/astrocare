@@ -142,6 +142,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final isOwner = ownerId == ApiService().currentUser?.id;
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,

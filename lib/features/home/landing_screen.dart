@@ -72,6 +72,8 @@ class _LandingScreenState extends State<LandingScreen> {
     final isMobileWidth = size.width < 600;
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(

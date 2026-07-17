@@ -170,6 +170,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Widget build(BuildContext context) {
     if (_webrtcService == null) {
       return Scaffold(
+        drawerEnableOpenDragGesture: false,
+        endDrawerEnableOpenDragGesture: false,
         backgroundColor: Colors.black,
         body: Center(
           child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.purple)),
@@ -181,6 +183,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     final int totalViews = 1 + remoteCount; // 1 local + remotes
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Column(

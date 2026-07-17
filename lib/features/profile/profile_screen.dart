@@ -504,6 +504,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     if (_loadingOwnProfile) {
       return Scaffold(
+        drawerEnableOpenDragGesture: false,
+        endDrawerEnableOpenDragGesture: false,
         backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(
@@ -514,6 +516,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         controller: _scrollController,

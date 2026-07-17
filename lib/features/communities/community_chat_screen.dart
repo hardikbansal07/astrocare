@@ -254,6 +254,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
       appBar: _buildAppBar(),

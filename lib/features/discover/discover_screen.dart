@@ -1098,6 +1098,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         currentUser.pada != null;
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),

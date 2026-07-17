@@ -559,6 +559,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       appBar: (_selectedNavIndex == 1 || _selectedNavIndex == 3) ? null : _buildAppBar(),
       body: _buildBody(),

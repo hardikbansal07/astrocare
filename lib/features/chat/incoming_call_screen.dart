@@ -142,6 +142,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   Widget build(BuildContext context) {
     if (_caller == null) {
       return Scaffold(
+        drawerEnableOpenDragGesture: false,
+        endDrawerEnableOpenDragGesture: false,
         backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(color: AppColors.accentPurple),
@@ -155,6 +157,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
         : 'U';
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Stack(

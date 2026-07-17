@@ -41,6 +41,8 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: Colors.black,
       body: Stack(
         children: [

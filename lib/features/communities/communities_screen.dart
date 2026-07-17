@@ -106,6 +106,8 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     }).toList();
 
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: CustomScrollView(

@@ -174,6 +174,8 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      drawerEnableOpenDragGesture: false,
+      endDrawerEnableOpenDragGesture: false,
       backgroundColor: isDark ? const Color(0xFF080808) : Colors.white,
       body: Center(
         child: Column(
