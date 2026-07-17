@@ -1243,10 +1243,10 @@ class ApiService extends ChangeNotifier {
   }
 
   // --- Upload Reel API ---
-  Future<ReelModel?> uploadReel(File videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
+  Future<ReelModel?> uploadReel(XFile videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
     try {
       // 1. Try SAS direct storage upload first
-      final directVideoUrl = await uploadFileDirectToStorage(XFile(videoFile.path));
+      final directVideoUrl = await uploadFileDirectToStorage(videoFile);
       if (directVideoUrl != null) {
         // Send register metadata request with video_url
         final response = await _dio.post(
@@ -1266,11 +1266,12 @@ class ApiService extends ChangeNotifier {
 
     // Fallback: Standard upload directly to backend API
     try {
-      final fileName = videoFile.path.split('/').last;
+      final fileName = videoFile.name;
+      final fileBytes = await videoFile.readAsBytes();
       final formData = FormData.fromMap({
         'caption': caption,
-        'file': await MultipartFile.fromFile(
-          videoFile.path,
+        'file': MultipartFile.fromBytes(
+          fileBytes,
           filename: fileName,
         ),
       });

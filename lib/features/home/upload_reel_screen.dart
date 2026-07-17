@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:io' as io;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,7 +15,7 @@ class UploadReelScreen extends StatefulWidget {
 }
 
 class _UploadReelScreenState extends State<UploadReelScreen> {
-  File? _videoFile;
+  XFile? _videoFile;
   VideoPlayerController? _videoController;
   final TextEditingController _captionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
@@ -37,14 +38,14 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
         maxDuration: const Duration(seconds: 60),
       );
       if (file != null) {
-        final pickedFile = File(file.path);
-        
         // Initialize video player preview
-        final controller = VideoPlayerController.file(pickedFile);
+        final controller = kIsWeb
+            ? VideoPlayerController.networkUrl(Uri.parse(file.path))
+            : VideoPlayerController.file(io.File(file.path));
         await controller.initialize();
         
         setState(() {
-          _videoFile = pickedFile;
+          _videoFile = file;
           _videoController?.dispose();
           _videoController = controller;
           _errorMessage = null;

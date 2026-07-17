@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:io' as io;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,7 +14,7 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
-  File? _imageFile;
+  XFile? _imageFile;
   final TextEditingController _contentController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
   
@@ -36,7 +37,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
       if (file != null) {
         setState(() {
-          _imageFile = File(file.path);
+          _imageFile = file;
           _errorMessage = null;
         });
       }
@@ -66,7 +67,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       
       // Upload image first if present
       if (_imageFile != null) {
-        final uploadedUrl = await ApiService().uploadFile(XFile(_imageFile!.path));
+        final uploadedUrl = await ApiService().uploadFile(_imageFile!);
         if (uploadedUrl == null) {
           setState(() {
             _isSharing = false;
@@ -204,10 +205,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         border: Border.all(color: AppColors.border, width: 1.5),
                       ),
                       clipBehavior: Clip.hardEdge,
-                      child: Image.file(
-                        _imageFile!,
-                        fit: BoxFit.cover,
-                      ),
+                      child: kIsWeb
+                          ? Image.network(
+                              _imageFile!.path,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.file(
+                              io.File(_imageFile!.path),
+                              fit: BoxFit.cover,
+                            ),
                     ),
                     if (!_isSharing)
                       Positioned(
