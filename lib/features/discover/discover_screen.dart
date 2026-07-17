@@ -1088,6 +1088,103 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   }
 
   // -------------------------------------------------------------------------
+  // Own Celestial Banner
+  // -------------------------------------------------------------------------
+  Widget _buildOwnCelestialBanner(UserModel user) {
+    final nakName = user.nakshatra != null && user.nakshatra! >= 1 && user.nakshatra! <= 27
+        ? _nakshatras[user.nakshatra! - 1]
+        : 'Unknown';
+    final pada = user.pada ?? 1;
+    final gender = user.gender ?? 'Not Specified';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              const Color(0xFF7C3AED).withOpacity(0.12),
+              const Color(0xFFF59E0B).withOpacity(0.04),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF7C3AED).withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7C3AED).withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Color(0xFFF59E0B),
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Your Moon Star (Nakshatra)',
+                    style: GoogleFonts.outfit(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$nakName (Pada $pada) • $gender',
+                    style: GoogleFonts.outfit(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Button to recalculate / change
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () {
+                // Clear locally saved and show setup view to change birth info
+                setState(() {
+                  _selectedNakshatra = null;
+                });
+                ApiService().updateProfile(nakshatra: null, pada: null);
+              },
+              child: Text(
+                'Edit Birth Info',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF7C3AED),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Build
   // -------------------------------------------------------------------------
   @override
@@ -1113,6 +1210,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               interests: [], tags: [], followers: 0, following: 0, posts: 0,
             ))
           else ...[
+            if (currentUser != null)
+              SliverToBoxAdapter(
+                child: _buildOwnCelestialBanner(currentUser),
+              ),
+
             // ── MATCH TYPE TOGGLE ─────────────────────────────────────────────
             SliverToBoxAdapter(
               child: _buildMatchTypeToggle(),
@@ -1551,6 +1653,23 @@ class _MatchCardState extends State<_MatchCard>
   late final Animation<double> _scaleAnim;
   bool _isFollowing = false;
 
+  static const List<String> _nakshatrasList = [
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigshira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
+    "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyestha",
+    "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Satabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
+  ];
+
+  String _getAstroText() {
+    final nak = widget.user.rawUser.nakshatra;
+    final pad = widget.user.rawUser.pada;
+    if (nak != null && nak >= 1 && nak <= 27) {
+      final name = _nakshatrasList[nak - 1];
+      final padaStr = pad != null ? " (Pada $pad)" : "";
+      return "$name$padaStr";
+    }
+    return "Not Calculated";
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1656,6 +1775,33 @@ class _MatchCardState extends State<_MatchCard>
                             style: GoogleFonts.outfit(
                               color: AppColors.textSecondary,
                               fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 6),
+
+                      // Moon Star Info
+                      Row(
+                        children: [
+                          ShaderMask(
+                            shaderCallback: (bounds) => LinearGradient(
+                              colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                            ).createShader(bounds),
+                            child: Icon(
+                              Icons.auto_awesome,
+                              color: Colors.white,
+                              size: 11,
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Moon Star: ${_getAstroText()}',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFFF59E0B),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],

@@ -88,6 +88,23 @@ class _ProfileScreenState extends State<ProfileScreen>
     [Color(0xFFEF4444), Color(0xFF7F1D1D)],
   ];
 
+  static const List<String> _nakshatrasList = [
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigshira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
+    "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyestha",
+    "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Satabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
+  ];
+
+  String _getAstroText() {
+    final nak = _user.nakshatra;
+    final pad = _user.pada;
+    if (nak != null && nak >= 1 && nak <= 27) {
+      final name = _nakshatrasList[nak - 1];
+      final padaStr = pad != null ? " (Pada $pad)" : "";
+      return "$name$padaStr";
+    }
+    return "Not Calculated";
+  }
+
 
 
   // ── Lifecycle ──────────────────────────────────────────────
@@ -1239,6 +1256,33 @@ class _ProfileScreenState extends State<ProfileScreen>
               ],
             ],
           ),
+
+          if (_user.nakshatra != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                  ).createShader(bounds),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: Colors.white,
+                    size: 13,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Moon Star (Nakshatra): ${_getAstroText()}',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFF59E0B),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
