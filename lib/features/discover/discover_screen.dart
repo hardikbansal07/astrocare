@@ -1116,70 +1116,133 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             width: 1,
           ),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED).withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.auto_awesome_rounded,
-                color: Color(0xFFF59E0B),
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your Moon Star (Nakshatra)',
-                    style: GoogleFonts.outfit(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7C3AED).withOpacity(0.1),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$nakName (Pada $pada) • $gender',
-                    style: GoogleFonts.outfit(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Color(0xFFF59E0B),
+                    size: 20,
                   ),
-                ],
-              ),
-            ),
-            // Button to recalculate / change
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () async {
-                // Clear locally saved and show setup view to change birth info
-                setState(() {
-                  _selectedNakshatra = null;
-                });
-                await ApiService().updateProfile(clearAstro: true);
-                _loadMatches();
-              },
-              child: Text(
-                'Edit Birth Info',
-                style: GoogleFonts.outfit(
-                  color: const Color(0xFF7C3AED),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Moon Star (Nakshatra)',
+                        style: GoogleFonts.outfit(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$nakName (Pada $pada) • $gender',
+                        style: GoogleFonts.outfit(
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Button to recalculate / change
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () async {
+                    // Clear locally saved and show setup view to change birth info
+                    setState(() {
+                      _selectedNakshatra = null;
+                    });
+                    await ApiService().updateProfile(clearAstro: true);
+                    _loadMatches();
+                  },
+                  child: Text(
+                    'Edit Birth Info',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF7C3AED),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const Divider(color: Color(0x227C3AED), height: 1, thickness: 1),
+            const SizedBox(height: 12),
+            Text(
+              'Show my profile in compatibility matching for:',
+              style: GoogleFonts.outfit(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
               ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildMatchPrefChip('Life Partner', user.matchLifePartner, (val) async {
+                  await ApiService().updateProfile(matchLifePartner: val);
+                  _loadMatches();
+                }),
+                _buildMatchPrefChip('Business Partner', user.matchBusinessPartner, (val) async {
+                  await ApiService().updateProfile(matchBusinessPartner: val);
+                  _loadMatches();
+                }),
+                _buildMatchPrefChip('Friend', user.matchFriend, (val) async {
+                  await ApiService().updateProfile(matchFriend: val);
+                  _loadMatches();
+                }),
+              ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMatchPrefChip(String label, bool isSelected, Function(bool) onChanged) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onChanged(!isSelected);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF7C3AED).withOpacity(0.15) : AppColors.inputBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF7C3AED).withOpacity(0.4) : AppColors.border,
+            width: 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.outfit(
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          ),
         ),
       ),
     );

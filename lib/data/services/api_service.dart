@@ -572,6 +572,9 @@ class ApiService extends ChangeNotifier {
     int? nakshatra,
     int? pada,
     bool clearAstro = false,
+    bool? matchLifePartner,
+    bool? matchBusinessPartner,
+    bool? matchFriend,
   }) async {
     try {
       final response = await _dio.put(
@@ -589,6 +592,9 @@ class ApiService extends ChangeNotifier {
           if (clearAstro) 'pada': null,
           if (!clearAstro && nakshatra != null) 'nakshatra': nakshatra,
           if (!clearAstro && pada != null) 'pada': pada,
+          if (matchLifePartner != null) 'match_life_partner': matchLifePartner,
+          if (matchBusinessPartner != null) 'match_business_partner': matchBusinessPartner,
+          if (matchFriend != null) 'match_friend': matchFriend,
         },
       );
 

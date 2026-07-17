@@ -23,6 +23,9 @@ class UserModel {
   final String? gender;
   final int? nakshatra;
   final int? pada;
+  final bool matchLifePartner;
+  final bool matchBusinessPartner;
+  final bool matchFriend;
 
   const UserModel({
     required this.id,
@@ -46,6 +49,9 @@ class UserModel {
     this.gender,
     this.nakshatra,
     this.pada,
+    this.matchLifePartner = true,
+    this.matchBusinessPartner = true,
+    this.matchFriend = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -70,6 +76,9 @@ class UserModel {
         gender: json['gender'],
         nakshatra: json['nakshatra'],
         pada: json['pada'],
+        matchLifePartner: json['match_life_partner'] ?? true,
+        matchBusinessPartner: json['match_business_partner'] ?? true,
+        matchFriend: json['match_friend'] ?? true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -94,6 +103,9 @@ class UserModel {
         'gender': gender,
         'nakshatra': nakshatra,
         'pada': pada,
+        'match_life_partner': matchLifePartner,
+        'match_business_partner': matchBusinessPartner,
+        'match_friend': matchFriend,
       };
 }
 
