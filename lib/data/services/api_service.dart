@@ -560,7 +560,7 @@ class ApiService extends ChangeNotifier {
     return null;
   }
 
-  Future<UserModel?> updateProfile({
+   Future<UserModel?> updateProfile({
     String? username,
     String? fullName,
     String? bio,
@@ -571,6 +571,7 @@ class ApiService extends ChangeNotifier {
     String? gender,
     int? nakshatra,
     int? pada,
+    bool clearAstro = false,
   }) async {
     try {
       final response = await _dio.put(
@@ -584,8 +585,10 @@ class ApiService extends ChangeNotifier {
           if (quote != null) 'quote': quote,
           if (avatarUrl != null) 'avatar_url': avatarUrl,
           if (gender != null) 'gender': gender,
-          if (nakshatra != null) 'nakshatra': nakshatra,
-          if (pada != null) 'pada': pada,
+          if (clearAstro) 'nakshatra': null,
+          if (clearAstro) 'pada': null,
+          if (!clearAstro && nakshatra != null) 'nakshatra': nakshatra,
+          if (!clearAstro && pada != null) 'pada': pada,
         },
       );
 

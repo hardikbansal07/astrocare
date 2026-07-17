@@ -308,16 +308,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       return;
     }
 
-    if (_selectedNakshatra == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Please calculate your Birth Star before proceeding.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
-
     final canPopBefore = Navigator.canPop(context);
 
     setState(() {

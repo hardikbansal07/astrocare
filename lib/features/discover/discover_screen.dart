@@ -1162,12 +1162,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              onPressed: () {
+              onPressed: () async {
                 // Clear locally saved and show setup view to change birth info
                 setState(() {
                   _selectedNakshatra = null;
                 });
-                ApiService().updateProfile(nakshatra: null, pada: null);
+                await ApiService().updateProfile(clearAstro: true);
+                _loadMatches();
               },
               child: Text(
                 'Edit Birth Info',
