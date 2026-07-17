@@ -1253,7 +1253,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               final picker = ImagePicker();
               final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 600);
               if (file != null) {
-                final uploadedUrl = await ApiService().uploadFile(File(file.path));
+                final uploadedUrl = await ApiService().uploadFile(file);
                 if (uploadedUrl != null) {
                   _sendMessage('[IMAGE] $uploadedUrl');
                 } else {

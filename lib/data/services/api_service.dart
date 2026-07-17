@@ -11,6 +11,7 @@ import '../models/models.dart';
 import '../../core/utils/crypto_utils.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../main.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ApiService extends ChangeNotifier {
   static final ApiService _instance = ApiService._internal();
@@ -1245,7 +1246,7 @@ class ApiService extends ChangeNotifier {
   Future<ReelModel?> uploadReel(File videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
     try {
       // 1. Try SAS direct storage upload first
-      final directVideoUrl = await uploadFileDirectToStorage(videoFile);
+      final directVideoUrl = await uploadFileDirectToStorage(XFile(videoFile.path));
       if (directVideoUrl != null) {
         // Send register metadata request with video_url
         final response = await _dio.post(
@@ -1474,9 +1475,9 @@ class ApiService extends ChangeNotifier {
   }
 
   // --- Direct Storage Upload (SAS Token Pattern) ---
-  Future<String?> uploadFileDirectToStorage(File file) async {
+  Future<String?> uploadFileDirectToStorage(XFile file) async {
     try {
-      final fileName = file.path.split('/').last;
+      final fileName = file.name;
       
       // 1. Get SAS token from backend
       final response = await _dio.get(
@@ -1529,7 +1530,7 @@ class ApiService extends ChangeNotifier {
   }
 
   // --- Upload Generic File API ---
-  Future<String?> uploadFile(File file) async {
+  Future<String?> uploadFile(XFile file) async {
     // Try SAS Direct Upload first
     final directUrl = await uploadFileDirectToStorage(file);
     if (directUrl != null) {
@@ -1538,10 +1539,11 @@ class ApiService extends ChangeNotifier {
     
     // Fallback to uploading to backend
     try {
-      final fileName = file.path.split('/').last;
+      final fileName = file.name;
+      final fileBytes = await file.readAsBytes();
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(
-          file.path,
+        'file': MultipartFile.fromBytes(
+          fileBytes,
           filename: fileName,
         ),
       });

@@ -66,7 +66,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       
       // Upload image first if present
       if (_imageFile != null) {
-        final uploadedUrl = await ApiService().uploadFile(_imageFile!);
+        final uploadedUrl = await ApiService().uploadFile(XFile(_imageFile!.path));
         if (uploadedUrl == null) {
           setState(() {
             _isSharing = false;
