@@ -67,8 +67,8 @@ class ApiConstants {
   }
 
   // Request timeouts
-  static const int connectTimeout = 45000;
-  static const int receiveTimeout = 60000;
+  static const int connectTimeout = 15000;
+  static const int receiveTimeout = 30000;
 }
 
 class AppConstants {

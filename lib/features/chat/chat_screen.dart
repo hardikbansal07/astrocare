@@ -1253,12 +1253,16 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
               final picker = ImagePicker();
               final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 600);
               if (file != null) {
-                final bytes = await file.readAsBytes();
-                final ext = file.path.split('.').last.toLowerCase();
-                final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
-                final base64Str = base64Encode(bytes);
-                final dataUrl = '[IMAGE] data:$mime;base64,$base64Str';
-                _sendMessage(dataUrl);
+                final uploadedUrl = await ApiService().uploadFile(File(file.path));
+                if (uploadedUrl != null) {
+                  _sendMessage('[IMAGE] $uploadedUrl');
+                } else {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Failed to upload image. Please try again.')),
+                    );
+                  }
+                }
               }
             },
           ),
