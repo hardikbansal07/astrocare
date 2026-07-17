@@ -35,6 +35,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   String? _selectedGender;
   int? _selectedNakshatra;
   int? _selectedPada = 1;
+  bool _isSaving = false;
 
   XFile? _pickedImage;
   Uint8List? _pickedImageBytes;
@@ -252,6 +253,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   // ── Continue Action ────────────────────────────────────────────────────────
   void _onContinue() async {
+    if (_isSaving) return;
     HapticFeedback.lightImpact();
 
     final usernameText = _usernameController.text.trim().toLowerCase();
@@ -305,12 +307,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       );
       return;
     }
-    
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => Center(child: CircularProgressIndicator()),
-    );
+
+    if (_selectedNakshatra == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please calculate your Birth Star before proceeding.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final canPopBefore = Navigator.canPop(context);
+
+    setState(() {
+      _isSaving = true;
+    });
 
     final currentUser = ApiService().currentUser;
     final initials = _nameController.text.trim().isNotEmpty
@@ -331,12 +343,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       quote: _quoteController.text.trim(),
       avatarUrl: avatarUrlString ?? (currentUser?.avatarUrl ?? initials),
       gender: _selectedGender,
+      nakshatra: _selectedNakshatra,
+      pada: _selectedPada,
     );
 
     if (mounted) {
-      Navigator.pop(context); // Dismiss loading spinner
+      setState(() {
+        _isSaving = false;
+      });
       if (updatedUser != null) {
-        if (Navigator.canPop(context)) {
+        if (canPopBefore) {
           Navigator.pop(context);
         } else {
           Navigator.pushReplacementNamed(context, '/home');
@@ -911,44 +927,61 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   // ── Continue Button ────────────────────────────────────────────────────────
   Widget _buildContinueButton() {
     return GestureDetector(
-      onTap: _onContinue,
+      onTap: _isSaving ? null : _onContinue,
       child: Container(
         width: double.infinity,
         height: 56,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF7C3AED), Color(0xFFB91C1C), Color(0xFFF59E0B)],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
+          gradient: _isSaving
+              ? null
+              : LinearGradient(
+                  colors: [Color(0xFF7C3AED), Color(0xFFB91C1C), Color(0xFFF59E0B)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+          color: _isSaving ? AppColors.divider : null,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF7C3AED).withOpacity(0.4),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          boxShadow: _isSaving
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF7C3AED).withOpacity(0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Save Profile',
-              style: GoogleFonts.outfit(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-              ),
-            ),
-            SizedBox(width: 8),
-            Icon(
-              Icons.arrow_forward_rounded,
-              color: AppColors.textPrimary,
-              size: 20,
-            ),
-          ],
+        child: Center(
+          child: _isSaving
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation(AppColors.textPrimary),
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Save Profile',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.textPrimary,
+                      size: 20,
+                    ),
+                  ],
+                ),
         ),
       ),
     );

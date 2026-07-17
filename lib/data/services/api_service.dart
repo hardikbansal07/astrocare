@@ -10,6 +10,7 @@ import '../../../core/constants/api_constants.dart';
 import '../models/models.dart';
 import '../../core/utils/crypto_utils.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../../main.dart';
 
 class ApiService extends ChangeNotifier {
   static final ApiService _instance = ApiService._internal();
@@ -535,6 +536,11 @@ class ApiService extends ChangeNotifier {
       debugPrint('Google SignOut failed during logout: $e');
     }
     notifyListeners();
+    // Redirect to login screen if there is a navigator context
+    AstroCareApp.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      '/login',
+      (route) => false,
+    );
   }
 
   // ----------------- User Profile -----------------
