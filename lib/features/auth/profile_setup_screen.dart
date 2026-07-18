@@ -315,6 +315,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     });
 
     final currentUser = ApiService().currentUser;
+    final isInitialSetup = currentUser == null || currentUser.gender == null;
+
     final initials = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()[0].toUpperCase()
         : 'U';
@@ -342,7 +344,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         _isSaving = false;
       });
       if (updatedUser != null) {
-        if (canPopBefore) {
+        if (!isInitialSetup && canPopBefore) {
           Navigator.pop(context);
         } else {
           Navigator.pushReplacementNamed(context, '/home');
