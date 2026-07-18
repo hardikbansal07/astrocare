@@ -63,7 +63,7 @@ class UserModel {
         bio: json['bio'] ?? '',
         quote: json['quote'] ?? json['interests'] ?? '',
         location: json['location'] ?? '',
-        interests: List<String>.from(json['interests_list'] ?? json['interests'] is List ? json['interests'] : []),
+        interests: List<String>.from(json['interests_list'] ?? (json['interests'] is List ? json['interests'] : (json['interests'] is String && (json['interests'] as String).isNotEmpty ? (json['interests'] as String).split(',').map((e) => e.trim()).toList() : []))),
         tags: List<String>.from(json['tags'] ?? []),
         followers: json['followers'] ?? json['followers_count'] ?? 0,
         following: json['following'] ?? json['following_count'] ?? 0,
