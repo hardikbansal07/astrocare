@@ -1320,12 +1320,6 @@ class _ProfileScreenState extends State<ProfileScreen>
               value: _user.posts.toString(),
               valueColor: AppColors.textPrimary,
             ),
-            _buildStatDivider(),
-            _buildStat(
-              label: 'Activity',
-              value: _user.activityLabel,
-              valueColor: const Color(0xFFF59E0B),
-            ),
           ],
         ),
       ),
