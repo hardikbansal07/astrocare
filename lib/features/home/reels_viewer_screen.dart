@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:video_player/video_player.dart';
@@ -152,6 +153,10 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
   }
 
   Future<void> _initializeVideo() async {
+    if (kIsWeb) {
+      // Bypasses video player on Web to prevent CORS and sandbox playback crashes
+      return;
+    }
     try {
       final uri = Uri.parse(widget.reel.videoUrl);
       _videoController = VideoPlayerController.networkUrl(uri);
@@ -370,9 +375,15 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                       errorBuilder: (_, __, ___) => Container(color: Colors.black),
                     ),
                     Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
+                      child: kIsWeb
+                          ? Icon(
+                              Icons.play_circle_outline_rounded,
+                              size: 72,
+                              color: Colors.white.withOpacity(0.85),
+                            )
+                          : CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
                     ),
                   ],
                 ),
