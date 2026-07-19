@@ -17,6 +17,7 @@ class UploadReelScreen extends StatefulWidget {
 class _UploadReelScreenState extends State<UploadReelScreen> {
   XFile? _videoFile;
   VideoPlayerController? _videoController;
+  XFile? _thumbnailFile;
   final TextEditingController _captionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
   
@@ -61,6 +62,22 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
     }
   }
 
+  Future<void> _pickThumbnail() async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (file != null) {
+        setState(() {
+          _thumbnailFile = file;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to pick thumbnail: $e');
+    }
+  }
+
   Future<void> _uploadReel() async {
     if (_videoFile == null || _isUploading) return;
 
@@ -75,6 +92,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
       final result = await ApiService().uploadReel(
         _videoFile!,
         caption,
+        thumbnailFile: _thumbnailFile,
         onProgress: (sent, total) {
           if (total > 0) {
             setState(() {
@@ -290,6 +308,90 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                         ),
                 ),
               ),
+
+              if (_videoFile != null) ...[
+                SizedBox(height: 24),
+                Text(
+                  'Cover / Thumbnail',
+                  style: _outfit(14, FontWeight.w700, AppColors.textSecondary),
+                ),
+                SizedBox(height: 8),
+                GestureDetector(
+                  onTap: _isUploading ? null : _pickThumbnail,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: _thumbnailFile != null
+                              ? (kIsWeb
+                                  ? Image.network(
+                                      _thumbnailFile!.path,
+                                      width: 50,
+                                      height: 50,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Image.file(
+                                      io.File(_thumbnailFile!.path),
+                                      width: 50,
+                                      height: 50,
+                                      fit: BoxFit.cover,
+                                    ))
+                              : Container(
+                                  width: 50,
+                                  height: 50,
+                                  color: AppColors.border.withOpacity(0.5),
+                                  child: Icon(
+                                    Icons.video_camera_back_rounded,
+                                    color: AppColors.textMuted,
+                                    size: 24,
+                                  ),
+                                ),
+                        ),
+                        SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _thumbnailFile != null ? 'Custom cover selected' : 'Auto-extracted cover',
+                                style: _outfit(14, FontWeight.w600, AppColors.textPrimary),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                _thumbnailFile != null 
+                                    ? 'Tap to change cover image' 
+                                    : 'Tap to choose custom thumbnail from gallery',
+                                style: _outfit(12, FontWeight.w500, AppColors.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_thumbnailFile != null && !_isUploading)
+                          IconButton(
+                            icon: Icon(Icons.delete_rounded, color: AppColors.accentRed, size: 20),
+                            onPressed: () {
+                              setState(() {
+                                _thumbnailFile = null;
+                              });
+                            },
+                          )
+                        else
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.textMuted,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
 
               SizedBox(height: 24),
 

@@ -1247,17 +1247,24 @@ class ApiService extends ChangeNotifier {
   }
 
   // --- Upload Reel API ---
-  Future<ReelModel?> uploadReel(XFile videoFile, String caption, {void Function(int sent, int total)? onProgress}) async {
+  Future<ReelModel?> uploadReel(XFile videoFile, String caption, {XFile? thumbnailFile, void Function(int sent, int total)? onProgress}) async {
     try {
       // 1. Try SAS direct storage upload first
       final directVideoUrl = await uploadFileDirectToStorage(videoFile);
       if (directVideoUrl != null) {
-        // Send register metadata request with video_url
+        String? directThumbnailUrl;
+        if (thumbnailFile != null) {
+          directThumbnailUrl = await uploadFileDirectToStorage(thumbnailFile);
+        }
+        
+        // Send register metadata request with video_url and optional thumbnail_url
         final response = await _dio.post(
           '/reels/upload',
           data: FormData.fromMap({
+            'token': token ?? '',
             'caption': caption,
             'video_url': directVideoUrl,
+            if (directThumbnailUrl != null) 'thumbnail_url': directThumbnailUrl,
           }),
         );
         if (response.statusCode == 200) {
@@ -1272,6 +1279,16 @@ class ApiService extends ChangeNotifier {
     try {
       final fileName = videoFile.name;
       final fileBytes = await videoFile.readAsBytes();
+      
+      MultipartFile? thumbnailMultipart;
+      if (thumbnailFile != null) {
+        final thumbBytes = await thumbnailFile.readAsBytes();
+        thumbnailMultipart = MultipartFile.fromBytes(
+          thumbBytes,
+          filename: thumbnailFile.name,
+        );
+      }
+
       final formData = FormData.fromMap({
         'token': token ?? '',
         'caption': caption,
@@ -1279,6 +1296,7 @@ class ApiService extends ChangeNotifier {
           fileBytes,
           filename: fileName,
         ),
+        if (thumbnailMultipart != null) 'thumbnail': thumbnailMultipart,
       });
 
       final response = await _dio.post(
