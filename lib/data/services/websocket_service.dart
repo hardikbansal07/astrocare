@@ -86,12 +86,14 @@ class WebSocketService {
         onError: (error) {
           debugPrint('WebSocket error: $error');
           _isConnected = false;
-          _reconnect();
+          _reconnect(closeCode: _channel?.closeCode);
         },
         onDone: () {
-          debugPrint('WebSocket connection closed');
+          final closeCode = _channel?.closeCode;
+          final closeReason = _channel?.closeReason;
+          debugPrint('WebSocket connection closed. Code: $closeCode, Reason: $closeReason');
           _isConnected = false;
-          _reconnect();
+          _reconnect(closeCode: closeCode);
         },
       );
     } catch (e) {
@@ -116,11 +118,28 @@ class WebSocketService {
 
   // Reconnection logic with exponential backoff to prevent battery drain
   // and server hammering when the server is temporarily unavailable.
-  void _reconnect() {
+  void _reconnect({int? closeCode}) {
     _heartbeatTimer?.cancel();
     _reconnectTimer?.cancel();
 
     if (_manuallyDisconnected) return;
+
+    if (closeCode == 4001) {
+      debugPrint('WebSocket unauthorized (4001). Attempting token refresh...');
+      ApiService().restoreSession().then((refreshed) {
+        if (refreshed) {
+          final freshToken = ApiService().token;
+          if (freshToken != null) {
+            debugPrint('WebSocket: Token refreshed successfully. Reconnecting immediately...');
+            _reconnectAttempts = 0;
+            connect(freshToken);
+          }
+        } else {
+          debugPrint('WebSocket: Token refresh failed. Stopping reconnection.');
+        }
+      });
+      return;
+    }
 
     _reconnectAttempts++;
     // Exponential backoff: 5s, 10s, 20s, 40s (max)
