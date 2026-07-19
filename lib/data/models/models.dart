@@ -795,6 +795,7 @@ class PostModel {
   final DateTime createdAt;
   final List<String> mediaUrls;
   final Map<String, dynamic>? creator;
+  final bool isLiked;
 
   const PostModel({
     required this.id,
@@ -808,6 +809,7 @@ class PostModel {
     required this.createdAt,
     required this.mediaUrls,
     this.creator,
+    this.isLiked = false,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) => PostModel(
@@ -824,6 +826,7 @@ class PostModel {
             ? List<String>.from(json['media_urls'])
             : [],
         creator: json['user'] as Map<String, dynamic>?,
+        isLiked: json['is_liked'] as bool? ?? false,
       );
 }
 

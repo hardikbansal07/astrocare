@@ -314,8 +314,22 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                               color: AppColors.surfaceLight,
                               onSelected: (val) async {
                                 if (val == 'delete') {
-                                  final ok = await ApiService().deleteCommunityChannel(ch['id'].toString());
-                                  if (ok) _loadChannels();
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      backgroundColor: AppColors.surfaceLight,
+                                      title: Text('Delete Channel?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                                      content: Text('Are you sure you want to delete the channel "${ch['name']}"? This will delete all messages permanently.', style: GoogleFonts.outfit(color: Colors.white70)),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
+                                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirm == true) {
+                                    final ok = await ApiService().deleteCommunityChannel(ch['id'].toString());
+                                    if (ok) _loadChannels();
+                                  }
                                 }
                               },
                               itemBuilder: (ctx) => [const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, color: Colors.red, size: 20), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))]))],

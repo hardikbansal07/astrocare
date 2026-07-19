@@ -130,6 +130,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
   late int _localLikesCount;
   bool _localFollowing = false;
   bool _isLoadingFollow = false;
+  bool _viewIncremented = false;
   
   late AnimationController _likeAnimController;
   late Animation<double> _likeScaleAnimation;
@@ -168,11 +169,18 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
         
         if (widget.isPlaying) {
           _videoController!.play();
+          _incrementViewOnce();
         }
       }
     } catch (e) {
       debugPrint('Error initializing video: $e');
     }
+  }
+
+  void _incrementViewOnce() {
+    if (_viewIncremented) return;
+    _viewIncremented = true;
+    ApiService().incrementReelView(widget.reel.id);
   }
 
   @override
@@ -183,6 +191,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
     if (_videoController != null && _isInitialized) {
       if (widget.isPlaying) {
         _videoController!.play();
+        _incrementViewOnce();
       } else {
         _videoController!.pause();
       }
@@ -345,6 +354,40 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
       }
     });
   }
+
+  Future<void> _confirmDeleteReel() async {
+    _videoController?.pause();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF13132B),
+        title: Text('Delete Reel?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Text('Are you sure you want to permanently delete this reel?', style: GoogleFonts.outfit(color: Colors.white70)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final success = await ApiService().deleteReel(widget.reel.id);
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Reel deleted successfully', style: GoogleFonts.outfit()),
+            backgroundColor: Colors.red,
+          ),
+        );
+        Navigator.pop(context, true); // Pop out of reels viewer with refresh signal
+      }
+    } else {
+      if (widget.isPlaying && mounted) {
+        _videoController?.play();
+      }
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -696,6 +739,26 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                // Delete Button (if own reel)
+                if (widget.reel.creator.id == ApiService().currentUser?.id) ...[
+                  const SizedBox(height: 18),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.redAccent,
+                      size: 32,
+                    ),
+                    onPressed: _confirmDeleteReel,
+                  ),
+                  Text(
+                    'Delete',
+                    style: GoogleFonts.outfit(
+                      color: Colors.redAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

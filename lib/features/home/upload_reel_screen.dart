@@ -162,11 +162,13 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               // Error banner
               if (_errorMessage != null) ...[
                 Container(
@@ -422,7 +424,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
 
               SizedBox(height: 32),
 
-              // Upload status / Button
+              // Upload progress indicator
               if (_isUploading)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -434,7 +436,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Center(
                       child: Text(
                         'Uploading Reel... ${(_uploadProgress * 100).toInt()}%',
@@ -442,39 +444,32 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                       ),
                     ),
                   ],
-                )
-              else if (_videoFile != null)
-                GestureDetector(
-                  onTap: _uploadReel,
-                  child: Container(
-                    height: 52,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C3AED).withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        'UPLOAD REEL 🎬',
-                        style: _outfit(15, FontWeight.w700, AppColors.textPrimary),
-                      ),
-                    ),
-                  ),
                 ),
             ],
           ),
         ),
-      ),
-    );
-  }
+        if (_isUploading)
+          Positioned.fill(
+            child: Container(
+              color: Colors.black.withOpacity(0.6),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: Color(0xFF7C3AED)),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Uploading Reel... ${(_uploadProgress * 100).toInt()}%',
+                      style: _outfit(16, FontWeight.w700, Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  ),
+);
+}
 }

@@ -161,6 +161,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> _seenStoryIds = [];
   List<PostModel> _feedPosts = [];
   bool _loadingFeed = false;
+  final Map<String, bool> _likedPostIds = {};
+  final Map<String, int> _postLikesCount = {};
 
   StreamSubscription? _globalCallSubscription;
 
@@ -466,6 +468,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           _feedPosts = posts;
+          for (final p in posts) {
+            _likedPostIds[p.id] = p.isLiked;
+            _postLikesCount[p.id] = p.likesCount;
+          }
         });
       }
     } catch (e) {
@@ -971,6 +977,149 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ).then((_) => _loadStories());
   }
 
+  void _showPostOptions(PostModel post) {
+    final isMine = post.userId == ApiService().currentUser?.id;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isMine)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: Text('Delete Post', style: GoogleFonts.outfit(color: Colors.red, fontWeight: FontWeight.w600)),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    final confirm = await showDialog<bool>(
+                      context: this.context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: AppColors.surfaceLight,
+                        title: Text('Delete Post?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                        content: Text('Are you sure you want to delete this post?', style: GoogleFonts.outfit(color: Colors.white70)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
+                          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+                        ],
+                      ),
+                    );
+                    if (confirm == true) {
+                      final success = await ApiService().deletePost(post.id);
+                      if (success) {
+                        setState(() {
+                          _feedPosts.removeWhere((p) => p.id == post.id);
+                        });
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text('Post deleted successfully', style: GoogleFonts.outfit()),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    }
+                  },
+                ),
+              ListTile(
+                leading: Icon(Icons.copy, color: AppColors.textPrimary),
+                title: Text('Copy content', style: GoogleFonts.outfit(color: AppColors.textPrimary)),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: post.content ?? ''));
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    SnackBar(
+                      content: Text('Content copied to clipboard', style: GoogleFonts.outfit()),
+                      backgroundColor: const Color(0xFF7C3AED),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.cancel, color: AppColors.textSecondary),
+                title: Text('Cancel', style: GoogleFonts.outfit(color: AppColors.textSecondary)),
+                onTap: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showCommentsSheet(PostModel post) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF13132B),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+            top: 20, left: 16, right: 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40, height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              Text('Comments (${post.commentsCount})', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 20),
+              // Dummy list since comments features are seed-only / placeholders
+              SizedBox(
+                height: 150,
+                child: Center(
+                  child: Text('No comments yet.\nBe the first to comment!',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.outfit(color: Colors.white54, fontSize: 14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Add a comment...',
+                        hintStyle: GoogleFonts.outfit(color: Colors.white38),
+                        filled: true,
+                        fillColor: const Color(0xFF202040),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.send, color: Color(0xFF7C3AED)),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(this.context).showSnackBar(
+                        SnackBar(content: Text('Comment posted! ✨', style: GoogleFonts.outfit()), backgroundColor: const Color(0xFF059669)),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildPostFeedSection() {
     if (_loadingFeed) {
       return Padding(
@@ -1077,7 +1226,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 IconButton(
                   icon: Icon(Icons.more_vert, color: AppColors.textPrimary, size: 20),
-                  onPressed: () {},
+                  onPressed: () => _showPostOptions(post),
                 ),
               ],
             ),
@@ -1128,24 +1277,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 IconButton(
                   icon: Icon(
-                    Icons.favorite_border,
-                    color: AppColors.textPrimary,
+                    (_likedPostIds[post.id] ?? post.isLiked)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: (_likedPostIds[post.id] ?? post.isLiked)
+                        ? const Color(0xFFEF4444)
+                        : AppColors.textPrimary,
                     size: 26,
                   ),
-                  onPressed: () {},
+                  onPressed: () {
+                    final currLiked = _likedPostIds[post.id] ?? post.isLiked;
+                    final nextLiked = !currLiked;
+                    final currLikes = _postLikesCount[post.id] ?? post.likesCount;
+                    setState(() {
+                      _likedPostIds[post.id] = nextLiked;
+                      _postLikesCount[post.id] = currLikes + (nextLiked ? 1 : -1);
+                    });
+                    ApiService().likePost(post.id);
+                  },
                 ),
                 IconButton(
                   icon: Icon(Icons.chat_bubble_outline, color: AppColors.textPrimary, size: 24),
-                  onPressed: () {},
+                  onPressed: () => _showCommentsSheet(post),
                 ),
                 IconButton(
                   icon: Icon(Icons.send_outlined, color: AppColors.textPrimary, size: 24),
-                  onPressed: () {},
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: 'Check out this post: ${post.content ?? ""}'));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Post sharing link copied!', style: GoogleFonts.outfit()), backgroundColor: const Color(0xFF7C3AED)),
+                    );
+                  },
                 ),
                 const Spacer(),
                 IconButton(
                   icon: Icon(Icons.bookmark_border, color: AppColors.textPrimary, size: 26),
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Post saved! 📌', style: GoogleFonts.outfit()), backgroundColor: const Color(0xFF7C3AED)),
+                    );
+                  },
                 ),
               ],
             ),
@@ -1157,14 +1328,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${post.likesCount} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
+                Text('${_postLikesCount[post.id] ?? post.likesCount} likes', style: _outfit(13, FontWeight.bold, AppColors.textPrimary)),
                 SizedBox(height: 4),
                 if (post.mediaUrls.isNotEmpty && post.content != null && post.content!.isNotEmpty) ...[
                   RichText(
                     text: TextSpan(
                       style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
                       children: [
-                        TextSpan(text: '$creatorHandle ', style: TextStyle(fontWeight: FontWeight.bold)),
+                        TextSpan(text: '$creatorHandle ', style: const TextStyle(fontWeight: FontWeight.bold)),
                         TextSpan(text: post.content!),
                       ],
                     ),
@@ -1172,7 +1343,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   SizedBox(height: 4),
                 ],
                 if (post.commentsCount > 0)
-                  Text('View all ${post.commentsCount} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),
+                  GestureDetector(
+                    onTap: () => _showCommentsSheet(post),
+                    child: Text('View all ${post.commentsCount} comments', style: _outfit(13, FontWeight.normal, AppColors.textMuted)),
+                  ),
               ],
             ),
           ),

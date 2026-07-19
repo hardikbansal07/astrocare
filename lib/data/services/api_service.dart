@@ -1684,6 +1684,47 @@ class ApiService extends ChangeNotifier {
     return null;
   }
 
+  Future<bool> likePost(String postId) async {
+    try {
+      final response = await _dio.post('/posts/$postId/like');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Like post failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> deletePost(String postId) async {
+    try {
+      final response = await _dio.delete('/posts/$postId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete post failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> incrementReelView(String reelId) async {
+    try {
+      final response = await _dio.post('/reels/$reelId/view');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Increment reel view failed: $e');
+    }
+    return false;
+  }
+
+  Future<bool> deleteReel(String reelId) async {
+    try {
+      final response = await _dio.delete('/reels/$reelId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete reel failed: $e');
+    }
+    return false;
+  }
+
   // Expose dio for direct use
   Dio get dio => _dio;
 }
+
