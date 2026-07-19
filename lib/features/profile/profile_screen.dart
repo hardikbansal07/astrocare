@@ -1257,32 +1257,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ],
           ),
 
-          if (_user.nakshatra != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
-                  ).createShader(bounds),
-                  child: const Icon(
-                    Icons.auto_awesome,
-                    color: Colors.white,
-                    size: 13,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Moon Star (Nakshatra): ${_getAstroText()}',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFFF59E0B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
+
         ],
       ),
     );
