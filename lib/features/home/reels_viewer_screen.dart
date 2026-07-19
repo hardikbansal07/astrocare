@@ -153,10 +153,6 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
   }
 
   Future<void> _initializeVideo() async {
-    if (kIsWeb) {
-      // Bypasses video player on Web to prevent CORS and sandbox playback crashes
-      return;
-    }
     try {
       final uri = Uri.parse(widget.reel.videoUrl);
       _videoController = VideoPlayerController.networkUrl(uri);
