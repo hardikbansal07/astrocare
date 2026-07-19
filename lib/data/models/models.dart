@@ -749,6 +749,7 @@ class StoryModel {
   final String? mediaUrl;
   final String content;
   final DateTime createdAt;
+  final DateTime? expiresAt;
   final UserModel creator;
 
   const StoryModel({
@@ -757,6 +758,7 @@ class StoryModel {
     this.mediaUrl,
     required this.content,
     required this.createdAt,
+    this.expiresAt,
     required this.creator,
   });
 
@@ -766,6 +768,7 @@ class StoryModel {
         mediaUrl: json['media_url'] ?? json['mediaUrl'],
         content: json['content'] ?? '',
         createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+        expiresAt: json['expires_at'] != null ? DateTime.tryParse(json['expires_at']) : null,
         creator: UserModel.fromJson(json['creator'] ?? {}),
       );
 
@@ -775,6 +778,7 @@ class StoryModel {
         'media_url': mediaUrl,
         'content': content,
         'created_at': createdAt.toIso8601String(),
+        'expires_at': expiresAt?.toIso8601String(),
         'creator': creator.toJson(),
       };
 }
@@ -824,3 +828,40 @@ class PostModel {
 }
 
 
+class HighlightModel {
+  final String id;
+  final String userId;
+  final String title;
+  final String? coverUrl;
+  final DateTime createdAt;
+  final List<StoryModel> stories;
+
+  const HighlightModel({
+    required this.id,
+    required this.userId,
+    required this.title,
+    this.coverUrl,
+    required this.createdAt,
+    required this.stories,
+  });
+
+  factory HighlightModel.fromJson(Map<String, dynamic> json) => HighlightModel(
+        id: json['id']?.toString() ?? '',
+        userId: json['user_id']?.toString() ?? '',
+        title: json['title']?.toString() ?? 'Highlight',
+        coverUrl: json['cover_url']?.toString(),
+        createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+        stories: (json['stories'] as List<dynamic>? ?? [])
+            .map((s) => StoryModel.fromJson(s as Map<String, dynamic>))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'user_id': userId,
+        'title': title,
+        'cover_url': coverUrl,
+        'created_at': createdAt.toIso8601String(),
+        'stories': stories.map((s) => s.toJson()).toList(),
+      };
+}

@@ -1371,6 +1371,84 @@ class ApiService extends ChangeNotifier {
     return false;
   }
 
+  /// Fetch any user's active stories (no follow required)
+  Future<List<StoryModel>> fetchUserStories(String userId) async {
+    try {
+      final response = await _dio.get('/stories/user/$userId');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) => StoryModel.fromJson(item)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch user stories failed: $e');
+    }
+    return [];
+  }
+
+  // --- Highlights API ---
+
+  Future<List<HighlightModel>> fetchHighlights(String userId) async {
+    try {
+      final response = await _dio.get('/highlights/$userId');
+      if (response.statusCode == 200) {
+        final List<dynamic> list = response.data;
+        return list.map((item) => HighlightModel.fromJson(item)).toList();
+      }
+    } catch (e) {
+      debugPrint('Fetch highlights failed: $e');
+    }
+    return [];
+  }
+
+  Future<HighlightModel?> createHighlight(String title, {String? coverUrl}) async {
+    try {
+      final response = await _dio.post('/highlights', data: {
+        'title': title,
+        if (coverUrl != null) 'cover_url': coverUrl,
+      });
+      if (response.statusCode == 200) {
+        return HighlightModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Create highlight failed: $e');
+    }
+    return null;
+  }
+
+  Future<bool> deleteHighlight(String highlightId) async {
+    try {
+      final response = await _dio.delete('/highlights/$highlightId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Delete highlight failed: $e');
+    }
+    return false;
+  }
+
+  Future<HighlightModel?> addStoryToHighlight(String highlightId, String storyId) async {
+    try {
+      final response = await _dio.post('/highlights/$highlightId/stories', data: {
+        'story_id': storyId,
+      });
+      if (response.statusCode == 200) {
+        return HighlightModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Add story to highlight failed: $e');
+    }
+    return null;
+  }
+
+  Future<bool> removeStoryFromHighlight(String highlightId, String storyId) async {
+    try {
+      final response = await _dio.delete('/highlights/$highlightId/stories/$storyId');
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Remove story from highlight failed: $e');
+    }
+    return false;
+  }
+
   // --- Notifications API ---
   Future<List<Map<String, dynamic>>> fetchNotifications() async {
     try {

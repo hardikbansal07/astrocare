@@ -1282,14 +1282,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Navigator.pop(context);
                       final story = await ApiService().uploadStory(
                         content,
-                        mediaUrl: base64Str ?? '',
+                        mediaUrl: base64Str, // pass null if no image (not empty string)
                       );
-                      if (story != null) {
+                      if (story != null && context.mounted) {
                         _loadStories();
+                        // Show snackbar with "Add to Highlight" action
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Story posted successfully!', style: GoogleFonts.outfit()),
+                            content: Text('Story posted! ✨', style: GoogleFonts.outfit()),
                             backgroundColor: const Color(0xFF059669),
+                            duration: const Duration(seconds: 4),
+                            action: SnackBarAction(
+                              label: 'Add to Highlight',
+                              textColor: Colors.white,
+                              onPressed: () => _showAddStoryToHighlightSheet(story),
+                            ),
                           ),
                         );
                       }
@@ -1302,6 +1309,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
         );
       },
+    );
+  }
+
+  void _showAddStoryToHighlightSheet(dynamic story) async {
+    final highlights = await ApiService().fetchHighlights(ApiService().currentUser?.id ?? '');
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A2E),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      isScrollControlled: true,
+      builder: (_) => _HomeHighlightPickerSheet(story: story, highlights: highlights),
     );
   }
 
@@ -2418,6 +2437,162 @@ class _StoryViewerDialogState extends State<_StoryViewerDialog> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Home Highlight Picker Sheet ───────────────────────────────────────────────
+class _HomeHighlightPickerSheet extends StatefulWidget {
+  final StoryModel story;
+  final List<HighlightModel> highlights;
+  const _HomeHighlightPickerSheet({required this.story, required this.highlights});
+
+  @override
+  State<_HomeHighlightPickerSheet> createState() => _HomeHighlightPickerSheetState();
+}
+
+class _HomeHighlightPickerSheetState extends State<_HomeHighlightPickerSheet> {
+  bool _loading = false;
+  final _titleCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addToHighlight(HighlightModel h) async {
+    setState(() => _loading = true);
+    await ApiService().addStoryToHighlight(h.id, widget.story.id);
+    setState(() => _loading = false);
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Added to "${h.title}" ✨', style: GoogleFonts.outfit(color: Colors.white)),
+        backgroundColor: const Color(0xFF7C3AED),
+        duration: const Duration(seconds: 2),
+      ));
+    }
+  }
+
+  Future<void> _createAndAdd() async {
+    final title = _titleCtrl.text.trim();
+    if (title.isEmpty) return;
+    setState(() => _loading = true);
+    final newHighlight = await ApiService().createHighlight(title, coverUrl: widget.story.mediaUrl);
+    if (newHighlight != null) {
+      await ApiService().addStoryToHighlight(newHighlight.id, widget.story.id);
+    }
+    setState(() => _loading = false);
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Highlight "$title" created ✨', style: GoogleFonts.outfit(color: Colors.white)),
+        backgroundColor: const Color(0xFF059669),
+        duration: const Duration(seconds: 2),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20, right: 20, top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Handle bar
+          Center(
+            child: Container(
+              width: 40, height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          Text('Add to Highlight', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 16),
+          if (widget.highlights.isNotEmpty) ...[
+            Text('Choose existing', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 90,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.highlights.length,
+                itemBuilder: (_, i) {
+                  final h = widget.highlights[i];
+                  return GestureDetector(
+                    onTap: _loading ? null : () => _addToHighlight(h),
+                    child: Container(
+                      width: 70,
+                      margin: const EdgeInsets.only(right: 12),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 60, height: 60,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFF7C3AED), width: 2),
+                              color: const Color(0xFF1E1E3A),
+                            ),
+                            child: ClipOval(
+                              child: h.coverUrl != null
+                                  ? Image.network(h.coverUrl!, fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(Icons.star, color: Colors.white54))
+                                  : const Icon(Icons.star, color: Color(0xFF7C3AED)),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(h.title,
+                              style: GoogleFonts.outfit(color: Colors.white70, fontSize: 11),
+                              overflow: TextOverflow.ellipsis, maxLines: 1, textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          Text('Create new', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _titleCtrl,
+                  style: GoogleFonts.outfit(color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: 'Highlight name...',
+                    hintStyle: GoogleFonts.outfit(color: Colors.white38),
+                    filled: true,
+                    fillColor: const Color(0xFF252545),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _loading
+                  ? const SizedBox(width: 46, height: 46, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7C3AED)))
+                  : ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF7C3AED),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      ),
+                      onPressed: _createAndAdd,
+                      child: Text('Create', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600)),
+                    ),
+            ],
           ),
         ],
       ),
