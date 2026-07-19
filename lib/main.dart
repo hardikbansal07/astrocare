@@ -138,7 +138,7 @@ class _AuthGateState extends State<AuthGate> {
     if (mounted) {
       if (ApiService().isAuthenticated) {
         final currentUser = ApiService().currentUser;
-        if (currentUser != null && (currentUser.gender == null || currentUser.nakshatra == null)) {
+        if (currentUser != null && currentUser.gender == null) {
           Navigator.pushReplacementNamed(context, '/profile-setup');
         } else {
           Navigator.pushReplacementNamed(context, '/home');

@@ -304,7 +304,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
         if (error == null) {
           Navigator.pop(context); // Close dialog
           final currentUser = ApiService().currentUser;
-          if (currentUser != null && (currentUser.gender == null || currentUser.nakshatra == null)) {
+          if (currentUser != null && currentUser.gender == null) {
             Navigator.pushReplacementNamed(context, '/profile-setup');
           } else {
             Navigator.pushReplacementNamed(context, '/home');

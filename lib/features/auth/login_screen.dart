@@ -163,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen>
         setState(() => _isGoogleLoading = false);
         if (error == null) {
           final currentUser = ApiService().currentUser;
-          if (currentUser != null && (currentUser.gender == null || currentUser.nakshatra == null)) {
+          if (currentUser != null && currentUser.gender == null) {
             Navigator.pushReplacementNamed(context, '/profile-setup');
           } else {
             Navigator.pushReplacementNamed(context, '/home');
@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen>
       setState(() => _isLoading = false);
       if (errorMessage == null) {
         final currentUser = ApiService().currentUser;
-        if (currentUser != null && (currentUser.gender == null || currentUser.nakshatra == null)) {
+        if (currentUser != null && currentUser.gender == null) {
           Navigator.pushReplacementNamed(context, '/profile-setup');
         } else {
           Navigator.pushReplacementNamed(context, '/home');
