@@ -294,7 +294,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       _loadingPosts = true;
       _loadingReels = true;
       _loadingCommunities = true;
-      _loadingStories = true;
     });
 
     ApiService().fetchUserPosts(_user.id).then((list) {
@@ -2290,14 +2289,14 @@ class _ProfileScreenState extends State<ProfileScreen>
             Container(
               width: 70,
               height: 70,
-              decoration: BoxDecoration(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                padding: const EdgeInsets.all(2),
               ),
               child: Container(
                 decoration: const BoxDecoration(
