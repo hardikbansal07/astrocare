@@ -52,13 +52,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   late final Animation<double> _shimmerAnim;
 
   // Preferences state
-  final Set<String> _selectedInterests = {
-    'Design',
-    'Photography',
-    'Travel',
-    'Art',
-    'Tech'
-  };
+  final Set<String> _selectedInterests = {};
   RangeValues _ageRange = const RangeValues(22, 35);
   final TextEditingController _locationController =
       TextEditingController(text: 'Mumbai');
@@ -101,6 +95,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _selectedGender = currentUser.gender;
       _selectedNakshatra = currentUser.nakshatra;
       _selectedPada = currentUser.pada ?? 1;
+      if (currentUser.interests.isNotEmpty) {
+        _selectedInterests.addAll(currentUser.interests);
+      }
     }
     
     // Load matching users from backend
