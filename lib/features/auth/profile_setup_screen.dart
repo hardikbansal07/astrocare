@@ -35,6 +35,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   String? _selectedGender;
   int? _selectedNakshatra;
   int? _selectedPada = 1;
+  bool _matchLifePartner = true;
+  bool _matchBusinessPartner = true;
+  bool _matchFriend = true;
   bool _isSaving = false;
 
   XFile? _pickedImage;
@@ -120,8 +123,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           : currentUser.name;
       _bioController.text = currentUser.bio;
       _locationController.text = currentUser.location;
-      _quoteController.text = currentUser.quote;
       _selectedGender = currentUser.gender;
+      _matchLifePartner = currentUser.matchLifePartner ?? true;
+      _matchBusinessPartner = currentUser.matchBusinessPartner ?? true;
+      _matchFriend = currentUser.matchFriend ?? true;
       if (currentUser.interests.isNotEmpty) {
         _selectedInterests.addAll(currentUser.interests);
       }
@@ -347,6 +352,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       gender: _selectedGender,
       nakshatra: _selectedNakshatra,
       pada: _selectedPada,
+      matchLifePartner: _matchLifePartner,
+      matchBusinessPartner: _matchBusinessPartner,
+      matchFriend: _matchFriend,
     );
 
     if (mounted) {
@@ -433,7 +441,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
                     // ── Interest Selection ─────────────────────────────────
                     _buildInterestsSection(),
-                    SizedBox(height: 28),
+                    const SizedBox(height: 28),
+
+                    _buildMatchmakingIntentSection(),
+                    const SizedBox(height: 28),
 
                     _buildSectionLabel('Your Life Motto'),
                     SizedBox(height: 8),
@@ -873,6 +884,94 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           ],
         );
       },
+    );
+  }
+
+  // ── Matchmaking Intent Section ─────────────────────────────────────────────
+  Widget _buildMatchmakingIntentSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionLabel('Matchmaking Preferences'),
+        const SizedBox(height: 6),
+        Text(
+          'Select which matching pools your profile should appear in:',
+          style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 12),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.cardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              _buildIntentSwitchRow(
+                icon: Icons.favorite_rounded,
+                iconColor: const Color(0xFFEC4899),
+                title: 'Life Partner',
+                subtitle: 'Match for life partner & marriage',
+                value: _matchLifePartner,
+                onChanged: (val) => setState(() => _matchLifePartner = val),
+              ),
+              const Divider(color: Colors.white12),
+              _buildIntentSwitchRow(
+                icon: Icons.work_rounded,
+                iconColor: const Color(0xFF3B82F6),
+                title: 'Business Partner',
+                subtitle: 'Match for business & career collaboration',
+                value: _matchBusinessPartner,
+                onChanged: (val) => setState(() => _matchBusinessPartner = val),
+              ),
+              const Divider(color: Colors.white12),
+              _buildIntentSwitchRow(
+                icon: Icons.people_rounded,
+                iconColor: const Color(0xFF22C55E),
+                title: 'Friends & Connections',
+                subtitle: 'Match for friendship & networking',
+                value: _matchFriend,
+                onChanged: (val) => setState(() => _matchFriend = val),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIntentSwitchRow({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: iconColor.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, color: iconColor, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(subtitle, style: GoogleFonts.outfit(color: Colors.white54, fontSize: 11)),
+            ],
+          ),
+        ),
+        Switch(
+          value: value,
+          activeColor: const Color(0xFF7C3AED),
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 
