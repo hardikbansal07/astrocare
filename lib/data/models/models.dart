@@ -642,8 +642,6 @@ class MockData {
           timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
         ),
       ];
-
-      ];
 }
 
 class ReelModel {
