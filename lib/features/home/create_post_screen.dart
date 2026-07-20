@@ -139,12 +139,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           Navigator.pop(context, true); // Pop out to feed
           Navigator.pop(context, true);
         }
-      } else {
-        setState(() {
-          _isSharing = false;
-          _errorMessage = 'Failed to create post. Please try again.';
-        });
       }
+    } catch (e) {
       setState(() {
         _isSharing = false;
         _errorMessage = 'Error: $e';
@@ -367,7 +363,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 )
               else
                 GestureDetector(
-                  onTap: _sharePost,
+                  onTap: _openAdvancedSettings,
                   child: Container(
                     height: 52,
                     decoration: BoxDecoration(
