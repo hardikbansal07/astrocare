@@ -13,6 +13,7 @@ import '../../data/models/models.dart';
 import '../../data/services/api_service.dart';
 import '../communities/community_detail_screen.dart';
 import '../home/story_viewer_screen.dart';
+import '../auth/profile_setup_screen.dart';
 
 // ─────────────────────────────────────────────────────────────
 //  Profile Screen
@@ -1676,7 +1677,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
-                    ).then((_) => _loadData());
+                    ).then((_) => _loadOwnProfileData());
                   },
                   child: Row(
                     children: [
