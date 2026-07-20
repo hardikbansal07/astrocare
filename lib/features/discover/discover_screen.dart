@@ -1401,7 +1401,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
+                                       Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
                                       const SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
@@ -1449,8 +1449,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ],
+        ),
       ),
     );
+  }  // end build()
+
   Widget _buildEmptyMatchesState() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
