@@ -1534,11 +1534,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       color: AppColors.textSecondary,
                       size: 20,
                     ),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        _snackBar('Filters coming soon'),
-                      );
-                    },
+                    onPressed: _showPreferencesSheet,
                     tooltip: 'Filters',
                   ),
                 ),
