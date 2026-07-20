@@ -391,14 +391,15 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: _togglePlayPause,
-      onDoubleTap: _toggleMute,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Video Player or Loading/Thumbnail
-          _isInitialized && _videoController != null
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Video Player or Loading/Thumbnail (background tap target for play/pause)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _togglePlayPause,
+          onDoubleTap: _toggleMute,
+          child: _isInitialized && _videoController != null
               ? Center(
                   child: AspectRatio(
                     aspectRatio: _videoController!.value.aspectRatio,
@@ -426,9 +427,11 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                     ),
                   ],
                 ),
-          
-          // Bottom Shadow Gradient for Text Readability
-          Positioned.fill(
+        ),
+        
+        // Bottom Shadow Gradient for Text Readability (IgnorePointer ensures buttons receive clicks)
+        Positioned.fill(
+          child: IgnorePointer(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -440,11 +443,12 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.0, 0.2, 0.7, 1.0],
+                  stops: const [0.0, 0.2, 0.7, 1.0],
                 ),
               ),
             ),
           ),
+        ),
 
           // Play/Pause Overlay Animation Icon
           if (_showPlayPauseOverlay)

@@ -1224,9 +1224,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.more_vert, color: AppColors.textPrimary, size: 20),
-                  onPressed: () => _showPostOptions(post),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showPostOptions(post),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Icon(Icons.more_vert, color: AppColors.textPrimary, size: 22),
+                  ),
                 ),
               ],
             ),
@@ -1275,17 +1279,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(
               children: [
-                IconButton(
-                  icon: Icon(
-                    (_likedPostIds[post.id] ?? post.isLiked)
-                        ? Icons.favorite
-                        : Icons.favorite_border,
-                    color: (_likedPostIds[post.id] ?? post.isLiked)
-                        ? const Color(0xFFEF4444)
-                        : AppColors.textPrimary,
-                    size: 26,
-                  ),
-                  onPressed: () {
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
                     final currLiked = _likedPostIds[post.id] ?? post.isLiked;
                     final nextLiked = !currLiked;
                     final currLikes = _postLikesCount[post.id] ?? post.likesCount;
@@ -1295,28 +1291,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     });
                     ApiService().likePost(post.id);
                   },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Icon(
+                      (_likedPostIds[post.id] ?? post.isLiked)
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      color: (_likedPostIds[post.id] ?? post.isLiked)
+                          ? const Color(0xFFEF4444)
+                          : AppColors.textPrimary,
+                      size: 26,
+                    ),
+                  ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.chat_bubble_outline, color: AppColors.textPrimary, size: 24),
-                  onPressed: () => _showCommentsSheet(post),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showCommentsSheet(post),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Icon(Icons.chat_bubble_outline, color: AppColors.textPrimary, size: 24),
+                  ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.send_outlined, color: AppColors.textPrimary, size: 24),
-                  onPressed: () {
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
                     Clipboard.setData(ClipboardData(text: 'Check out this post: ${post.content ?? ""}'));
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Post sharing link copied!', style: GoogleFonts.outfit()), backgroundColor: const Color(0xFF7C3AED)),
                     );
                   },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Icon(Icons.send_outlined, color: AppColors.textPrimary, size: 24),
+                  ),
                 ),
                 const Spacer(),
-                IconButton(
-                  icon: Icon(Icons.bookmark_border, color: AppColors.textPrimary, size: 26),
-                  onPressed: () {
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Post saved! 📌', style: GoogleFonts.outfit()), backgroundColor: const Color(0xFF7C3AED)),
                     );
                   },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Icon(Icons.bookmark_border, color: AppColors.textPrimary, size: 26),
+                  ),
                 ),
               ],
             ),
