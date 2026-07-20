@@ -1281,13 +1281,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               child: _buildMatchTypeToggle(),
             ),
 
-            // ── SEARCH PREFS CARD ─────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _buildPreferencesCard(),
-              ),
-            ),
+
 
             // ── SECTION HEADER ────────────────────────────────────────────────
             SliverToBoxAdapter(
@@ -2377,68 +2371,7 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Interests ────────────────────────────────────
-                      _sectionTitle(
-                          'Your Interests', Icons.favorite_rounded),
-                      SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 10,
-                        children: widget.allInterests.map((interest) {
-                          final selected =
-                              _localInterests.contains(interest);
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                if (selected) {
-                                  _localInterests.remove(interest);
-                                } else {
-                                  _localInterests.add(interest);
-                                }
-                              });
-                              widget.onInterestToggled(interest);
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                gradient: selected
-                                    ? LinearGradient(
-                                        colors: [
-                                          Color(0xFF7C3AED),
-                                          Color(0xFF5B21B6),
-                                        ],
-                                      )
-                                    : null,
-                                color: selected
-                                    ? null
-                                    : AppColors.surfaceLight,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: selected
-                                      ? Colors.transparent
-                                      : const Color(0xFF3A3A3A),
-                                ),
-                              ),
-                              child: Text(
-                                interest,
-                                style: GoogleFonts.outfit(
-                                  color: selected
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
-                                  fontSize: 13,
-                                  fontWeight: selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
 
-                      SizedBox(height: 28),
 
                       // ── Age Range ─────────────────────────────────────
                       _sectionTitle(
