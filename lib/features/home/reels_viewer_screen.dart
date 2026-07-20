@@ -767,7 +767,6 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
+    }
 }
