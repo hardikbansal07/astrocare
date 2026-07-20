@@ -352,6 +352,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _showPostDetailsDialog(PostModel post) {
+    bool isLiked = post.isLiked;
+    int likesCount = post.likesCount;
+    final isMine = _isOwnProfileState || post.userId == ApiService().currentUser?.id;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -360,117 +364,172 @@ class _ProfileScreenState extends State<ProfileScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.8,
-          maxChildSize: 0.95,
-          minChildSize: 0.5,
-          builder: (context, scrollController) {
-            return SingleChildScrollView(
-              controller: scrollController,
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 5,
-                      margin: const EdgeInsets.only(bottom: 15),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[700],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  Row(
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.8,
+              maxChildSize: 0.95,
+              minChildSize: 0.5,
+              builder: (context, scrollController) {
+                return SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 5,
+                          margin: const EdgeInsets.only(bottom: 15),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[700],
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          _user.name.isNotEmpty ? _user.name[0].toUpperCase() : 'U',
+                      ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _user.name.isNotEmpty ? _user.name[0].toUpperCase() : 'U',
+                              style: GoogleFonts.outfit(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _user.name,
+                                  style: GoogleFonts.outfit(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Text(
+                                  _user.handle,
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isMine)
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                              onPressed: () async {
+                                final confirm = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    backgroundColor: AppColors.surfaceLight,
+                                    title: Text('Delete Post?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    content: Text('Are you sure you want to delete this post?', style: GoogleFonts.outfit(color: Colors.white70)),
+                                    actions: [
+                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+                                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                    ],
+                                  ),
+                                );
+                                if (confirm == true) {
+                                  final ok = await ApiService().deletePost(post.id);
+                                  if (ok) {
+                                    Navigator.pop(context);
+                                    setState(() {
+                                      _posts.removeWhere((p) => p.id == post.id);
+                                    });
+                                    _showSnackBar('Post deleted successfully');
+                                  }
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (post.mediaUrls.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.network(
+                            post.mediaUrls.first,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      if (post.content != null && post.content!.isNotEmpty)
+                        Text(
+                          post.content!,
                           style: GoogleFonts.outfit(
                             color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
                             fontSize: 15,
+                            height: 1.4,
                           ),
                         ),
-                      ),
-                      SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 16),
+                      const Divider(color: Color(0xFF2E2E36)),
+                      Row(
                         children: [
-                          Text(
-                            _user.name,
-                            style: GoogleFonts.outfit(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
+                          GestureDetector(
+                            onTap: () {
+                              setSheetState(() {
+                                isLiked = !isLiked;
+                                likesCount += isLiked ? 1 : -1;
+                              });
+                              ApiService().likePost(post.id);
+                            },
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  color: isLiked ? const Color(0xFFEF4444) : Colors.grey,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '$likesCount likes',
+                                  style: GoogleFonts.outfit(color: isLiked ? const Color(0xFFEF4444) : Colors.grey, fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                              ],
                             ),
                           ),
-                          Text(
-                            _user.handle,
-                            style: GoogleFonts.outfit(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
+                          const SizedBox(width: 24),
+                          Row(
+                            children: [
+                              const Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 20),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${post.commentsCount} comments',
+                                style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ],
                   ),
-                  SizedBox(height: 16),
-                  if (post.mediaUrls.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.network(
-                        post.mediaUrls.first,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  if (post.content != null && post.content!.isNotEmpty)
-                    Text(
-                      post.content!,
-                      style: GoogleFonts.outfit(
-                        color: AppColors.textPrimary,
-                        fontSize: 15,
-                        height: 1.4,
-                      ),
-                    ),
-                  SizedBox(height: 16),
-                  Divider(color: Color(0xFF2E2E36)),
-                  Row(
-                    children: [
-                      Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
-                      SizedBox(width: 6),
-                      Text(
-                        '${post.likesCount} likes',
-                        style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
-                      ),
-                      SizedBox(width: 20),
-                      Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 18),
-                      SizedBox(width: 6),
-                      Text(
-                        '${post.commentsCount} comments',
-                        style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             );
           },
         );
