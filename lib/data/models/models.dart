@@ -643,63 +643,6 @@ class MockData {
         ),
       ];
 
-  static List<CommunityModel> get communities => [
-        const CommunityModel(
-          id: 'com1',
-          name: 'Design Hub',
-          description: 'UI/UX designers sharing ideas',
-          category: 'Design',
-          memberCount: 12400,
-          postCount: 3200,
-          color: '#7C3AED',
-        ),
-        const CommunityModel(
-          id: 'com2',
-          name: 'Tech Minds',
-          description: 'Developers building the future',
-          category: 'Technology',
-          memberCount: 28900,
-          postCount: 15600,
-          isJoined: true,
-          color: '#3B82F6',
-        ),
-        const CommunityModel(
-          id: 'com3',
-          name: 'Art Studio',
-          description: 'Artists from all disciplines',
-          category: 'Art',
-          memberCount: 8700,
-          postCount: 4300,
-          color: '#EF4444',
-        ),
-        const CommunityModel(
-          id: 'com4',
-          name: 'Fitness Warriors',
-          description: 'Healthy lifestyle community',
-          category: 'Health',
-          memberCount: 19200,
-          postCount: 8900,
-          color: '#22C55E',
-        ),
-        const CommunityModel(
-          id: 'com5',
-          name: 'Music Lounge',
-          description: 'Musicians and music lovers',
-          category: 'Music',
-          memberCount: 6300,
-          postCount: 2100,
-          isJoined: true,
-          color: '#F59E0B',
-        ),
-        const CommunityModel(
-          id: 'com6',
-          name: 'Wanderlust',
-          description: 'Travel stories and tips',
-          category: 'Travel',
-          memberCount: 31000,
-          postCount: 21000,
-          color: '#06B6D4',
-        ),
       ];
 }
 
