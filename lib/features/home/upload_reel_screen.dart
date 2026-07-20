@@ -82,6 +82,22 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
     }
   }
 
+  Future<void> _pickThumbnail() async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (file != null) {
+        setState(() {
+          _thumbnailFile = file;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to pick thumbnail: $e');
+    }
+  }
+
   void _openAdvancedSettings() {
     final captionText = _captionController.text.trim();
     Navigator.push(

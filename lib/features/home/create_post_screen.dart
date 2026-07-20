@@ -145,13 +145,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           _errorMessage = 'Failed to create post. Please try again.';
         });
       }
-    } catch (e) {
-      setState(() {
-        _isSharing = false;
-        _errorMessage = 'Error: $e';
-      });
-    }
-  }
       setState(() {
         _isSharing = false;
         _errorMessage = 'Error: $e';

@@ -217,7 +217,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
               child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
-                    radialGradient: RadialGradient(
+                    gradient: RadialGradient(
                       colors: [
                         Colors.transparent,
                         Colors.black.withOpacity(_vignette * 0.8),
