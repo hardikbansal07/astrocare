@@ -1259,8 +1259,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       drawerEnableOpenDragGesture: false,
       endDrawerEnableOpenDragGesture: false,
       backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
+      body: RefreshIndicator(
+        onRefresh: _loadMatches,
+        color: const Color(0xFF7C3AED),
+        backgroundColor: const Color(0xFF191932),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           // ── APP BAR ──────────────────────────────────────────────────────
           _buildSliverAppBar(hasAstroDetails),
@@ -1340,6 +1344,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   childCount: 4,
                 ),
               )
+            else if (_matchesList.isEmpty)
+              SliverToBoxAdapter(
+                child: _buildEmptyMatchesState(),
+              )
             else
               SliverList(
                 delegate: SliverChildBuilderDelegate(
@@ -1364,7 +1372,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           },
                         ),
                         onChat: () =>
-                            Navigator.pushNamed(context, '/chat', arguments: user.rawUser), // Actually open chat!
+                            Navigator.pushNamed(context, '/chat', arguments: user.rawUser),
                         onFollow: () {
                           if (user.score >= 85) {
                             showDialog(
@@ -1376,7 +1384,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 content: Container(
                                   padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
+                                    gradient: const LinearGradient(
                                       colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -1393,19 +1401,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
-                                      SizedBox(height: 16),
+                                      const Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
+                                      const SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
                                         style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                                       ),
-                                      SizedBox(height: 8),
+                                      const SizedBox(height: 8),
                                       Text(
                                         'You and ${user.name} have liked each other.',
                                         textAlign: TextAlign.center,
                                         style: GoogleFonts.outfit(fontSize: 16, color: AppColors.textSecondary),
                                       ),
-                                      SizedBox(height: 24),
+                                      const SizedBox(height: 24),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.textPrimary,
@@ -1418,10 +1426,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                           Navigator.pushNamed(context, '/chat', arguments: user.rawUser);
                                         },
                                         child: Text('Send a Message', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
-                                      ),
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(ctx),
-                                        child: Text('Keep Swiping', style: GoogleFonts.outfit(color: AppColors.textSecondary)),
                                       ),
                                     ],
                                   ),
@@ -1445,6 +1449,81 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ],
+      ),
+    );
+  Widget _buildEmptyMatchesState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C3AED).withOpacity(0.08),
+              blurRadius: 20,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7C3AED).withOpacity(0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Color(0xFF7C3AED),
+                size: 44,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'No Compatible Matches Found',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try adjusting your age or location filters in settings to explore more candidate profiles.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(
+                'Reset Filters & Refresh',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              onPressed: () async {
+                _locationController.clear();
+                _ageRange = const RangeValues(18, 60);
+                setState(() => _isLoading = true);
+                await _loadMatches();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
