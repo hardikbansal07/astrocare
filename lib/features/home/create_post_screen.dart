@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
+import '../creation/media_editor_suite.dart';
+import '../creation/advanced_post_settings_screen.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -20,6 +22,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   
   bool _isSharing = false;
   String? _errorMessage;
+  Map<String, dynamic>? _editorResult;
 
   @override
   void dispose() {
@@ -40,6 +43,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           _imageFile = file;
           _errorMessage = null;
         });
+
+        // Open Media Editor Suite
+        if (mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MediaEditorSuite(
+                mediaFile: file,
+                isVideo: false,
+                onComplete: (result) {
+                  setState(() => _editorResult = result);
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       setState(() {
@@ -48,8 +68,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  Future<void> _sharePost() async {
+  void _openAdvancedSettings() {
     final contentText = _contentController.text.trim();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdvancedPostSettingsScreen(
+          initialCaption: contentText,
+          onPublish: (metadata) => _sharePostWithMetadata(metadata),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sharePostWithMetadata(Map<String, dynamic> metadata) async {
+    final contentText = (metadata['caption'] as String?)?.trim() ?? _contentController.text.trim();
     if (contentText.isEmpty && _imageFile == null) {
       setState(() {
         _errorMessage = 'Post content cannot be empty.';
@@ -78,8 +111,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         mediaUrls = [uploadedUrl];
       }
 
-      // Create post
-      final post = await ApiService().createPost(contentText, mediaUrls: mediaUrls);
+      // Create post with full metadata
+      final audioTrack = _editorResult?['audioTrack'] as AudioTrack?;
+      final post = await ApiService().createPost(
+        contentText,
+        mediaUrls: mediaUrls,
+        location: metadata['location'] as String?,
+        collaborators: metadata['collaborators'] as List<String>?,
+        audioTrackTitle: audioTrack?.title,
+        soundEnabled: _editorResult?['soundEnabled'] ?? true,
+        hideLikesCount: metadata['hideLikesCount'] ?? false,
+        disableComments: metadata['disableComments'] ?? false,
+        filterName: _editorResult?['filterName'],
+      );
 
       if (post != null) {
         if (mounted) {
@@ -92,7 +136,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               backgroundColor: AppColors.onlineGreen,
             ),
           );
-          Navigator.pop(context, true); // Pop with refresh signal
+          Navigator.pop(context, true); // Pop out to feed
+          Navigator.pop(context, true);
         }
       } else {
         setState(() {
@@ -101,6 +146,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         });
       }
     } catch (e) {
+      setState(() {
+        _isSharing = false;
+        _errorMessage = 'Error: $e';
+      });
+    }
+  }
       setState(() {
         _isSharing = false;
         _errorMessage = 'Error: $e';
@@ -132,9 +183,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         actions: [
           if (!_isSharing)
             TextButton(
-              onPressed: _sharePost,
+              onPressed: _openAdvancedSettings,
               child: Text(
-                'Share',
+                'Next',
                 style: _outfit(16, FontWeight.w700, const Color(0xFF7C3AED)),
               ),
             ),

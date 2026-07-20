@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/services/api_service.dart';
+import '../creation/media_editor_suite.dart';
+import '../creation/advanced_post_settings_screen.dart';
 
 class UploadReelScreen extends StatefulWidget {
   const UploadReelScreen({super.key});
@@ -24,6 +26,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
   bool _isUploading = false;
   double _uploadProgress = 0.0;
   String? _errorMessage;
+  Map<String, dynamic>? _editorResult;
 
   @override
   void dispose() {
@@ -54,6 +57,23 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
         
         controller.setLooping(true);
         controller.play();
+
+        // Open Media Editor Suite for Video Filtering, Audio & Trimming
+        if (mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MediaEditorSuite(
+                mediaFile: file,
+                isVideo: true,
+                onComplete: (result) {
+                  setState(() => _editorResult = result);
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       setState(() {
@@ -62,23 +82,20 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
     }
   }
 
-  Future<void> _pickThumbnail() async {
-    try {
-      final XFile? file = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-      if (file != null) {
-        setState(() {
-          _thumbnailFile = file;
-        });
-      }
-    } catch (e) {
-      debugPrint('Failed to pick thumbnail: $e');
-    }
+  void _openAdvancedSettings() {
+    final captionText = _captionController.text.trim();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdvancedPostSettingsScreen(
+          initialCaption: captionText,
+          onPublish: (metadata) => _uploadReelWithMetadata(metadata),
+        ),
+      ),
+    );
   }
 
-  Future<void> _uploadReel() async {
+  Future<void> _uploadReelWithMetadata(Map<String, dynamic> metadata) async {
     if (_videoFile == null || _isUploading) return;
 
     setState(() {
@@ -88,7 +105,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
     });
 
     try {
-      final caption = _captionController.text.trim();
+      final caption = (metadata['caption'] as String?)?.trim() ?? _captionController.text.trim();
       final result = await ApiService().uploadReel(
         _videoFile!,
         caption,
@@ -153,9 +170,9 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
         actions: [
           if (_videoFile != null && !_isUploading)
             TextButton(
-              onPressed: _uploadReel,
+              onPressed: _openAdvancedSettings,
               child: Text(
-                'Share',
+                'Next',
                 style: _outfit(16, FontWeight.w700, const Color(0xFF7C3AED)),
               ),
             ),

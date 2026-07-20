@@ -1665,7 +1665,18 @@ class ApiService extends ChangeNotifier {
     return null;
   }
 
-  Future<PostModel?> createPost(String content, {List<String>? mediaUrls}) async {
+  Future<PostModel?> createPost(
+    String content, {
+    List<String>? mediaUrls,
+    String? location,
+    List<String>? collaborators,
+    String? audioTrackTitle,
+    String? audioTrackUrl,
+    bool soundEnabled = true,
+    bool hideLikesCount = false,
+    bool disableComments = false,
+    String? filterName,
+  }) async {
     try {
       final response = await _dio.post(
         '/posts',
@@ -1673,6 +1684,14 @@ class ApiService extends ChangeNotifier {
           'content': content,
           'media_urls': mediaUrls ?? [],
           'post_type': mediaUrls != null && mediaUrls.isNotEmpty ? 'image' : 'text',
+          'location': location,
+          'collaborators': collaborators,
+          'audio_track_title': audioTrackTitle,
+          'audio_track_url': audioTrackUrl,
+          'sound_enabled': soundEnabled,
+          'hide_likes_count': hideLikesCount,
+          'disable_comments': disableComments,
+          'filter_name': filterName,
         },
       );
       if (response.statusCode == 200) {
@@ -1680,6 +1699,39 @@ class ApiService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Create post failed: $e');
+    }
+    return null;
+  }
+
+  Future<ReelModel?> createReel({
+    required String videoUrl,
+    required String thumbnailUrl,
+    required String caption,
+    String? location,
+    String? audioTrackTitle,
+    bool soundEnabled = true,
+    bool hideLikesCount = false,
+    bool disableComments = false,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/reels',
+        data: {
+          'video_url': videoUrl,
+          'thumbnail_url': thumbnailUrl,
+          'caption': caption,
+          'location': location,
+          'audio_track_title': audioTrackTitle,
+          'sound_enabled': soundEnabled,
+          'hide_likes_count': hideLikesCount,
+          'disable_comments': disableComments,
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return ReelModel.fromJson(response.data);
+      }
+    } catch (e) {
+      debugPrint('Create reel failed: $e');
     }
     return null;
   }

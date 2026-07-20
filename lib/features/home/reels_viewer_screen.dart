@@ -124,7 +124,7 @@ class ReelPage extends StatefulWidget {
 class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin {
   VideoPlayerController? _videoController;
   bool _isInitialized = false;
-  bool _isMuted = true; // Default to muted for web autoplay compatibility
+  bool _isMuted = kIsWeb; // Default sound ON for mobile devices
   bool _showPlayPauseOverlay = false;
   bool _localLiked = false;
   late int _localLikesCount;
