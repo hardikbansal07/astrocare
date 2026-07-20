@@ -842,7 +842,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             autofocus: true,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'e.g. KP Astrology, Chakra Healing...',
+              hintText: 'Type interest...',
               hintStyle: GoogleFonts.outfit(color: Colors.white38),
               filled: true,
               fillColor: const Color(0xFF242445),

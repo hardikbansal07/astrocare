@@ -1658,9 +1658,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   //  ⑥ INTEREST TAGS
   // ──────────────────────────────────────────────────────────
   Widget _buildInterestTags() {
-    final userInterests = _user.interests.isNotEmpty 
-        ? _user.interests 
-        : const ['Astrology', 'Kundli', 'Tarot', 'Vedic Science', 'Meditation'];
+    final userInterests = _user.interests;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1693,11 +1691,17 @@ class _ProfileScreenState extends State<ProfileScreen>
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: userInterests.map((tag) => _buildInterestChip(tag)).toList(),
-          ),
+          if (userInterests.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: userInterests.map((tag) => _buildInterestChip(tag)).toList(),
+            )
+          else
+            Text(
+              widget.isOwnProfile ? 'No interests added yet. Tap Edit to add.' : 'No interests specified.',
+              style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 13, fontStyle: FontStyle.italic),
+            ),
         ],
       ),
     );
