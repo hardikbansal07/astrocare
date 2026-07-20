@@ -83,6 +83,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   // ── Data ───────────────────────────────────────────────────────────────────
   final List<String> _interests = [
+    'Astrology',
+    'Kundli',
+    'Tarot',
+    'Vedic Science',
+    'Palmistry',
+    'Numerology',
+    'Horoscopes',
+    'Meditation',
+    'Yoga',
+    'Astronomy',
     'Design',
     'Photography',
     'Music',
@@ -815,6 +825,57 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     );
   }
 
+  void _showAddCustomInterestDialog() {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF191932),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Add Custom Interest',
+            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'e.g. KP Astrology, Chakra Healing...',
+              hintStyle: GoogleFonts.outfit(color: Colors.white38),
+              filled: true,
+              fillColor: const Color(0xFF242445),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white54)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () {
+                final text = controller.text.trim();
+                if (text.isNotEmpty) {
+                  setState(() {
+                    _selectedInterests.add(text);
+                  });
+                }
+                Navigator.pop(context);
+              },
+              child: Text('Add', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   // ── Interests Section ──────────────────────────────────────────────────────
   Widget _buildInterestsSection() {
     return Column(
@@ -846,71 +907,121 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         SizedBox(height: 14),
 
         // Wrap grid of chips
-        Wrap(
-          spacing: 8,
-          runSpacing: 10,
-          children: _interests.map((interest) {
-            final selected = _selectedInterests.contains(interest);
-            return GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  if (selected) {
-                    _selectedInterests.remove(interest);
-                  } else {
-                    _selectedInterests.add(interest);
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 9),
-                decoration: BoxDecoration(
-                  gradient: selected
-                      ? LinearGradient(
-                          colors: [
-                            Color(0xFF7C3AED),
-                            Color(0xFFF59E0B),
-                          ],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        )
-                      : null,
-                  color: selected ? null : AppColors.cardBg,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: selected
-                        ? Colors.transparent
-                        : AppColors.border,
-                    width: 1.2,
-                  ),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF7C3AED).withOpacity(0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
+        Builder(
+          builder: (context) {
+            // Combine preset interests and custom user-added interests
+            final allChips = Set<String>.from(_interests)..addAll(_selectedInterests);
+            return Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                ...allChips.map((interest) {
+                  final selected = _selectedInterests.contains(interest);
+                  final isCustom = !_interests.contains(interest);
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        if (selected) {
+                          _selectedInterests.remove(interest);
+                        } else {
+                          _selectedInterests.add(interest);
+                        }
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: selected
+                            ? const LinearGradient(
+                                colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              )
+                            : null,
+                        color: selected ? null : AppColors.cardBg,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: selected ? Colors.transparent : AppColors.border,
+                          width: 1.2,
+                        ),
+                        boxShadow: selected
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF7C3AED).withOpacity(0.3),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            interest,
+                            style: GoogleFonts.outfit(
+                              color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                              fontSize: 13,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              letterSpacing: 0.2,
+                            ),
                           ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  interest,
-                  style: GoogleFonts.outfit(
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    letterSpacing: 0.2,
+                          if (selected || isCustom) ...[
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedInterests.remove(interest);
+                                });
+                              },
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: selected ? Colors.white70 : Colors.white38,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+
+                // Add Custom Interest Chip Button
+                GestureDetector(
+                  onTap: _showAddCustomInterestDialog,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7C3AED).withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: const Color(0xFF7C3AED),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.add_rounded, color: Color(0xFF7C3AED), size: 16),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Add Custom',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF7C3AED),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             );
-          }).toList(),
+          },
         ),
       ],
     );

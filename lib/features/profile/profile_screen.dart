@@ -1657,17 +1657,45 @@ class _ProfileScreenState extends State<ProfileScreen>
   //  ⑥ INTEREST TAGS
   // ──────────────────────────────────────────────────────────
   Widget _buildInterestTags() {
+    final userInterests = _user.interests.isNotEmpty 
+        ? _user.interests 
+        : const ['Astrology', 'Kundli', 'Tarot', 'Vedic Science', 'Meditation'];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeading('Interests'),
-          SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSectionHeading('Interests'),
+              if (widget.isOwnProfile)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
+                    ).then((_) => _loadData());
+                  },
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit_outlined, color: Color(0xFF7C3AED), size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Edit',
+                        style: GoogleFonts.outfit(color: const Color(0xFF7C3AED), fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: _interests.map((tag) => _buildInterestChip(tag)).toList(),
+            children: userInterests.map((tag) => _buildInterestChip(tag)).toList(),
           ),
         ],
       ),
