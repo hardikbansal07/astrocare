@@ -78,6 +78,20 @@ class ApiService extends ChangeNotifier {
     );
   }
 
+  /// Returns true if the DioException is a network/connectivity error
+  /// (timeout, no internet, socket error) — as opposed to a server-side
+  /// auth error (401) or business logic error (4xx/5xx).
+  /// SECURITY: We ONLY skip logout for network errors. A real 401 (bad/expired
+  /// token that refresh couldn't fix) still causes a proper logout.
+  bool _isNetworkError(DioException e) {
+    return e.type == DioExceptionType.connectionTimeout ||
+           e.type == DioExceptionType.receiveTimeout ||
+           e.type == DioExceptionType.sendTimeout ||
+           e.type == DioExceptionType.connectionError ||
+           // DioExceptionType.unknown covers SocketException (no internet)
+           (e.type == DioExceptionType.unknown && e.response == null);
+  }
+
   /// Silently refreshes the access token using the stored refresh token.
   /// Uses a Completer lock so that multiple concurrent 401s only trigger ONE
   /// refresh call — all others await the same result.
@@ -162,8 +176,10 @@ class ApiService extends ChangeNotifier {
     return saved != null && saved.isNotEmpty;
   }
 
-  /// Restores the existing session (used after biometric auth success)
-  /// Returns true if session is still valid, false if expired
+  /// Restores the existing session (used after biometric auth success).
+  /// Returns true if session is valid OR if we have tokens but network is
+  /// temporarily unavailable (user stays logged in, app retries later).
+  /// Returns false ONLY on real auth failures (token invalid + refresh failed).
   Future<bool> restoreSession() async {
     if (_token == null) {
       final savedToken = await _secureStorage.read(key: 'auth_token');
@@ -178,13 +194,45 @@ class ApiService extends ChangeNotifier {
         _refreshToken = savedRefreshToken;
       }
     }
-    // Validate the token against the server
-    final user = await fetchUserProfile();
-    if (user == null) {
-      await logout();
-      return false;
+    // Validate the token against the server — but handle errors carefully:
+    //   • Network error  → keep user logged in (network is temporary)
+    //   • 401 Unauthorized → try refresh → logout only if refresh also fails
+    //   • 200 OK         → session is fully valid
+    try {
+      final response = await _dio.get(ApiConstants.userProfile);
+      if (response.statusCode == 200) {
+        _currentUser = _parseUserResponse(response.data);
+        notifyListeners();
+        return true;
+      }
+    } on DioException catch (e) {
+      if (_isNetworkError(e)) {
+        // Network is down or slow — token is still stored and may be valid.
+        // SECURITY: We do NOT logout here. The interceptor will handle
+        // 401s on the next real API call and trigger a proper refresh/logout.
+        debugPrint('restoreSession: network error, keeping session alive.');
+        return true;
+      }
+      // Server returned 401 — access token truly invalid, attempt silent refresh
+      if (e.response?.statusCode == 401) {
+        debugPrint('restoreSession: 401 received, attempting token refresh...');
+        _token = null;
+        final refreshed = await _tryRefreshToken();
+        _refreshCompleter = null;
+        if (refreshed) {
+          await fetchUserProfile();
+          return true;
+        }
+        // Refresh token is also invalid — this is a real auth failure
+        await logout();
+        return false;
+      }
+    } catch (e) {
+      // Unknown/unexpected error — do NOT logout, give benefit of the doubt
+      debugPrint('restoreSession: unexpected error (not logging out): $e');
+      return true;
     }
-    return true;
+    return false;
   }
 
   // Initialize service, check if we have a saved token
@@ -202,18 +250,40 @@ class ApiService extends ChangeNotifier {
     }
 
     if (_token != null) {
-      final user = await fetchUserProfile();
-      if (user == null) {
-        // Access token may be expired — try silent refresh before logging out
-        debugPrint('init: access token invalid, attempting silent refresh...');
-        _token = null; // Clear so _tryRefreshToken uses the stored refresh token
-        final refreshed = await _tryRefreshToken();
-        _refreshCompleter = null;
-        if (refreshed) {
-          await fetchUserProfile();
-        } else {
-          await logout();
+      // Try to validate the stored token at startup.
+      // Rules:
+      //   • 200 OK        → token valid, session restored
+      //   • Network error → DO NOT logout; user will be validated on next call
+      //   • 401           → try refresh; logout only if refresh also fails
+      try {
+        final response = await _dio.get(ApiConstants.userProfile);
+        if (response.statusCode == 200) {
+          _currentUser = _parseUserResponse(response.data);
+          notifyListeners();
         }
+      } on DioException catch (e) {
+        if (_isNetworkError(e)) {
+          // No internet at app start — keep token, do not logout.
+          // SECURITY: The interceptor guards every subsequent request;
+          // any real 401 will still trigger refresh + logout as needed.
+          debugPrint('init: network unavailable at startup, keeping stored session.');
+          return;
+        }
+        // 401 at startup — access token expired, attempt silent refresh
+        if (e.response?.statusCode == 401) {
+          debugPrint('init: access token invalid, attempting silent refresh...');
+          _token = null;
+          final refreshed = await _tryRefreshToken();
+          _refreshCompleter = null;
+          if (refreshed) {
+            await fetchUserProfile();
+          } else {
+            await logout();
+          }
+        }
+      } catch (e) {
+        // Unexpected error — do NOT logout
+        debugPrint('init: unexpected error (not logging out): $e');
       }
     }
   }
@@ -554,8 +624,13 @@ class ApiService extends ChangeNotifier {
         notifyListeners();
         return _currentUser;
       }
+    } on DioException catch (e) {
+      // SECURITY NOTE: 401 errors are handled by the Dio interceptor which
+      // automatically attempts a token refresh before reaching here.
+      // Network errors return null so callers can handle gracefully.
+      debugPrint('Fetch user profile failed: ${e.response?.statusCode} ${e.type}');
     } catch (e) {
-      debugPrint('Fetch user profile failed: $e');
+      debugPrint('Fetch user profile unexpected error: $e');
     }
     return null;
   }

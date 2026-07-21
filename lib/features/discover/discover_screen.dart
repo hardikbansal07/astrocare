@@ -1942,6 +1942,59 @@ class _MatchCardState extends State<_MatchCard>
 
                       SizedBox(height: 6),
 
+                      // Gender Badge — clearly shows Male/Female
+                      Builder(builder: (context) {
+                        final rawGender = widget.user.rawUser.gender ?? '';
+                        final genderLower = rawGender.toLowerCase();
+                        final isMale = genderLower == 'male';
+                        final isFemale = genderLower == 'female';
+                        final genderColor = isMale
+                            ? const Color(0xFF3B82F6)   // blue for male
+                            : isFemale
+                                ? const Color(0xFFEC4899) // pink for female
+                                : AppColors.textSecondary;
+                        final genderIcon = isMale
+                            ? '♂'
+                            : isFemale
+                                ? '♀'
+                                : '⚧';
+                        final genderLabel = rawGender.isEmpty
+                            ? 'Not Specified'
+                            : rawGender;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: genderColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: genderColor.withOpacity(0.35),
+                                width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                genderIcon,
+                                style: TextStyle(
+                                    fontSize: 11, color: genderColor),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                genderLabel,
+                                style: GoogleFonts.outfit(
+                                  color: genderColor,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+
+                      SizedBox(height: 6),
+
                       // Match label
                       Text(
                         widget.matchLabel,
