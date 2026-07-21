@@ -23,13 +23,16 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      // Calls existing authentication endpoint
+      const emailVal = email.trim();
+
+      // Calls authentication endpoint
       const res = await api.post('/auth/login', {
-        username_or_email: email,
+        email: emailVal,
         password,
       });
 
-      const { access_token, user } = res.data;
+      const token = res.data.token || res.data.access_token;
+      const user = res.data.user;
 
       // Verify user is an admin or superadmin
       if (user?.role && user.role !== 'admin' && user.role !== 'superadmin' && user.role !== 'moderator') {
@@ -38,10 +41,10 @@ export default function LoginPage() {
         return;
       }
 
-      setAuth(access_token, {
+      setAuth(token, {
         id: user?.id || '',
-        username: user?.username || email.split('@')[0],
-        email: email,
+        username: user?.username || emailVal.split('@')[0],
+        email: emailVal,
         role: user?.role || 'admin',
       });
 
