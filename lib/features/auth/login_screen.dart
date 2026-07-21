@@ -209,6 +209,63 @@ class _LoginScreenState extends State<LoginScreen>
         } else {
           Navigator.pushReplacementNamed(context, '/home');
         }
+      } else if (errorMessage.startsWith('EMAIL_NOT_VERIFIED:')) {
+        // Backend returned EMAIL_NOT_VERIFIED — redirect to OTP screen
+        final unverifiedEmail = errorMessage.substring('EMAIL_NOT_VERIFIED:'.length);
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF1A1A2E),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                const Icon(Icons.mark_email_unread_rounded, color: Color(0xFFF59E0B)),
+                const SizedBox(width: 10),
+                Text(
+                  'Verify Your Email',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              'A verification code has been sent to:\n$unverifiedEmail\n\nPlease check your email and enter the OTP to continue.',
+              style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white54)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7C3AED),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  // Navigate to OTP screen with email pre-filled
+                  Navigator.pushNamed(
+                    context,
+                    '/verify-otp',
+                    arguments: {
+                      'email': unverifiedEmail,
+                      'purpose': 'verify_existing',
+                    },
+                  );
+                },
+                child: Text(
+                  'Enter OTP',
+                  style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

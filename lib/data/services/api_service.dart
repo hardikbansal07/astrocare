@@ -390,8 +390,16 @@ class ApiService extends ChangeNotifier {
       debugPrint('Login failed: $e');
       if (e.response != null && e.response!.data != null) {
         final data = e.response!.data;
-        if (data is Map && data['detail'] != null) {
-          return data['detail'].toString();
+        if (data is Map) {
+          // Special case: email not verified — return structured signal
+          // so login_screen can redirect to OTP verification screen.
+          if (data['code'] == 'EMAIL_NOT_VERIFIED') {
+            final unverifiedEmail = data['email']?.toString() ?? email;
+            return 'EMAIL_NOT_VERIFIED:$unverifiedEmail';
+          }
+          if (data['detail'] != null) {
+            return data['detail'].toString();
+          }
         }
       }
       return 'Login failed. Please check your network connection.';
