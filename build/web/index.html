@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Cerebr00 Social & Matching Platform">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Cerebr00">
+  <!-- Favicon & Icons with cache invalidation -->
+  <link rel="icon" type="image/png" sizes="32x32" href="brain_icon.png?v=20260722"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="logo_favicon.png?v=20260722"/>
+  <link rel="shortcut icon" type="image/png" href="brain_icon.png?v=20260722"/>
+  <link rel="apple-touch-icon" href="brain_icon.png?v=20260722"/>
+
+  <title>Cerebr00</title>
+  <link rel="manifest" href="manifest.json">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <!-- Firebase Web SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUsn-ci1oZQbPeO5qM8OAJAbKyeV02xAo",
+      authDomain: "cerebr00.firebaseapp.com",
+      projectId: "cerebr00",
+      storageBucket: "cerebr00.firebasestorage.app",
+      messagingSenderId: "244935281495",
+      appId: "1:244935281495:web:281be028dce8f7271f8c12"
+    };
+    initializeApp(firebaseConfig);
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
