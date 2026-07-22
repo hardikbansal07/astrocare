@@ -321,8 +321,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                       title: Text('Delete Channel?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                                       content: Text('Are you sure you want to delete the channel "${ch['name']}"? This will delete all messages permanently.', style: GoogleFonts.outfit(color: Colors.white70)),
                                       actions: [
-                                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
-                                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+                                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white54))),
+                                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                                       ],
                                     ),
                                   );

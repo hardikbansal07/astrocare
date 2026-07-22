@@ -220,8 +220,8 @@ class _LoginScreenState extends State<LoginScreen>
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: [
-                const Icon(Icons.mark_email_unread_rounded, color: Color(0xFFF59E0B)),
-                const SizedBox(width: 10),
+                Icon(Icons.mark_email_unread_rounded, color: Color(0xFFF59E0B)),
+                SizedBox(width: 10),
                 Text(
                   'Verify Your Email',
                   style: GoogleFonts.outfit(
@@ -484,22 +484,13 @@ class _LoginScreenState extends State<LoginScreen>
           height: 38,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
-            ),
+            color: Colors.white,
+            border: Border.all(color: AppColors.border, width: 1),
           ),
-          child: Center(
-            child: Text(
-              'AC',
-              style: GoogleFonts.outfit(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: 0.5,
-              ),
-            ),
+          padding: const EdgeInsets.all(5),
+          child: Image.asset(
+            'assets/images/logo.png',
+            fit: BoxFit.contain,
           ),
         ),
         SizedBox(width: 10),
@@ -723,7 +714,7 @@ class _LoginScreenState extends State<LoginScreen>
           border: Border.all(color: AppColors.border, width: 1.2),
         ),
         child: _isGoogleLoading
-            ? const SizedBox(
+            ? SizedBox(
                 height: 22,
                 width: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5),
@@ -802,7 +793,7 @@ class _LoginScreenState extends State<LoginScreen>
         width: double.infinity,
         height: 56,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -819,8 +810,8 @@ class _LoginScreenState extends State<LoginScreen>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.fingerprint, color: Colors.white, size: 26),
-            const SizedBox(width: 12),
+            Icon(Icons.fingerprint, color: Colors.white, size: 26),
+            SizedBox(width: 12),
             Text(
               'Login with $_biometricLabel',
               style: GoogleFonts.outfit(
@@ -843,8 +834,8 @@ class _LoginScreenState extends State<LoginScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.android_rounded, color: Color(0xFF10B981), size: 24),
-              const SizedBox(width: 12),
+              Icon(Icons.android_rounded, color: Color(0xFF10B981), size: 24),
+              SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Cerebr00 is available for Android mobile devices! You can download and install the app for the best experience.',
@@ -873,7 +864,7 @@ class _LoginScreenState extends State<LoginScreen>
           margin: const EdgeInsets.all(20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Colors.white10),
+            side: BorderSide(color: Colors.white10),
           ),
         ),
       );
@@ -994,7 +985,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
           ),
           if (!_isLoading)
             IconButton(
-              icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+              icon: Icon(Icons.close, color: Colors.white54, size: 20),
               onPressed: () => Navigator.pop(context),
             ),
         ],
@@ -1014,8 +1005,8 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 16),
-                    const SizedBox(width: 8),
+                    Icon(Icons.error_outline, color: Colors.redAccent, size: 16),
+                    SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
@@ -1025,7 +1016,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
             ],
             if (_step == 1) _buildStep1() else _buildStep2(),
           ],
@@ -1069,7 +1060,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
           'Enter your email address to receive a verification OTP code.',
           style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         TextFormField(
           controller: _emailController,
           style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
@@ -1091,7 +1082,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
           'An OTP has been sent to ${_emailController.text}. Enter the OTP code and set your new password.',
           style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         
         // OTP Field
         TextFormField(
@@ -1109,7 +1100,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
             icon: Icons.pin_outlined,
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
 
         // New Password Field
         TextFormField(
@@ -1139,7 +1130,7 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
 
         // Confirm Password Field
         TextFormField(
@@ -1180,23 +1171,23 @@ class _ForgotPasswordWizardState extends State<_ForgotPasswordWizard> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: Colors.white12),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.white12),
+        borderSide: BorderSide(color: Colors.white12),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.5),
+        borderSide: BorderSide(color: Color(0xFF7C3AED), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.redAccent),
+        borderSide: BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+        borderSide: BorderSide(color: Colors.redAccent, width: 1.5),
       ),
       errorStyle: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 11),
     );

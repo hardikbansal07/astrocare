@@ -364,8 +364,8 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
         title: Text('Delete Reel?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
         content: Text('Are you sure you want to permanently delete this reel?', style: GoogleFonts.outfit(color: Colors.white70)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
         ],
       ),
     );
@@ -443,7 +443,7 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.2, 0.7, 1.0],
+                  stops: [0.0, 0.2, 0.7, 1.0],
                 ),
               ),
             ),
@@ -745,9 +745,9 @@ class _ReelPageState extends State<ReelPage> with SingleTickerProviderStateMixin
                 ),
                 // Delete Button (if own reel)
                 if (widget.reel.creator.id == ApiService().currentUser?.id) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
                       color: Colors.redAccent,
                       size: 32,

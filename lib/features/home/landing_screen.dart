@@ -90,38 +90,29 @@ class _LandingScreenState extends State<LandingScreen> {
                     height: 90,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF7C3AED).withOpacity(0.4),
+                          color: const Color(0xFF7C3AED).withOpacity(0.3),
                           blurRadius: 30,
                           offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                    child: Center(
-                      child: Text(
-                        'AC',
-                        style: GoogleFonts.outfit(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
+                    padding: const EdgeInsets.all(15),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(height: 30),
+                  SizedBox(height: 30),
 
                   // Title
                   Text(
                     'Cerebr00',
                     style: _outfit(38, FontWeight.w900, AppColors.textPrimary),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
 
                   // Tagline
                   Text(
@@ -129,7 +120,7 @@ class _LandingScreenState extends State<LandingScreen> {
                     style: _outfit(16, FontWeight.w400, AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 48),
+                  SizedBox(height: 48),
 
                   // Web App Action Card
                   Container(
@@ -146,20 +137,20 @@ class _LandingScreenState extends State<LandingScreen> {
                           'Cerebr00 Web Application',
                           style: _outfit(20, FontWeight.w700, AppColors.textPrimary),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'Access chat rooms, matching services, and video calls directly from your browser.',
                           style: _outfit(13, FontWeight.w400, AppColors.textMuted),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24),
                         GestureDetector(
                           onTap: () => _showLoginDialog(context),
                           child: Container(
                             height: 52,
                             width: 240,
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
@@ -185,14 +176,14 @@ class _LandingScreenState extends State<LandingScreen> {
                     ),
                   ),
 
-                   const SizedBox(height: 40),
+                   SizedBox(height: 40),
  
                    // Mobile Download Section Header
                    Text(
                      'Download Mobile Application',
                      style: _outfit(15, FontWeight.w700, AppColors.textSecondary),
                    ),
-                   const SizedBox(height: 16),
+                   SizedBox(height: 16),
  
                    // Android Download Button
                    Center(
@@ -221,7 +212,7 @@ class _LandingScreenState extends State<LandingScreen> {
         backgroundColor: AppColors.surface,
       ),
       onPressed: () => _downloadApk(context),
-      icon: const Icon(Icons.android_rounded, color: Colors.green, size: 24),
+      icon: Icon(Icons.android_rounded, color: Colors.green, size: 24),
       label: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -447,27 +438,18 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                       Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
-                          ),
+                          color: Colors.white,
+                          border: Border.all(color: AppColors.border, width: 1),
                         ),
-                        child: Center(
-                          child: Text(
-                            'AC',
-                            style: GoogleFonts.outfit(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
+                        padding: const EdgeInsets.all(5),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Text(
                         'Cerebr00',
                         style: GoogleFonts.outfit(
@@ -484,7 +466,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               Text(
                 'Welcome Back',
@@ -495,7 +477,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   height: 1.2,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                 'Sign in to continue finding your matches',
                 style: GoogleFonts.outfit(
@@ -504,7 +486,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   fontWeight: FontWeight.w400,
                 ),
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
 
               // Email
               Text(
@@ -515,7 +497,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -531,7 +513,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   icon: Icons.email_outlined,
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
 
               // Password
               Text(
@@ -542,7 +524,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
@@ -566,7 +548,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
 
               // Forgot password
               Align(
@@ -585,7 +567,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Enter your email address and we will send you a link to reset your password.', style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 13)),
-                              const SizedBox(height: 16),
+                              SizedBox(height: 16),
                               TextField(
                                 controller: resetEmailController,
                                 style: TextStyle(color: AppColors.textPrimary),
@@ -632,7 +614,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                                   ),
                                 );
                               },
-                              child: const Text('Send Link', style: TextStyle(color: Colors.white)),
+                              child: Text('Send Link', style: TextStyle(color: Colors.white)),
                             ),
                           ],
                         );
@@ -649,7 +631,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               // Sign In button
               GestureDetector(
@@ -659,7 +641,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   height: 50,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                     ),
                     boxShadow: [
@@ -672,7 +654,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   ),
                   child: Center(
                     child: _isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
@@ -691,7 +673,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Divider
               Row(
@@ -707,7 +689,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                   Expanded(child: Divider(color: AppColors.divider)),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Google Button
               GestureDetector(
@@ -721,7 +703,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                     border: Border.all(color: AppColors.border, width: 1.2),
                   ),
                   child: _isGoogleLoading
-                      ? const Center(
+                      ? Center(
                           child: SizedBox(
                             height: 20,
                             width: 20,
@@ -738,7 +720,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                                 shape: BoxShape.circle,
                                 color: AppColors.textPrimary,
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Text(
                                   'G',
                                   style: TextStyle(
@@ -749,7 +731,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            SizedBox(width: 10),
                             Text(
                               'Continue with Google',
                               style: GoogleFonts.outfit(
@@ -762,7 +744,7 @@ class _LoginDialogContentState extends State<LoginDialogContent> {
                         ),
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
 
               // Register Link
               Center(

@@ -23,7 +23,7 @@ class GradientButton extends StatelessWidget {
     this.height = 52,
     this.width,
     this.borderRadius = 14,
-    this.colors = const [Color(0xFF7C3AED), Color(0xFFF59E0B)],
+    this.colors = [Color(0xFF7C3AED), Color(0xFFF59E0B)],
     this.icon,
   });
 
@@ -82,7 +82,7 @@ class UserAvatar extends StatelessWidget {
     this.size = 48,
     this.isOnline = false,
     this.hasStory = false,
-    this.storyRingColors = const [Color(0xFFEF4444), Color(0xFF7C3AED)],
+    this.storyRingColors = [Color(0xFFEF4444), Color(0xFF7C3AED)],
     this.unreadCount,
   });
 

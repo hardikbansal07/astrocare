@@ -1124,13 +1124,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     color: const Color(0xFF7C3AED).withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_awesome_rounded,
                     color: Color(0xFFF59E0B),
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1143,7 +1143,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         '$nakName (Pada $pada) • $gender',
                         style: GoogleFonts.outfit(
@@ -1181,9 +1181,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            const Divider(color: Color(0x227C3AED), height: 1, thickness: 1),
-            const SizedBox(height: 12),
+            SizedBox(height: 14),
+            Divider(color: Color(0x227C3AED), height: 1, thickness: 1),
+            SizedBox(height: 12),
             Text(
               'Show my profile in compatibility matching for:',
               style: GoogleFonts.outfit(
@@ -1192,7 +1192,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1384,7 +1384,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 content: Container(
                                   padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
+                                    gradient: LinearGradient(
                                       colors: [Color(0xFF7C3AED), Color(0xFFB91C1C)],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -1402,18 +1402,18 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                        Icon(Icons.favorite, color: AppColors.textPrimary, size: 64),
-                                      const SizedBox(height: 16),
+                                      SizedBox(height: 16),
                                       Text(
                                         "It's a Match!",
                                         style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                                       ),
-                                      const SizedBox(height: 8),
+                                      SizedBox(height: 8),
                                       Text(
                                         'You and ${user.name} have liked each other.',
                                         textAlign: TextAlign.center,
                                         style: GoogleFonts.outfit(fontSize: 16, color: AppColors.textSecondary),
                                       ),
-                                      const SizedBox(height: 24),
+                                      SizedBox(height: 24),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.textPrimary,
@@ -1479,13 +1479,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 color: const Color(0xFF7C3AED).withOpacity(0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome_rounded,
                 color: Color(0xFF7C3AED),
                 size: 44,
               ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             Text(
               'No Compatible Matches Found',
               textAlign: TextAlign.center,
@@ -1495,7 +1495,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
               'Try adjusting your age or location filters in settings to explore more candidate profiles.',
               textAlign: TextAlign.center,
@@ -1505,7 +1505,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF7C3AED),
@@ -1513,7 +1513,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: Icon(Icons.refresh_rounded, size: 18),
               label: Text(
                 'Reset Filters & Refresh',
                 style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14),
@@ -1979,7 +1979,7 @@ class _MatchCardState extends State<_MatchCard>
                                 style: TextStyle(
                                     fontSize: 11, color: genderColor),
                               ),
-                              const SizedBox(width: 4),
+                              SizedBox(width: 4),
                               Text(
                                 genderLabel,
                                 style: GoogleFonts.outfit(

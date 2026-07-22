@@ -469,7 +469,7 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Center(
                       child: Text(
                         'Uploading Reel... ${(_uploadProgress * 100).toInt()}%',
@@ -489,8 +489,8 @@ class _UploadReelScreenState extends State<UploadReelScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: Color(0xFF7C3AED)),
-                    const SizedBox(height: 20),
+                    CircularProgressIndicator(color: Color(0xFF7C3AED)),
+                    SizedBox(height: 20),
                     Text(
                       'Uploading Reel... ${(_uploadProgress * 100).toInt()}%',
                       style: _outfit(16, FontWeight.w700, Colors.white),

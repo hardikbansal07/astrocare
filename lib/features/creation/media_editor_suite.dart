@@ -159,7 +159,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
   // Sound & Audio State
   bool _soundOn = true;
   AudioTrack? _selectedAudioTrack;
-  final List<AudioTrack> _audioCatalog = const [
+  final List<AudioTrack> _audioCatalog = [
     AudioTrack(id: '1', title: 'Cosmic Ambient Serenade', artist: 'AstroCare Original', duration: '0:45', audioUrl: ''),
     AudioTrack(id: '2', title: 'Celestial Chill Lo-Fi', artist: 'Starlight Beats', duration: '1:00', audioUrl: ''),
     AudioTrack(id: '3', title: 'Vedic Flute Meditation', artist: 'Mystic India', duration: '0:30', audioUrl: ''),
@@ -222,7 +222,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                         Colors.transparent,
                         Colors.black.withOpacity(_vignette * 0.8),
                       ],
-                      stops: const [0.4, 1.0],
+                      stops: [0.4, 1.0],
                     ),
                   ),
                 ),
@@ -284,7 +284,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
         backgroundColor: const Color(0xFF0D0D1F),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -321,7 +321,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
           // Bottom Controls Container
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Color(0xFF14142B),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
@@ -343,7 +343,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
 
                 // Navigation Tab Bar
                 Row(
@@ -372,7 +372,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: isSelected ? const Color(0xFF7C3AED) : Colors.white54, size: 22),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.outfit(
@@ -416,7 +416,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                   child: ColorFiltered(
                     colorFilter: ColorFilter.matrix(InstagramFilters.presets[name]!),
                     child: Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF7C3AED)],
                         ),
@@ -424,7 +424,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Text(
                   name,
                   style: GoogleFonts.outfit(
@@ -487,7 +487,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
               Row(
                 children: [
                   Icon(_soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: const Color(0xFF7C3AED), size: 20),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text('Video Sound On', style: GoogleFonts.outfit(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -498,7 +498,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
               ),
             ],
           ),
-          const Divider(color: Colors.white12),
+          Divider(color: Colors.white12),
           Expanded(
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -523,12 +523,12 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.music_note, color: Color(0xFFF59E0B), size: 16),
-                            const SizedBox(width: 4),
+                            Icon(Icons.music_note, color: Color(0xFFF59E0B), size: 16),
+                            SizedBox(width: 4),
                             Expanded(child: Text(track.title, style: GoogleFonts.outfit(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(track.artist, style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10)),
                       ],
                     ),
@@ -553,7 +553,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
               Expanded(
                 child: TextField(
                   controller: _textController,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Type text overlay...',
                     hintStyle: GoogleFonts.outfit(color: Colors.white38),
@@ -565,7 +565,7 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                   onChanged: (val) => setState(() => _overlayText = val),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               GestureDetector(
                 onTap: () => setState(() => _textHasBgPill = !_textHasBgPill),
                 child: Container(
@@ -574,12 +574,12 @@ class _MediaEditorSuiteState extends State<MediaEditorSuite> {
                     color: _textHasBgPill ? const Color(0xFF7C3AED) : const Color(0xFF202038),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.title, color: Colors.white, size: 20),
+                  child: Icon(Icons.title, color: Colors.white, size: 20),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

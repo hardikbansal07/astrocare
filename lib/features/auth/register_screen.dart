@@ -548,7 +548,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Text(
               label,
               style: GoogleFonts.outfit(
@@ -559,7 +559,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Text(
           r'Password must be at least 10 characters long and contain uppercase, lowercase, digit, and special symbol (@#$!%*?&).',
           style: GoogleFonts.outfit(
@@ -584,7 +584,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     return Row(
       children: [
         Icon(icon, color: color, size: 14),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Text(
           text,
           style: GoogleFonts.outfit(
@@ -625,7 +625,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               },
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           Expanded(
             child: RichText(
               text: TextSpan(
@@ -687,7 +687,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                icon: Icon(Icons.close, color: Colors.white54, size: 20),
                 onPressed: () => Navigator.pop(ctx),
               ),
             ],

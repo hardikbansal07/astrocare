@@ -395,7 +395,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Container(
                             width: 38,
                             height: 38,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
@@ -411,7 +411,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                           if (isMine)
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                              icon: Icon(Icons.delete_outline, color: Colors.redAccent),
                               onPressed: () async {
                                 final confirm = await showDialog<bool>(
                                   context: context,
@@ -445,8 +445,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                                     title: Text('Delete Post?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                                     content: Text('Are you sure you want to delete this post?', style: GoogleFonts.outfit(color: Colors.white70)),
                                     actions: [
-                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
-                                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white54))),
+                                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                                     ],
                                   ),
                                 );
@@ -464,7 +464,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       if (post.mediaUrls.isNotEmpty)
                         Container(
                           margin: const EdgeInsets.only(bottom: 16),
@@ -487,8 +487,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                             height: 1.4,
                           ),
                         ),
-                      const SizedBox(height: 16),
-                      const Divider(color: Color(0xFF2E2E36)),
+                      SizedBox(height: 16),
+                      Divider(color: Color(0xFF2E2E36)),
                       Row(
                         children: [
                           GestureDetector(
@@ -506,7 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   color: isLiked ? const Color(0xFFEF4444) : Colors.grey,
                                   size: 24,
                                 ),
-                                const SizedBox(width: 6),
+                                SizedBox(width: 6),
                                 Text(
                                   '$likesCount likes',
                                   style: GoogleFonts.outfit(color: isLiked ? const Color(0xFFEF4444) : Colors.grey, fontSize: 13, fontWeight: FontWeight.w600),
@@ -514,11 +514,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                               ],
                             ),
                           ),
-                          const SizedBox(width: 24),
+                          SizedBox(width: 24),
                           Row(
                             children: [
-                              const Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 20),
-                              const SizedBox(width: 6),
+                              Icon(Icons.chat_bubble_outline_rounded, color: Colors.grey, size: 20),
+                              SizedBox(width: 6),
                               Text(
                                 '${post.commentsCount} comments',
                                 style: GoogleFonts.outfit(color: Colors.grey, fontSize: 13),
@@ -1679,8 +1679,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                   },
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_outlined, color: Color(0xFF7C3AED), size: 14),
-                      const SizedBox(width: 4),
+                      Icon(Icons.edit_outlined, color: Color(0xFF7C3AED), size: 14),
+                      SizedBox(width: 4),
                       Text(
                         'Edit',
                         style: GoogleFonts.outfit(color: const Color(0xFF7C3AED), fontSize: 12, fontWeight: FontWeight.bold),
@@ -1690,7 +1690,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           if (userInterests.isNotEmpty)
             Wrap(
               spacing: 8,
@@ -2309,7 +2309,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildUserStoriesSection() {
     if (_loadingHighlights) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
         child: Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED), strokeWidth: 2)),
       );
@@ -2325,7 +2325,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: _buildSectionHeading('Highlights'),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         SizedBox(
           height: 100,
           child: ListView.builder(
@@ -2360,9 +2360,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 border: Border.all(color: AppColors.textSecondary, width: 1.5),
                 color: AppColors.surface,
               ),
-              child: const Icon(Icons.add, color: Colors.white, size: 28),
+              child: Icon(Icons.add, color: Colors.white, size: 28),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Text('New', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontSize: 12)),
           ],
         ),
@@ -2382,7 +2382,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               width: 70,
               height: 70,
               padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
@@ -2391,7 +2391,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Color(0xFF141416),
                 ),
@@ -2403,17 +2403,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
                             color: const Color(0xFF252545),
-                            child: const Icon(Icons.star, color: Color(0xFF7C3AED), size: 28),
+                            child: Icon(Icons.star, color: Color(0xFF7C3AED), size: 28),
                           ),
                         )
                       : Container(
                           color: const Color(0xFF252545),
-                          child: const Icon(Icons.star, color: Color(0xFF7C3AED), size: 28),
+                          child: Icon(Icons.star, color: Color(0xFF7C3AED), size: 28),
                         ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             SizedBox(
               width: 76,
               child: Text(

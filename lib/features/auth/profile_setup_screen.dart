@@ -441,10 +441,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
                     // ── Interest Selection ─────────────────────────────────
                     _buildInterestsSection(),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
 
                     _buildMatchmakingIntentSection(),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
 
                     _buildSectionLabel('Your Life Motto'),
                     SizedBox(height: 8),
@@ -851,7 +851,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           content: TextField(
             controller: controller,
             autofocus: true,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: 'Type interest...',
               hintStyle: GoogleFonts.outfit(color: Colors.white38),
@@ -893,12 +893,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionLabel('Matchmaking Preferences'),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Text(
           'Select which matching pools your profile should appear in:',
           style: GoogleFonts.outfit(color: AppColors.textSecondary, fontSize: 12),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
@@ -916,7 +916,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 value: _matchLifePartner,
                 onChanged: (val) => setState(() => _matchLifePartner = val),
               ),
-              const Divider(color: Colors.white12),
+              Divider(color: Colors.white12),
               _buildIntentSwitchRow(
                 icon: Icons.work_rounded,
                 iconColor: const Color(0xFF3B82F6),
@@ -925,7 +925,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 value: _matchBusinessPartner,
                 onChanged: (val) => setState(() => _matchBusinessPartner = val),
               ),
-              const Divider(color: Colors.white12),
+              Divider(color: Colors.white12),
               _buildIntentSwitchRow(
                 icon: Icons.people_rounded,
                 iconColor: const Color(0xFF22C55E),
@@ -956,7 +956,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           decoration: BoxDecoration(color: iconColor.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, color: iconColor, size: 20),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1033,7 +1033,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         gradient: selected
-                            ? const LinearGradient(
+                            ? LinearGradient(
                                 colors: [Color(0xFF7C3AED), Color(0xFFF59E0B)],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
@@ -1068,7 +1068,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                             ),
                           ),
                           if (selected || isCustom) ...[
-                            const SizedBox(width: 4),
+                            SizedBox(width: 4),
                             GestureDetector(
                               onTap: () {
                                 setState(() {
@@ -1104,8 +1104,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.add_rounded, color: Color(0xFF7C3AED), size: 16),
-                        const SizedBox(width: 4),
+                        Icon(Icons.add_rounded, color: Color(0xFF7C3AED), size: 16),
+                        SizedBox(width: 4),
                         Text(
                           'Add Custom',
                           style: GoogleFonts.outfit(

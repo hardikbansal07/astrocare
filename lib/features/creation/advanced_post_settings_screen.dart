@@ -27,7 +27,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
   bool _disableComments = false;
   bool _isAdvancedExpanded = false;
 
-  final List<String> _locationSuggestions = const [
+  final List<String> _locationSuggestions = [
     'Mumbai, Maharashtra',
     'Delhi, India',
     'Bengaluru, Karnataka',
@@ -61,9 +61,9 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Add Location', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               ..._locationSuggestions.map((loc) => ListTile(
-                leading: const Icon(Icons.location_on_outlined, color: Color(0xFF7C3AED)),
+                leading: Icon(Icons.location_on_outlined, color: Color(0xFF7C3AED)),
                 title: Text(loc, style: GoogleFonts.outfit(color: Colors.white)),
                 onTap: () {
                   setState(() => _selectedLocation = loc);
@@ -90,16 +90,16 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Add Collaborator', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               TextField(
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'Search username...',
                   hintStyle: GoogleFonts.outfit(color: Colors.white38),
                   filled: true,
                   fillColor: const Color(0xFF202040),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                  prefixIcon: const Icon(Icons.search, color: Colors.white38),
+                  prefixIcon: Icon(Icons.search, color: Colors.white38),
                 ),
                 onSubmitted: (val) {
                   if (val.trim().isNotEmpty) {
@@ -108,7 +108,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                   }
                 },
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
             ],
           ),
         );
@@ -128,7 +128,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
         backgroundColor: const Color(0xFF121216),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('New Post', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -162,9 +162,9 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                   radius: 20,
                   backgroundColor: const Color(0xFF202040),
                   backgroundImage: userAvatar.startsWith('http') ? NetworkImage(userAvatar) : null,
-                  child: userAvatar.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                  child: userAvatar.isEmpty ? Icon(Icons.person, color: Colors.white70) : null,
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Text(
                   username.startsWith('@') ? username : '@$username',
                   style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
@@ -172,7 +172,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
               ],
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
 
             // Caption Text Area with Character Counter & Emoji
             Container(
@@ -195,12 +195,12 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.sentiment_satisfied_alt_rounded, color: Colors.white54),
+                        icon: Icon(Icons.sentiment_satisfied_alt_rounded, color: Colors.white54),
                         onPressed: () {
                           _captionController.text += ' ✨';
                           setState(() {});
@@ -216,13 +216,13 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
               ),
             ),
 
-            const SizedBox(height: 24),
-            const Divider(color: Colors.white10),
+            SizedBox(height: 24),
+            Divider(color: Colors.white10),
 
             // Add Location Row
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.location_on_outlined, color: Colors.white),
+              leading: Icon(Icons.location_on_outlined, color: Colors.white),
               title: Text(
                 _selectedLocation ?? 'Add location',
                 style: GoogleFonts.outfit(
@@ -231,16 +231,16 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                   fontWeight: _selectedLocation != null ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              trailing: Icon(Icons.chevron_right, color: Colors.white38),
               onTap: _showLocationPicker,
             ),
 
-            const Divider(color: Colors.white10),
+            Divider(color: Colors.white10),
 
             // Add Collaborators Row
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_add_alt_outlined, color: Colors.white),
+              leading: Icon(Icons.person_add_alt_outlined, color: Colors.white),
               title: Text(
                 _collaborators.isNotEmpty ? 'Collaborators: ${_collaborators.join(", ")}' : 'Add collaborators',
                 style: GoogleFonts.outfit(
@@ -249,12 +249,12 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                   fontWeight: _collaborators.isNotEmpty ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              trailing: Icon(Icons.chevron_right, color: Colors.white38),
               onTap: _showCollaboratorsPicker,
             ),
 
-            const Divider(color: Colors.white10),
-            const SizedBox(height: 16),
+            Divider(color: Colors.white10),
+            SizedBox(height: 16),
 
             // Advanced Settings Accordion Header
             GestureDetector(
@@ -272,7 +272,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
             ),
 
             if (_isAdvancedExpanded) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
 
               // Switch 1: Hide Like and View Counts
               Column(
@@ -301,7 +301,7 @@ class _AdvancedPostSettingsScreenState extends State<AdvancedPostSettingsScreen>
                 ],
               ),
 
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Switch 2: Turn off commenting
               Column(

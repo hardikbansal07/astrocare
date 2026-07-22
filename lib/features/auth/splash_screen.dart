@@ -191,37 +191,19 @@ class _SplashScreenState extends State<SplashScreen>
                             height: 100,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFF7C3AED),
-                                  Color(0xFFB91C1C),
-                                ],
-                              ),
+                              color: Colors.white,
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF7C3AED).withOpacity(0.45),
+                                  color: const Color(0xFF7C3AED).withOpacity(0.35),
                                   blurRadius: 32,
                                   spreadRadius: 4,
                                 ),
-                                BoxShadow(
-                                  color: const Color(0xFFB91C1C).withOpacity(0.25),
-                                  blurRadius: 20,
-                                  spreadRadius: 2,
-                                ),
                               ],
                             ),
-                            child: Center(
-                              child: Text(
-                                'AC',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                  letterSpacing: 1.5,
-                                ),
-                              ),
+                            padding: const EdgeInsets.all(16),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),

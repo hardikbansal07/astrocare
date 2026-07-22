@@ -554,11 +554,11 @@ class _HighlightPickerSheetState extends State<_HighlightPickerSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Add to Highlight', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           // Existing highlights
           if (widget.highlights.isNotEmpty) ...[
             Text('Existing Highlights', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             SizedBox(
               height: 90,
               child: ListView.builder(
@@ -587,7 +587,7 @@ class _HighlightPickerSheetState extends State<_HighlightPickerSheet> {
                                   : Icon(Icons.star, color: const Color(0xFF7C3AED)),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(h.title, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 11), overflow: TextOverflow.ellipsis, maxLines: 1, textAlign: TextAlign.center),
                         ],
                       ),
@@ -596,11 +596,11 @@ class _HighlightPickerSheetState extends State<_HighlightPickerSheet> {
                 },
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
           ],
           // Create new
           Text('Create New Highlight', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -617,9 +617,9 @@ class _HighlightPickerSheetState extends State<_HighlightPickerSheet> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               _loading
-                  ? const SizedBox(width: 46, height: 46, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7C3AED)))
+                  ? SizedBox(width: 46, height: 46, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7C3AED)))
                   : ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF7C3AED),

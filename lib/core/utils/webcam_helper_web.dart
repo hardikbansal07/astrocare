@@ -74,7 +74,7 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               // Camera frame
               AspectRatio(
                 aspectRatio: 1,
@@ -90,7 +90,7 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               Row(
                 children: [
                   Expanded(
@@ -109,7 +109,7 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
@@ -149,7 +149,7 @@ Future<String?> captureWebcamPhoto(BuildContext context) async {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
                             'Capture',
                             style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w600),

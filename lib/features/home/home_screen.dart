@@ -990,7 +990,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               if (isMine)
                 ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  leading: Icon(Icons.delete_outline, color: Colors.red),
                   title: Text('Delete Post', style: GoogleFonts.outfit(color: Colors.red, fontWeight: FontWeight.w600)),
                   onTap: () async {
                     Navigator.pop(context);
@@ -1001,8 +1001,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         title: Text('Delete Post?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                         content: Text('Are you sure you want to delete this post?', style: GoogleFonts.outfit(color: Colors.white70)),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: const TextStyle(color: Colors.white54))),
-                          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: const TextStyle(color: Colors.red))),
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Colors.white54))),
+                          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Delete', style: TextStyle(color: Colors.red))),
                         ],
                       ),
                     );
@@ -1074,7 +1074,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               Text('Comments (${post.commentsCount})', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               // Dummy list since comments features are seed-only / placeholders
               SizedBox(
                 height: 150,
@@ -1084,12 +1084,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: GoogleFonts.outfit(color: Colors.white54, fontSize: 14)),
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         hintText: 'Add a comment...',
                         hintStyle: GoogleFonts.outfit(color: Colors.white38),
@@ -1100,9 +1100,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(Icons.send, color: Color(0xFF7C3AED)),
+                    icon: Icon(Icons.send, color: Color(0xFF7C3AED)),
                     onPressed: () {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(this.context).showSnackBar(
@@ -1112,7 +1112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
             ],
           ),
         );
@@ -1355,7 +1355,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     text: TextSpan(
                       style: _outfit(13, FontWeight.normal, AppColors.textPrimary),
                       children: [
-                        TextSpan(text: '$creatorHandle ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        TextSpan(text: '$creatorHandle ', style: TextStyle(fontWeight: FontWeight.bold)),
                         TextSpan(text: post.content!),
                       ],
                     ),
@@ -2711,10 +2711,10 @@ class _HomeHighlightPickerSheetState extends State<_HomeHighlightPickerSheet> {
             ),
           ),
           Text('Add to Highlight', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           if (widget.highlights.isNotEmpty) ...[
             Text('Choose existing', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             SizedBox(
               height: 90,
               child: ListView.builder(
@@ -2739,11 +2739,11 @@ class _HomeHighlightPickerSheetState extends State<_HomeHighlightPickerSheet> {
                             child: ClipOval(
                               child: h.coverUrl != null
                                   ? Image.network(h.coverUrl!, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.star, color: Colors.white54))
-                                  : const Icon(Icons.star, color: Color(0xFF7C3AED)),
+                                      errorBuilder: (_, __, ___) => Icon(Icons.star, color: Colors.white54))
+                                  : Icon(Icons.star, color: Color(0xFF7C3AED)),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(h.title,
                               style: GoogleFonts.outfit(color: Colors.white70, fontSize: 11),
                               overflow: TextOverflow.ellipsis, maxLines: 1, textAlign: TextAlign.center),
@@ -2754,10 +2754,10 @@ class _HomeHighlightPickerSheetState extends State<_HomeHighlightPickerSheet> {
                 },
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
           ],
           Text('Create new', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 13)),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -2774,9 +2774,9 @@ class _HomeHighlightPickerSheetState extends State<_HomeHighlightPickerSheet> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               _loading
-                  ? const SizedBox(width: 46, height: 46, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7C3AED)))
+                  ? SizedBox(width: 46, height: 46, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7C3AED)))
                   : ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF7C3AED),

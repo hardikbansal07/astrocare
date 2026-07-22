@@ -1259,7 +1259,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                 } else {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Failed to upload image. Please try again.')),
+                      SnackBar(content: Text('Failed to upload image. Please try again.')),
                     );
                   }
                 }
